@@ -75,7 +75,7 @@
     <string name="tool_viewer_desc">Read, zoom and search PDFs</string>
 
     <!-- Files Tab -->
-    <string name="files_title">Recent Files</string>
+    <string name="files_title">Files</string>
     <string name="files_empty_title">No PDF files processed yet</string>
     <string name="files_empty_subtitle">Your processed or saved PDF files will appear here.</string>
     <string name="files_action_select">Select PDF File</string>

@@ -1,17 +1,18 @@
 package com.adeelit.pdf.feature.scan.components
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Matrix
 import android.net.Uri
-import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
-import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
@@ -22,7 +23,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -64,13 +63,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.core.pdf.DocumentImageEnhancer
 import com.adeelit.pdf.core.pdf.EnhancementMode
 import kotlinx.coroutines.CoroutineScope
@@ -99,6 +98,30 @@ fun CameraXScannerView(
 
     var capturedPages by remember { mutableStateOf<List<Uri>>(emptyList()) }
 
+    var hasCameraPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.CAMERA
+            ) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasCameraPermission = granted
+        if (!granted) {
+            Toast.makeText(context, "Camera permission is required to scan documents", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (!hasCameraPermission) {
+            permissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
     val imageCapture = remember {
         ImageCapture.Builder()
@@ -110,32 +133,21 @@ fun CameraXScannerView(
         contract = ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris ->
         if (uris.isNotEmpty()) {
-            isCapturing = true
-            CoroutineScope(Dispatchers.IO).launch {
-                val enhancedUris = uris.mapNotNull { uri ->
-                    try {
-                        val bitmap = context.contentResolver.openInputStream(uri)?.use { input ->
-                            BitmapFactory.decodeStream(input)
-                        } ?: return@mapNotNull null
-                        val enhanced = DocumentImageEnhancer.enhanceImage(bitmap, EnhancementMode.AUTO_ENHANCE)
-                        bitmap.recycle()
-
-                        val captureDir = File(context.cacheDir, "work/camera_captures").apply { mkdirs() }
-                        val captureFile = File(captureDir, "gallery_${System.currentTimeMillis()}_${(0..999).random()}.jpg")
-                        FileOutputStream(captureFile).use { out ->
-                            enhanced.compress(Bitmap.CompressFormat.JPEG, 92, out)
+            val copiedUris = uris.mapNotNull { uri ->
+                try {
+                    val cacheDir = File(context.cacheDir, "work/gallery_imports").apply { mkdirs() }
+                    val file = File(cacheDir, "import_${System.currentTimeMillis()}.jpg")
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(file).use { output ->
+                            input.copyTo(output)
                         }
-                        enhanced.recycle()
-                        Uri.fromFile(captureFile)
-                    } catch (_: Exception) {
-                        null
                     }
-                }
-                withContext(Dispatchers.Main) {
-                    isCapturing = false
-                    capturedPages = capturedPages + enhancedUris
+                    Uri.fromFile(file)
+                } catch (_: Exception) {
+                    null
                 }
             }
+            capturedPages = capturedPages + copiedUris
         }
     }
 
@@ -146,51 +158,60 @@ fun CameraXScannerView(
     }
 
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
-        AndroidView(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(Unit) {
-                    detectTapGestures { offset ->
-                        val pView = previewViewRef ?: return@detectTapGestures
-                        val factory = pView.meteringPointFactory
-                        val point = factory.createPoint(offset.x, offset.y)
-                        val action = FocusMeteringAction.Builder(point).build()
-                        camera?.cameraControl?.startFocusAndMetering(action)
-                    }
-                },
-            factory = { ctx ->
-                PreviewView(ctx).apply {
-                    layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    )
-                    scaleType = PreviewView.ScaleType.FILL_CENTER
-                    previewViewRef = this
-
-                    val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
-                    cameraProviderFuture.addListener({
-                        val cameraProvider = cameraProviderFuture.get()
-                        val preview = Preview.Builder().build().also {
-                            it.setSurfaceProvider(surfaceProvider)
-                        }
-
-                        val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-                        try {
-                            cameraProvider.unbindAll()
-                            camera = cameraProvider.bindToLifecycle(
-                                lifecycleOwner,
-                                cameraSelector,
-                                preview,
-                                imageCapture
-                            )
-                            isCameraInitializing = false
-                        } catch (_: Exception) {
-                            isCameraInitializing = false
-                            Toast.makeText(ctx, "Failed to start camera", Toast.LENGTH_SHORT).show()
-                        }
-                    }, ContextCompat.getMainExecutor(ctx))
+        if (!hasCameraPermission) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(Dimens.SpaceXl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "Camera permission is required to scan documents.",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(Dimens.SpaceLg))
+                androidx.compose.material3.Button(
+                    onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }
+                ) {
+                    Text("Grant Permission")
                 }
             }
+            return@Box
+        }
+
+        AndroidView(
+            factory = { ctx ->
+                val previewView = PreviewView(ctx).apply {
+                    scaleType = PreviewView.ScaleType.FILL_CENTER
+                }
+                previewViewRef = previewView
+                val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
+                cameraProviderFuture.addListener({
+                    val cameraProvider = cameraProviderFuture.get()
+                    val preview = Preview.Builder().build().also {
+                        it.setSurfaceProvider(previewView.surfaceProvider)
+                    }
+                    val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+                    try {
+                        cameraProvider.unbindAll()
+                        val cam = cameraProvider.bindToLifecycle(
+                            lifecycleOwner,
+                            cameraSelector,
+                            preview,
+                            imageCapture
+                        )
+                        camera = cam
+                        isCameraInitializing = false
+                    } catch (e: Exception) {
+                        Toast.makeText(ctx, "Failed to bind camera: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }, ContextCompat.getMainExecutor(ctx))
+                previewView
+            },
+            modifier = Modifier.fillMaxSize()
         )
 
         if (isCameraInitializing) {
@@ -200,7 +221,7 @@ fun CameraXScannerView(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(Dimens.SpaceSm))
                     Text(text = "Opening Camera...", color = Color.White, style = MaterialTheme.typography.bodyMedium)
                 }
             }
@@ -210,7 +231,7 @@ fun CameraXScannerView(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(Dimens.SpaceLg)
                 .align(Alignment.TopCenter),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -236,12 +257,12 @@ fun CameraXScannerView(
                     Text(
                         text = "${capturedPages.size} ${if (capturedPages.size == 1) "Page" else "Pages"}",
                         style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceXs)
                     )
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
                 IconButton(
                     onClick = onLaunchMlKitScanner,
                     modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape)
@@ -275,22 +296,22 @@ fun CameraXScannerView(
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
                 .background(Color.Black.copy(alpha = 0.6f))
-                .padding(bottom = 24.dp, top = 12.dp)
+                .padding(bottom = Dimens.SpaceXl, top = Dimens.SpaceSm)
         ) {
             // Captured Page Thumbnails Strip
             if (capturedPages.isNotEmpty()) {
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
                 ) {
                     itemsIndexed(capturedPages) { index, uri ->
                         Box(
                             modifier = Modifier
-                                .size(64.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+                                .size(Dimens.IconContainerEmpty)
+                                .clip(RoundedCornerShape(Dimens.RadiusSmall))
+                                .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(Dimens.RadiusSmall))
                         ) {
                             val bitmap = remember(uri) {
                                 try {
@@ -310,7 +331,7 @@ fun CameraXScannerView(
                             // Remove page button
                             Box(
                                 modifier = Modifier
-                                    .size(20.dp)
+                                    .size(Dimens.IconInline)
                                     .align(Alignment.TopEnd)
                                     .background(Color.Red, CircleShape)
                                     .clickable {
@@ -334,7 +355,7 @@ fun CameraXScannerView(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                    .padding(horizontal = Dimens.SpaceXl, vertical = Dimens.SpaceSm),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -346,14 +367,14 @@ fun CameraXScannerView(
                         )
                     },
                     modifier = Modifier
-                        .size(52.dp)
+                        .size(Dimens.IconContainerTool)
                         .background(Color.White.copy(alpha = 0.2f), CircleShape)
                 ) {
                     Icon(
                         imageVector = Icons.Default.PhotoLibrary,
                         contentDescription = "Gallery Upload",
                         tint = Color.White,
-                        modifier = Modifier.size(26.dp)
+                        modifier = Modifier.size(Dimens.IconStandard)
                     )
                 }
 
@@ -361,7 +382,7 @@ fun CameraXScannerView(
                 if (isCapturing) {
                     CircularProgressIndicator(
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(64.dp)
+                        modifier = Modifier.size(Dimens.IconContainerEmpty)
                     )
                 } else {
                     Box(
@@ -376,27 +397,17 @@ fun CameraXScannerView(
                                     cameraExecutor,
                                     object : ImageCapture.OnImageCapturedCallback() {
                                         override fun onCaptureSuccess(imageProxy: ImageProxy) {
-                                            // LOCK FRAME BUFFER IMMEDIATELY
                                             CoroutineScope(Dispatchers.IO).launch {
                                                 try {
                                                     val buffer = imageProxy.planes[0].buffer
                                                     val bytes = ByteArray(buffer.remaining())
                                                     buffer.get(bytes)
-                                                    val rotationDegrees = imageProxy.imageInfo.rotationDegrees
-                                                    imageProxy.close() // Close proxy immediately
+                                                    imageProxy.close()
 
-                                                    var rawBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                                                    if (rotationDegrees != 0) {
-                                                        val matrix = Matrix().apply { postRotate(rotationDegrees.toFloat()) }
-                                                        val rotated = Bitmap.createBitmap(rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, matrix, true)
-                                                        rawBitmap.recycle()
-                                                        rawBitmap = rotated
-                                                    }
-
-                                                    // Apply Document Image Enhancement
+                                                    val rawBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                                                     val enhancedBitmap = DocumentImageEnhancer.enhanceImage(
-                                                        originalBitmap = rawBitmap,
-                                                        mode = EnhancementMode.AUTO_ENHANCE
+                                                        rawBitmap,
+                                                        EnhancementMode.AUTO_ENHANCE
                                                     )
                                                     rawBitmap.recycle()
 
@@ -436,7 +447,7 @@ fun CameraXScannerView(
                             imageVector = Icons.Default.Camera,
                             contentDescription = "Capture Document",
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(Dimens.IconLarge)
                         )
                     }
                 }
@@ -446,18 +457,18 @@ fun CameraXScannerView(
                     IconButton(
                         onClick = { onFinishMultiPageScan(capturedPages) },
                         modifier = Modifier
-                            .size(52.dp)
+                            .size(Dimens.IconContainerTool)
                             .background(MaterialTheme.colorScheme.primary, CircleShape)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Check,
                             contentDescription = "Finish & Create PDF",
                             tint = Color.White,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(Dimens.IconHero)
                         )
                     }
                 } else {
-                    Spacer(modifier = Modifier.size(52.dp))
+                    Spacer(modifier = Modifier.size(Dimens.IconContainerTool))
                 }
             }
         }

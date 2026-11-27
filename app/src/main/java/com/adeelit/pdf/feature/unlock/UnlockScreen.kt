@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
@@ -34,6 +33,7 @@ import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.ResultScreen
 import com.adeelit.pdf.core.designsystem.component.SectionHeader
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 
 @Composable
 fun UnlockScreen(
@@ -82,8 +82,8 @@ fun UnlockScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        title = "Select a Locked PDF",
-                        description = "Choose a password-protected PDF to remove its password.",
+                        title = "Select a Protected PDF",
+                        description = "Choose an encrypted PDF file from your device to remove password protection.",
                         actionButton = {
                             PrimaryButton(
                                 text = stringResource(id = R.string.files_action_select),
@@ -138,9 +138,9 @@ fun UnlockScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(16.dp)
+                        .padding(Dimens.SpaceLg)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
                     FileCard(
                         fileName = state.documentInfo.fileName,
@@ -157,7 +157,7 @@ fun UnlockScreen(
                         label = "Password"
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(Dimens.SpaceSm))
 
                     PrimaryButton(
                         text = stringResource(id = R.string.tool_unlock_name),

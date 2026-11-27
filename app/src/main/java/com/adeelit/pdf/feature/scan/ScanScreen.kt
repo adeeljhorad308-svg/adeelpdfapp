@@ -44,6 +44,7 @@ import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.ResultCard
 import com.adeelit.pdf.core.designsystem.component.SecondaryButton
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.core.designsystem.theme.StatusSuccess
 import com.adeelit.pdf.core.files.ShareHelper
 import com.adeelit.pdf.feature.scan.components.CameraXScannerView
@@ -143,10 +144,10 @@ fun ScanScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(16.dp)
+                .padding(Dimens.SpaceLg)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
         ) {
             val savedUri = uiState.savedPdfUri
             if (savedUri != null) {
@@ -160,23 +161,23 @@ fun ScanScreen(
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(Dimens.RadiusMedium),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 ) {
                     Row(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(Dimens.SpaceMd),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Default.Folder,
                             contentDescription = null,
                             tint = StatusSuccess,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(Dimens.IconStandard)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(Dimens.SpaceSm))
                         Text(
                             text = "Location: ${uiState.savedFolderText}",
                             style = MaterialTheme.typography.bodyMedium,
@@ -185,7 +186,7 @@ fun ScanScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(Dimens.SpaceSm))
 
                 PrimaryButton(
                     text = "Share PDF",
@@ -196,7 +197,7 @@ fun ScanScreen(
                 )
 
                 SecondaryButton(
-                    text = "Open in Viewer",
+                    text = "Open PDF",
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onOpenPdf(savedUri)
@@ -205,9 +206,7 @@ fun ScanScreen(
 
                 SecondaryButton(
                     text = "Scan Another Document",
-                    onClick = {
-                        viewModel.resetState()
-                    }
+                    onClick = { viewModel.resetState() }
                 )
             }
         }

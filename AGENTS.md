@@ -3,7 +3,7 @@ You are building Adeel PDF by Adeel IT Solution. Read this file and PROGRESS.md 
 
 ## 1. Product
 - Free offline PDF toolkit: Merge, Split, Compress, Images to PDF, Scan to PDF, PDF to Images, Organize Pages, Rotate, Protect, Unlock, Watermark, Page Numbers, Sign, Extract Text (OCR), PDF Viewer.
-- ALL processing on the device. Your files stay on your phone. Nothing is uploaded unless you turn on backup to your own Google Drive.
+- ALL processing on the device. Files stay on the phone. If the user signs in with their university account, only the file list and settings sync to their account.
 - Company details: see COMPANY DETAILS in docs/BUILD_PLAN.md header.
 
 ## 2. Tech stack (do not change without asking)
@@ -56,7 +56,7 @@ com.adeelit.pdf -> core/designsystem, core/common, core/files, core/pdf (one eng
 - Status: Success #16A34A, Warning #D97706, Error #DC2626, Info #0891B2.
 - Dynamic color OFF. Font: Inter from res/font. Monospace tabular numbers for sizes and counts.
 - English only. Keep Roman Urdu words as hidden search aliases (e.g. "jorna" finds Merge) — never show them in the UI.
-- Type: Display 32/40 ExtraBold, Title1 28/34 Bold, Title2 22/28 Bold, Title3 18/24 SemiBold, Body 15/22, Label 13/18 Medium, Caption 12/16.
+- Type: headlineSmall 24/32 SemiBold, titleLarge 22/28 SemiBold, titleMedium 16/24 SemiBold, titleSmall 14/20 Medium, bodyLarge 16/24, bodyMedium 14/20, labelLarge 14/20 Medium, labelMedium 12/16 Medium.
 - Spacing 4/8/12/16/24/32/48 dp; side padding 16 dp. Radius 8/12/16 (cards)/20 (sheets)/28 (pill buttons).
 - Cards: Surface, 1 dp Outline, 16 dp radius, no or subtle shadow. NO gradients, glass effects, 3D or extra accent colors.
 - Icons: Material Symbols Rounded, vector drawables, outlined when unselected, filled when selected.

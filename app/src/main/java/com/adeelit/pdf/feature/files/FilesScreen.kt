@@ -61,7 +61,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
 import com.adeelit.pdf.core.designsystem.component.AdBannerView
+import com.adeelit.pdf.core.designsystem.component.AdeelBottomSheet
+import com.adeelit.pdf.core.designsystem.component.AdeelDialog
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.core.designsystem.component.ConfirmDialog
 import com.adeelit.pdf.core.designsystem.component.EmptyState
 import com.adeelit.pdf.core.designsystem.component.FileCard
@@ -120,7 +123,7 @@ fun FilesScreen(
                 onQueryChange = viewModel::onSearchQueryChanged,
                 onClearQuery = { viewModel.onSearchQueryChanged("") },
                 placeholderText = "Search saved PDFs...",
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm)
             )
 
             // Category Filter Chips
@@ -128,8 +131,8 @@ fun FilesScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceXs),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
             ) {
                 FileCategoryFilter.entries.forEach { filter ->
                     CategoryChip(
@@ -143,7 +146,7 @@ fun FilesScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(Dimens.SpaceXs))
 
             if (selectedFilter == FileCategoryFilter.TRASH) {
                 // Recently Deleted View
@@ -151,7 +154,7 @@ fun FilesScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(16.dp),
+                            .padding(Dimens.SpaceLg),
                         contentAlignment = Alignment.Center
                     ) {
                         EmptyState(
@@ -163,8 +166,8 @@ fun FilesScreen(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        contentPadding = PaddingValues(Dimens.SpaceLg),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.GapCards)
                     ) {
                         items(trashList, key = { it.id }, contentType = { "trash_item" }) { trashItem ->
                             FileCard(
@@ -208,7 +211,7 @@ fun FilesScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(16.dp),
+                            .padding(Dimens.SpaceLg),
                         contentAlignment = Alignment.Center
                     ) {
                         EmptyState(
@@ -219,7 +222,7 @@ fun FilesScreen(
                                 if (searchQuery.isEmpty()) {
                                     Column(
                                         modifier = Modifier.fillMaxWidth(),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
                                     ) {
                                         PrimaryButton(
                                             text = "Import PDF",
@@ -233,8 +236,8 @@ fun FilesScreen(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        contentPadding = PaddingValues(Dimens.SpaceLg),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.GapCards)
                     ) {
                         items(historyUiList, key = { it.entity.id }, contentType = { "file_item" }) { uiItem ->
                             val item = uiItem.entity
@@ -359,17 +362,24 @@ private fun RenameFileDialog(
 ) {
     var textValue by remember { mutableStateOf(initialName.substringBeforeLast('.')) }
 
-    AlertDialog(
+    AdeelDialog(
+        title = "Rename File",
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = "Rename File",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+        onConfirm = {
+            if (textValue.isNotBlank()) {
+                val newFullName = if (textValue.endsWith(".pdf", ignoreCase = true)) {
+                    textValue
+                } else {
+                    "$textValue.pdf"
+                }
+                onConfirm(newFullName)
+            }
         },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        confirmText = "Rename",
+        dismissText = stringResource(id = R.string.action_cancel),
+        confirmEnabled = textValue.isNotBlank(),
+        content = {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
                 Text(
                     text = "Enter a new name for this PDF:",
                     style = MaterialTheme.typography.bodyMedium,
@@ -384,24 +394,7 @@ private fun RenameFileDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    if (textValue.isNotBlank()) {
-                        onConfirm("$textValue.pdf")
-                    }
-                }
-            ) {
-                Text(text = "Rename", color = MaterialTheme.colorScheme.primary)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = "Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.surface
+        }
     )
 }
 
@@ -419,45 +412,21 @@ private fun FileInfoBottomSheet(
         SimpleDateFormat("MMM dd, yyyy - hh:mm a", Locale.getDefault()).format(Date(timestamp))
     }
 
-    ModalBottomSheet(
+    AdeelBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface
+        title = "File Details"
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = "File Details",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-            )
-
             DetailRow(label = "File Name", value = fileName)
             DetailRow(label = "File Path", value = filePath)
             DetailRow(label = "File Size", value = fileSizeText)
             DetailRow(label = "Total Pages", value = "$pageCount Pages")
             DetailRow(label = "Created Date", value = formattedDate)
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(Dimens.SpaceLg))
         }
     }
 }

@@ -419,6 +419,9 @@ fun MainAppContent(
                 },
                 onAboutClick = {
                     navController.navigate(AboutRoute)
+                },
+                onSignInClick = {
+                    googleSignInLauncher.launch(googleSignInClient.signInIntent)
                 }
             )
         }
@@ -684,7 +687,8 @@ fun MainPagerScreen(
     onOpenPdfClick: () -> Unit,
     onScanClick: () -> Unit,
     onOpenFile: (Uri) -> Unit,
-    onAboutClick: () -> Unit
+    onAboutClick: () -> Unit,
+    onSignInClick: () -> Unit = {}
 ) {
     val bottomNavController = rememberNavController()
     val haptic = LocalHapticFeedback.current
@@ -698,6 +702,7 @@ fun MainPagerScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         bottomBar = {
             NavigationBar(
                 containerColor = MaterialTheme.colorScheme.surface,
@@ -737,7 +742,7 @@ fun MainPagerScreen(
             startDestination = "tools_tab",
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(bottom = innerPadding.calculateBottomPadding()),
             enterTransition = { fadeIn(androidx.compose.animation.core.tween(150)) },
             exitTransition = { fadeOut(androidx.compose.animation.core.tween(150)) }
         ) {
@@ -745,7 +750,10 @@ fun MainPagerScreen(
                 HomeScreen(
                     onToolClick = onToolClick,
                     onOpenPdfClick = onOpenPdfClick,
-                    onScanClick = onScanClick
+                    onScanClick = onScanClick,
+                    onOpenFile = onOpenFile,
+                    onAboutClick = onAboutClick,
+                    onSignInClick = onSignInClick
                 )
             }
             composable("files_tab") {

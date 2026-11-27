@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
@@ -39,6 +38,7 @@ import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.ResultScreen
 import com.adeelit.pdf.core.designsystem.component.SectionHeader
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.core.pdf.params.SplitMode
 
 @Composable
@@ -144,9 +144,9 @@ fun SplitScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(16.dp)
+                        .padding(Dimens.SpaceLg)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
                     FileCard(
                         fileName = state.documentInfo.fileName,
@@ -179,18 +179,16 @@ fun SplitScreen(
                         )
                     } else {
                         OutlinedTextField(
-                            value = "${state.pagesPerSplit}",
-                            onValueChange = { value ->
-                                value.toIntOrNull()?.let { viewModel.setPagesPerSplit(it) }
-                            },
-                            label = { Text("Pages per file") },
+                            value = state.pagesPerSplit.toString(),
+                            onValueChange = { val n = it.toIntOrNull() ?: 1; viewModel.setPagesPerSplit(n) },
+                            label = { Text("Pages per file (N)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(Dimens.SpaceSm))
 
                     PrimaryButton(
                         text = stringResource(id = R.string.tool_split_name),

@@ -24,16 +24,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-
 import com.adeelit.pdf.R
 import com.adeelit.pdf.core.designsystem.theme.AdeelPdfTheme
 import com.adeelit.pdf.core.designsystem.theme.AttentionLime
-import com.adeelit.pdf.core.designsystem.theme.MintContainer
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 
 @Composable
 fun ToolTile(
@@ -48,34 +48,32 @@ fun ToolTile(
         modifier = modifier
             .fillMaxWidth()
             .clickable(enabled = isAvailable, onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(Dimens.RadiusLarge),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(Dimens.SpaceLg),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(12.dp)
-                    ),
+                    .size(Dimens.IconContainerTool)
+                    .clip(RoundedCornerShape(Dimens.RadiusMedium))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = name,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(Dimens.IconStandard)
                 )
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(Dimens.SpaceLg))
 
             Column(
                 modifier = Modifier.weight(1f)
@@ -90,27 +88,26 @@ fun ToolTile(
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     if (!isAvailable) {
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(Dimens.SpaceSm))
                         Surface(
-                            shape = RoundedCornerShape(4.dp),
+                            shape = RoundedCornerShape(Dimens.RadiusSmall),
                             color = AttentionLime
                         ) {
                             Text(
                                 text = stringResource(id = R.string.badge_soon),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = Dimens.SpaceXs, vertical = 2.dp)
                             )
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(Dimens.SpaceXs))
                 Text(
                     text = description,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 2
                 )
             }
         }
@@ -126,20 +123,6 @@ private fun ToolTilePreviewLight() {
             description = "Rotate PDF pages left, right or upside down",
             icon = Icons.Default.RotateRight,
             onClick = {}
-        )
-    }
-}
-
-@Preview(name = "Dark Mode")
-@Composable
-private fun ToolTilePreviewDark() {
-    AdeelPdfTheme(darkTheme = true) {
-        ToolTile(
-            name = "Merge PDF",
-            description = "Combine multiple PDFs into one document",
-            icon = Icons.Default.RotateRight,
-            onClick = {},
-            isAvailable = false
         )
     }
 }

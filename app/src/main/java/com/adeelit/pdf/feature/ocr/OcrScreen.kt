@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
@@ -32,6 +31,7 @@ import com.adeelit.pdf.core.designsystem.component.PasswordDialog
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.ResultScreen
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 
 @Composable
 fun OcrScreen(
@@ -136,9 +136,9 @@ fun OcrScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(16.dp)
+                        .padding(Dimens.SpaceLg)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
                     FileCard(
                         fileName = state.documentInfo.fileName,
@@ -147,7 +147,7 @@ fun OcrScreen(
                         onClick = onSelectFileClick
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(Dimens.SpaceLg))
 
                     PrimaryButton(
                         text = stringResource(id = R.string.tool_ocr_name),

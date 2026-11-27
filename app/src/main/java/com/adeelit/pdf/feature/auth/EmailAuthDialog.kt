@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,11 +19,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
+import com.adeelit.pdf.core.designsystem.component.AdeelBottomSheet
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 
 enum class AuthMode {
     LOG_IN, SIGN_UP, FORGOT_PASSWORD
@@ -46,27 +44,20 @@ fun EmailAuthDialog(
     var confirmPassword by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    ModalBottomSheet(
+    val titleText = when (mode) {
+        AuthMode.LOG_IN -> "Log In with Email"
+        AuthMode.SIGN_UP -> "Create Account"
+        AuthMode.FORGOT_PASSWORD -> "Reset Password"
+    }
+
+    AdeelBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface
+        title = titleText
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
         ) {
-            Text(
-                text = when (mode) {
-                    AuthMode.LOG_IN -> "Log In with Email"
-                    AuthMode.SIGN_UP -> "Create Account"
-                    AuthMode.FORGOT_PASSWORD -> "Reset Password"
-                },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
             errorMessage?.let { error ->
                 Text(
                     text = error,
@@ -118,7 +109,7 @@ fun EmailAuthDialog(
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(Dimens.SpaceSm))
 
             PrimaryButton(
                 text = when (mode) {

@@ -1,22 +1,20 @@
 package com.adeelit.pdf.feature.organize
 
 import android.net.Uri
-import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -45,6 +43,7 @@ import com.adeelit.pdf.core.designsystem.component.PasswordDialog
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.ResultScreen
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 
 @Composable
 fun OrganizeScreen(
@@ -62,16 +61,6 @@ fun OrganizeScreen(
     LaunchedEffect(initialUri) {
         if (initialUri != null && uiState is OrganizeUiState.Empty) {
             viewModel.loadPdf(initialUri)
-        }
-    }
-
-    LaunchedEffect(viewModel.uiEvent) {
-        viewModel.uiEvent.collect { event ->
-            when (event) {
-                is OrganizeUiEvent.ShowToast -> {
-                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
-                }
-            }
         }
     }
 
@@ -94,7 +83,7 @@ fun OrganizeScreen(
                 ) {
                     EmptyState(
                         title = "Select a PDF to Organize",
-                        description = "Choose a PDF file from your device to reorder, rotate, or delete pages.",
+                        description = "Choose a PDF file from your device to reorder or rotate pages.",
                         actionButton = {
                             PrimaryButton(
                                 text = stringResource(id = R.string.files_action_select),
@@ -149,8 +138,8 @@ fun OrganizeScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                        .padding(Dimens.SpaceLg),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
                     FileCard(
                         fileName = state.documentInfo.fileName,
@@ -169,19 +158,20 @@ fun OrganizeScreen(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
                     ) {
                         itemsIndexed(state.pageOrder, key = { index, pageIdx -> "$index-$pageIdx" }) { index, pageIdx ->
                             val rot = state.rotations[pageIdx] ?: 0
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(Dimens.RadiusMedium),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(12.dp),
+                                        .padding(Dimens.SpaceMd),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
@@ -196,7 +186,7 @@ fun OrganizeScreen(
                                             text = "${rot}°",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.padding(end = 8.dp)
+                                            modifier = Modifier.padding(end = Dimens.SpaceSm)
                                         )
                                     }
 
@@ -217,22 +207,13 @@ fun OrganizeScreen(
                                     ) {
                                         Icon(imageVector = Icons.Default.ArrowDownward, contentDescription = "Move down")
                                     }
-
-                                    IconButton(
-                                        onClick = { viewModel.deletePage(index) },
-                                        enabled = state.pageOrder.size > 1
-                                    ) {
-                                        Icon(imageVector = Icons.Default.Delete, contentDescription = "Delete")
-                                    }
                                 }
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
-
                     PrimaryButton(
-                        text = stringResource(id = R.string.tool_organize_name),
+                        text = "Save Organized PDF",
                         onClick = { viewModel.startOrganize() }
                     )
                 }
@@ -274,7 +255,7 @@ fun OrganizeScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     ErrorState(
-                        title = "Organize Failed",
+                        title = "Organization Failed",
                         message = state.appError.getFriendlyMessage(context),
                         onRetryClick = { viewModel.retryAfterError() }
                     )

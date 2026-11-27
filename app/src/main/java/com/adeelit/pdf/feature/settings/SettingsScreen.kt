@@ -35,6 +35,9 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -199,12 +202,22 @@ fun SettingsScreen(
 
                         // Action Buttons
                         if (uiState.userProfile.isGuest) {
-                            PrimaryButton(
-                                text = "Sign in with Google",
+                            Button(
                                 onClick = {
                                     googleSignInLauncher.launch(googleSignInClient.signInIntent)
-                                }
-                            )
+                                },
+                                modifier = Modifier.defaultMinSize(minHeight = 40.dp),
+                                shape = RoundedCornerShape(Dimens.RadiusPill),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            ) {
+                                Text(
+                                    text = "Sign in",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
                         } else {
                             SecondaryButton(
                                 text = "Sign Out",
@@ -215,27 +228,6 @@ fun SettingsScreen(
                             )
                         }
                     }
-                }
-                Spacer(modifier = Modifier.height(Dimens.SpaceLg))
-            }
-
-            // 2. Backup Section
-            item {
-                SectionHeader(title = "Backup & Data")
-                SettingsGroup {
-                    SettingsRow(
-                        icon = Icons.Default.CloudUpload,
-                        title = "Local Backup",
-                        subtitle = "Export PDF history and preferences to file",
-                        onClick = viewModel::performBackup
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                    SettingsRow(
-                        icon = Icons.Default.CloudDownload,
-                        title = "Restore Backup",
-                        subtitle = "Restore PDF history and preferences from file",
-                        onClick = viewModel::restoreBackup
-                    )
                 }
                 Spacer(modifier = Modifier.height(Dimens.SpaceLg))
             }

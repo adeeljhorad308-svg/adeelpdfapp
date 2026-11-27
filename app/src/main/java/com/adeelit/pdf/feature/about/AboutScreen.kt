@@ -22,9 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.adeelit.pdf.R
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 
 @Composable
 fun AboutScreen(
@@ -45,20 +45,20 @@ fun AboutScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(Dimens.SpaceXl),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Image(
                 painter = painterResource(id = R.drawable.ic_adeel_mark),
                 contentDescription = null,
-                modifier = Modifier.size(72.dp)
+                modifier = Modifier.size(Dimens.IconContainerHero)
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(Dimens.SpaceLg))
 
             Text(
                 text = stringResource(id = R.string.app_name),
-                style = MaterialTheme.typography.displayLarge,
+                style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
@@ -68,15 +68,15 @@ fun AboutScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(Dimens.SpaceXl))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(Dimens.RadiusLarge),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier.padding(Dimens.SpaceLg),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -86,7 +86,7 @@ fun AboutScreen(
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(Dimens.SpaceSm))
 
                     Text(
                         text = stringResource(id = R.string.about_founder_label),
@@ -95,7 +95,7 @@ fun AboutScreen(
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(Dimens.SpaceSm))
 
                     Text(
                         text = stringResource(id = R.string.about_address_label),
@@ -104,7 +104,7 @@ fun AboutScreen(
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(Dimens.SpaceSm))
 
                     Text(
                         text = stringResource(id = R.string.about_email_label),
@@ -113,7 +113,7 @@ fun AboutScreen(
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(Dimens.SpaceMd))
 
                     Text(
                         text = stringResource(id = R.string.about_tagline_label),

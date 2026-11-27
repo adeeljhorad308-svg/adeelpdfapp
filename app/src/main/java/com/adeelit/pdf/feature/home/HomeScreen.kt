@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -82,6 +83,7 @@ fun HomeScreen(
     onScanClick: () -> Unit,
     onOpenFile: (Uri) -> Unit = {},
     onAboutClick: () -> Unit = {},
+    onSignInClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
@@ -408,7 +410,7 @@ fun HomeScreen(
                         text = "Sign in",
                         onClick = {
                             showAccountBottomSheet = false
-                            // Handled in main nav / settings
+                            onSignInClick()
                         }
                     )
                 }
@@ -522,7 +524,7 @@ fun CompactToolCard(
         },
         modifier = modifier
             .fillMaxWidth()
-            .height(Dimens.ToolTileHeight),
+            .defaultMinSize(minHeight = Dimens.ToolTileHeight),
         shape = RoundedCornerShape(Dimens.RadiusLarge),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
@@ -558,8 +560,7 @@ fun CompactToolCard(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 2
             )
         }
     }

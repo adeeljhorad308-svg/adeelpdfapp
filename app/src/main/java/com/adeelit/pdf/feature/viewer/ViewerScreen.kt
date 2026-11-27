@@ -77,6 +77,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
+import com.adeelit.pdf.core.designsystem.component.AdeelBottomSheet
+import com.adeelit.pdf.core.designsystem.component.AdeelDialog
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.core.designsystem.component.ErrorState
 import com.adeelit.pdf.core.designsystem.component.PasswordDialog
 import com.adeelit.pdf.core.designsystem.component.ToolTile
@@ -323,52 +326,42 @@ fun ViewerScreen(
             // Jump to page dialog
             if (state.showJumpToPageDialog) {
                 var pageInput by remember { mutableStateOf("${state.currentPageIndex + 1}") }
-                AlertDialog(
+                AdeelDialog(
+                    title = "Jump to Page",
                     onDismissRequest = { viewModel.showJumpToPageDialog(false) },
-                    title = { Text("Jump to Page") },
-                    text = {
+                    onConfirm = {
+                        pageInput.toIntOrNull()?.let { targetPage ->
+                            viewModel.jumpToPage(targetPage)
+                        }
+                    },
+                    confirmText = "Go",
+                    dismissText = stringResource(id = R.string.action_cancel),
+                    content = {
                         OutlinedTextField(
                             value = pageInput,
                             onValueChange = { pageInput = it },
                             label = { Text("Page number (1 - ${state.totalPages})") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
                         )
-                    },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                pageInput.toIntOrNull()?.let { targetPage ->
-                                    viewModel.jumpToPage(targetPage)
-                                }
-                            }
-                        ) {
-                            Text("Go")
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { viewModel.showJumpToPageDialog(false) }) {
-                            Text("Cancel")
-                        }
                     }
                 )
             }
 
             // File Info Dialog
             if (state.showFileInfoDialog) {
-                AlertDialog(
+                AdeelDialog(
+                    title = "File Information",
                     onDismissRequest = { viewModel.showFileInfoDialog(false) },
-                    title = { Text("File Information") },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    onConfirm = { viewModel.showFileInfoDialog(false) },
+                    confirmText = "OK",
+                    dismissText = null,
+                    content = {
+                        Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
                             Text("File Name: ${state.documentInfo.fileName}", style = MaterialTheme.typography.bodyMedium)
                             Text("File Size: ${state.documentInfo.formattedFileSize}", style = MaterialTheme.typography.bodyMedium)
                             Text("Total Pages: ${state.totalPages}", style = MaterialTheme.typography.bodyMedium)
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(onClick = { viewModel.showFileInfoDialog(false) }) {
-                            Text("Close")
                         }
                     }
                 )
