@@ -32,6 +32,7 @@ class UserPreferencesRepository @Inject constructor(
     private val SAVED_DOC_COUNT_KEY = intPreferencesKey("saved_doc_count")
     private val LAST_SIGNIN_PROMPT_KEY = longPreferencesKey("last_signin_prompt_timestamp")
     private val APP_LOCK_KEY = booleanPreferencesKey("app_lock_enabled")
+    private val LAST_SUCCESSFUL_SYNC_KEY = longPreferencesKey("last_successful_sync_at")
 
     val appTheme: Flow<AppTheme> = context.dataStore.data.map { preferences ->
         when (preferences[THEME_KEY]) {
@@ -65,6 +66,10 @@ class UserPreferencesRepository @Inject constructor(
         preferences[APP_LOCK_KEY] ?: false
     }
 
+    val lastSuccessfulSyncAt: Flow<Long> = context.dataStore.data.map { preferences ->
+        preferences[LAST_SUCCESSFUL_SYNC_KEY] ?: 0L
+    }
+
     suspend fun setAppTheme(theme: AppTheme) {
         context.dataStore.edit { preferences ->
             preferences[THEME_KEY] = theme.name
@@ -92,6 +97,12 @@ class UserPreferencesRepository @Inject constructor(
     suspend fun setAppLockEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[APP_LOCK_KEY] = enabled
+        }
+    }
+
+    suspend fun setLastSuccessfulSyncAt(timestamp: Long = System.currentTimeMillis()) {
+        context.dataStore.edit { preferences ->
+            preferences[LAST_SUCCESSFUL_SYNC_KEY] = timestamp
         }
     }
 

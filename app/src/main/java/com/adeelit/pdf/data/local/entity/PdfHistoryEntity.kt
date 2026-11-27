@@ -2,10 +2,11 @@ package com.adeelit.pdf.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import java.util.UUID
 
 @Entity(tableName = "pdf_history")
 data class PdfHistoryEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val fileName: String,
     val filePath: String,
     val fileUri: String,

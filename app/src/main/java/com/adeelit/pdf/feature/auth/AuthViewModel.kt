@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.adeelit.pdf.R
+import com.adeelit.pdf.core.common.UserMessageMapper
 import com.adeelit.pdf.data.repository.GoogleAuthClient
 import com.adeelit.pdf.data.repository.AuthRepositoryImpl
 import com.adeelit.pdf.domain.repository.AuthRepository
@@ -31,6 +32,8 @@ class AuthViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<AuthUiState>(AuthUiState.Idle)
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
+    private val defaultDomain = "student.uol.edu.pk"
+
     fun signInWithGoogle(context: Context) {
         viewModelScope.launch {
             _uiState.value = AuthUiState.Loading
@@ -38,8 +41,8 @@ class AuthViewModel @Inject constructor(
                 val serverClientId = context.getString(R.string.default_web_client_id)
                 val credential = googleAuthClient.signIn(serverClientId)
                 val email = credential.id
-                if (!email.lowercase().endsWith("@${AuthRepositoryImpl.ALLOWED_EMAIL_DOMAIN}")) {
-                    _uiState.value = AuthUiState.Error("Please use your university account (@${AuthRepositoryImpl.ALLOWED_EMAIL_DOMAIN})")
+                if (!email.lowercase().endsWith("@$defaultDomain")) {
+                    _uiState.value = AuthUiState.Error("Please use your university account (@$defaultDomain)")
                     return@launch
                 }
                 val repo = authRepository as? AuthRepositoryImpl
@@ -47,20 +50,20 @@ class AuthViewModel @Inject constructor(
                     val result = repo.signInWithGoogleCredential(credential)
                     result.fold(
                         onSuccess = { _uiState.value = AuthUiState.Success },
-                        onFailure = { err -> _uiState.value = AuthUiState.Error(UserMessageMapper.map(err)) }
+                        onFailure = { err -> _uiState.value = AuthUiState.Error(UserMessageMapper.getFriendlyMessage(err)) }
                     )
                 } else {
                     _uiState.value = AuthUiState.Error("Authentication error")
                 }
             } catch (e: Exception) {
-                _uiState.value = AuthUiState.Error(e.localizedMessage ?: "Google Sign-In failed")
+                _uiState.value = AuthUiState.Error(UserMessageMapper.getFriendlyMessage(e))
             }
         }
     }
 
     fun signIn(email: String, pass: String) {
-        if (!email.lowercase().endsWith("@${AuthRepositoryImpl.ALLOWED_EMAIL_DOMAIN}")) {
-            _uiState.value = AuthUiState.Error("Please use your university account (@${AuthRepositoryImpl.ALLOWED_EMAIL_DOMAIN})")
+        if (!email.lowercase().endsWith("@$defaultDomain")) {
+            _uiState.value = AuthUiState.Error("Please use your university account (@$defaultDomain)")
             return
         }
         viewModelScope.launch {
@@ -69,15 +72,15 @@ class AuthViewModel @Inject constructor(
             result.fold(
                 onSuccess = { _uiState.value = AuthUiState.Success },
                 onFailure = { err ->
-                    _uiState.value = AuthUiState.Error(UserMessageMapper.map(err))
+                    _uiState.value = AuthUiState.Error(UserMessageMapper.getFriendlyMessage(err))
                 }
             )
         }
     }
 
     fun signUp(name: String, email: String, pass: String) {
-        if (!email.lowercase().endsWith("@${AuthRepositoryImpl.ALLOWED_EMAIL_DOMAIN}")) {
-            _uiState.value = AuthUiState.Error("Please use your university account (@${AuthRepositoryImpl.ALLOWED_EMAIL_DOMAIN})")
+        if (!email.lowercase().endsWith("@$defaultDomain")) {
+            _uiState.value = AuthUiState.Error("Please use your university account (@$defaultDomain)")
             return
         }
         viewModelScope.launch {
@@ -86,15 +89,15 @@ class AuthViewModel @Inject constructor(
             result.fold(
                 onSuccess = { _uiState.value = AuthUiState.VerificationSent },
                 onFailure = { err ->
-                    _uiState.value = AuthUiState.Error(UserMessageMapper.map(err))
+                    _uiState.value = AuthUiState.Error(UserMessageMapper.getFriendlyMessage(err))
                 }
             )
         }
     }
 
     fun sendPasswordReset(email: String) {
-        if (email.isBlank() || !email.lowercase().endsWith("@${AuthRepositoryImpl.ALLOWED_EMAIL_DOMAIN}")) {
-            _uiState.value = AuthUiState.Error("Please enter a valid university email (@${AuthRepositoryImpl.ALLOWED_EMAIL_DOMAIN})")
+        if (email.isBlank() || !email.lowercase().endsWith("@$defaultDomain")) {
+            _uiState.value = AuthUiState.Error("Please enter a valid university email (@$defaultDomain)")
             return
         }
         viewModelScope.launch {
@@ -103,7 +106,7 @@ class AuthViewModel @Inject constructor(
             result.fold(
                 onSuccess = { _uiState.value = AuthUiState.VerificationSent },
                 onFailure = { err ->
-                    _uiState.value = AuthUiState.Error(UserMessageMapper.map(err))
+                    _uiState.value = AuthUiState.Error(UserMessageMapper.getFriendlyMessage(err))
                 }
             )
         }

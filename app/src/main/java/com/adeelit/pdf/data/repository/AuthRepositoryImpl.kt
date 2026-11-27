@@ -8,6 +8,7 @@ import com.adeelit.pdf.domain.repository.AuthRepository
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
@@ -29,7 +30,8 @@ import javax.inject.Singleton
 
 @Singleton
 class AuthRepositoryImpl @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val allowedDomainsProvider: AllowedDomainsProvider
 ) : AuthRepository {
 
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
@@ -37,10 +39,6 @@ class AuthRepositoryImpl @Inject constructor(
 
     private val _currentUser = MutableStateFlow<UserProfile?>(null)
     override val currentUser: StateFlow<UserProfile?> = _currentUser.asStateFlow()
-
-    companion object {
-        const val ALLOWED_EMAIL_DOMAIN = "student.uol.edu.pk"
-    }
 
     init {
         updateUserProfile(auth.currentUser)
@@ -54,16 +52,17 @@ class AuthRepositoryImpl @Inject constructor(
     private fun updateUserProfile(firebaseUser: FirebaseUser?) {
         if (firebaseUser != null && !firebaseUser.isAnonymous) {
             val email = firebaseUser.email
-            if (email != null && email.lowercase().endsWith("@$ALLOWED_EMAIL_DOMAIN")) {
-                _currentUser.value = UserProfile(
-                    uid = firebaseUser.uid,
-                    displayName = firebaseUser.displayName ?: "University Student",
-                    email = email,
-                    photoUrl = firebaseUser.photoUrl?.toString(),
-                    isGuest = false
-                )
-            } else {
-                scope.launch {
+            scope.launch {
+                val allowed = email != null && allowedDomainsProvider.isEmailAllowed(email)
+                if (allowed) {
+                    _currentUser.value = UserProfile(
+                        uid = firebaseUser.uid,
+                        displayName = firebaseUser.displayName ?: "University Student",
+                        email = email,
+                        photoUrl = firebaseUser.photoUrl?.toString(),
+                        isGuest = false
+                    )
+                } else {
                     try {
                         auth.signOut()
                         signInAnonymously()
@@ -84,12 +83,12 @@ class AuthRepositoryImpl @Inject constructor(
     private suspend fun validateAndSyncUser(user: FirebaseUser?, fallbackName: String? = null, fallbackPhoto: String? = null): Result<UserProfile> {
         if (user == null) return Result.failure(Exception("User is null"))
         val email = user.email
-        if (email == null || !email.lowercase().endsWith("@$ALLOWED_EMAIL_DOMAIN")) {
+        if (email == null || !allowedDomainsProvider.isEmailAllowed(email)) {
             try {
                 auth.signOut()
                 signInAnonymously()
             } catch (_: Exception) {}
-            return Result.failure(Exception("Please use your university account (@$ALLOWED_EMAIL_DOMAIN)"))
+            return Result.failure(Exception("Please use your university account"))
         }
 
         val uid = user.uid
@@ -158,8 +157,8 @@ class AuthRepositoryImpl @Inject constructor(
 
     suspend fun signInWithGoogleCredential(credential: GoogleIdTokenCredential): Result<UserProfile> {
         val email = credential.id
-        if (email.isBlank() || !email.lowercase().endsWith("@$ALLOWED_EMAIL_DOMAIN")) {
-            return Result.failure(Exception("Please use your university account (@$ALLOWED_EMAIL_DOMAIN)"))
+        if (email.isBlank() || !allowedDomainsProvider.isEmailAllowed(email)) {
+            return Result.failure(Exception("Please use your university account"))
         }
 
         return try {
@@ -195,6 +194,11 @@ class AuthRepositoryImpl @Inject constructor(
             } else {
                 Result.failure(Exception("Google Sign-In returned null user"))
             }
+        } catch (e: FirebaseAuthInvalidUserException) {
+            Timber.e(e, "Account disabled")
+            auth.signOut()
+            signInAnonymously()
+            Result.failure(Exception("Your account was disabled. Contact support."))
         } catch (e: Exception) {
             Timber.e(e, "Google Sign-In failed")
             Result.failure(e)
@@ -206,8 +210,8 @@ class AuthRepositoryImpl @Inject constructor(
         email: String,
         pass: String
     ): Result<UserProfile> {
-        if (!email.lowercase().endsWith("@$ALLOWED_EMAIL_DOMAIN")) {
-            return Result.failure(Exception("Please use your university account (@$ALLOWED_EMAIL_DOMAIN)"))
+        if (!allowedDomainsProvider.isEmailAllowed(email)) {
+            return Result.failure(Exception("Please use your university account"))
         }
         return try {
             val credential = EmailAuthProvider.getCredential(email, pass)
@@ -236,6 +240,11 @@ class AuthRepositoryImpl @Inject constructor(
             } else {
                 Result.failure(Exception("Email sign up returned null"))
             }
+        } catch (e: FirebaseAuthInvalidUserException) {
+            Timber.e(e, "Account disabled")
+            auth.signOut()
+            signInAnonymously()
+            Result.failure(Exception("Your account was disabled. Contact support."))
         } catch (e: Exception) {
             Timber.e(e, "Email sign up failed")
             Result.failure(e)
@@ -243,12 +252,17 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun signInWithEmail(email: String, pass: String): Result<UserProfile> {
-        if (!email.lowercase().endsWith("@$ALLOWED_EMAIL_DOMAIN")) {
-            return Result.failure(Exception("Please use your university account (@$ALLOWED_EMAIL_DOMAIN)"))
+        if (!allowedDomainsProvider.isEmailAllowed(email)) {
+            return Result.failure(Exception("Please use your university account"))
         }
         return try {
             val result = auth.signInWithEmailAndPassword(email, pass).await()
             return validateAndSyncUser(result.user)
+        } catch (e: FirebaseAuthInvalidUserException) {
+            Timber.e(e, "Account disabled")
+            auth.signOut()
+            signInAnonymously()
+            Result.failure(Exception("Your account was disabled. Contact support."))
         } catch (e: Exception) {
             Timber.e(e, "Email sign in failed")
             Result.failure(e)
@@ -256,8 +270,8 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
-        if (!email.lowercase().endsWith("@$ALLOWED_EMAIL_DOMAIN")) {
-            return Result.failure(Exception("Please use your university account (@$ALLOWED_EMAIL_DOMAIN)"))
+        if (!allowedDomainsProvider.isEmailAllowed(email)) {
+            return Result.failure(Exception("Please use your university account"))
         }
         return try {
             auth.sendPasswordResetEmail(email).await()

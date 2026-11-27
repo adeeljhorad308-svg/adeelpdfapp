@@ -23,7 +23,9 @@ import javax.inject.Singleton
 
 @Singleton
 class CloudSyncRepositoryImpl @Inject constructor(
-    private val pdfHistoryDao: PdfHistoryDao
+    private val pdfHistoryDao: PdfHistoryDao,
+    private val preferencesRepository: UserPreferencesRepository,
+    private val allowedDomainsProvider: AllowedDomainsProvider
 ) : CloudSyncRepository {
 
     override fun getPendingSyncItemsFlow(): Flow<List<PdfHistoryEntity>> {
@@ -31,25 +33,30 @@ class CloudSyncRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateSyncStatus(
-        id: Long,
+        id: String,
         syncStatus: String,
         remoteId: String?,
-        cloudUrl: String?
+        cloudUrl: String?,
+        lastSyncedAt: Long
     ) {
         pdfHistoryDao.updateSyncStatus(
             id = id,
             syncStatus = syncStatus,
             remoteId = remoteId,
-            cloudUrl = cloudUrl
+            cloudUrl = cloudUrl,
+            lastSyncedAt = lastSyncedAt
         )
     }
 
     override suspend fun performFullSync(): Result<String> = withContext(Dispatchers.IO) {
         val user = FirebaseAuth.getInstance().currentUser
-        if (user == null) {
-            return@withContext Result.failure(
-                Exception("Sign in with Google or Email to enable Cloud Sync.")
-            )
+        if (user == null || user.isAnonymous) {
+            return@withContext Result.success("Guest mode: local only")
+        }
+
+        val email = user.email ?: ""
+        if (!allowedDomainsProvider.isEmailAllowed(email)) {
+            return@withContext Result.failure(Exception("Please use your university account"))
         }
 
         val uid = user.uid
@@ -60,9 +67,9 @@ class CloudSyncRepositoryImpl @Inject constructor(
             val userRef = firestore.collection("users").document(uid)
             val profileData = hashMapOf(
                 "displayName" to (user.displayName ?: "Adeel PDF User"),
-                "email" to (user.email ?: ""),
-                "provider" to (user.providerId ?: "anonymous"),
-                "isAnonymous" to user.isAnonymous,
+                "email" to email,
+                "provider" to (user.providerId ?: "google"),
+                "isAnonymous" to false,
                 "lastActiveAt" to System.currentTimeMillis()
             )
             userRef.set(profileData, SetOptions.merge()).await()
@@ -85,14 +92,13 @@ class CloudSyncRepositoryImpl @Inject constructor(
                 Timber.w(e, "Could not sync device installation metadata")
             }
 
-            // 3. Sync Local PDF Metadata to Firestore (users/{uid}/history/{docId})
+            // 3. Sync Local PDF Metadata to Firestore (users/{uid}/history/{docId}) - NO filePath in cloud!
             val localHistory = pdfHistoryDao.getAllHistoryFlow().first()
             var syncedCount = 0
 
             for (item in localHistory) {
                 val docData = hashMapOf(
                     "fileName" to item.fileName,
-                    "filePath" to item.filePath,
                     "toolType" to item.toolTypeCode,
                     "pageCount" to item.pageCount,
                     "sizeBytes" to item.fileSize,
@@ -102,14 +108,14 @@ class CloudSyncRepositoryImpl @Inject constructor(
                 )
 
                 userRef.collection("history")
-                    .document(item.id.toString())
+                    .document(item.id)
                     .set(docData, SetOptions.merge())
                     .await()
 
                 pdfHistoryDao.updateSyncStatus(
                     id = item.id,
                     syncStatus = "SYNCED",
-                    remoteId = item.id.toString(),
+                    remoteId = item.id,
                     cloudUrl = null,
                     lastSyncedAt = System.currentTimeMillis()
                 )
@@ -124,7 +130,6 @@ class CloudSyncRepositoryImpl @Inject constructor(
 
                 val remoteId = doc.id
                 val fileName = doc.getString("fileName") ?: continue
-                val filePath = doc.getString("filePath") ?: "Documents/Adeel PDF/$fileName"
                 val sizeBytes = doc.getLong("sizeBytes") ?: 0L
                 val pageCount = doc.getLong("pageCount")?.toInt() ?: 1
                 val toolType = doc.getString("toolType") ?: "cloud_sync"
@@ -134,9 +139,10 @@ class CloudSyncRepositoryImpl @Inject constructor(
                 if (!existsLocally) {
                     pdfHistoryDao.insertHistory(
                         PdfHistoryEntity(
+                            id = remoteId,
                             fileName = fileName,
-                            filePath = filePath,
-                            fileUri = filePath,
+                            filePath = "Documents/Adeel PDF/$fileName",
+                            fileUri = "Documents/Adeel PDF/$fileName",
                             toolTypeCode = toolType,
                             pageCount = pageCount,
                             fileSize = sizeBytes,
@@ -151,8 +157,11 @@ class CloudSyncRepositoryImpl @Inject constructor(
                 }
             }
 
-            val timeStr = SimpleDateFormat("MMM dd, yyyy - hh:mm a", Locale.US).format(Date())
-            Result.success("Synced $syncedCount file records at $timeStr")
+            val syncTime = System.currentTimeMillis()
+            preferencesRepository.setLastSuccessfulSyncAt(syncTime)
+
+            val timeStr = SimpleDateFormat("MMM dd, yyyy - hh:mm a", Locale.US).format(Date(syncTime))
+            Result.success("Backed up · $timeStr")
         } catch (e: Exception) {
             Timber.e(e, "Firebase Cloud Sync failed")
             Result.failure(e)

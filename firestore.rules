@@ -1,8 +1,50 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+
+    function isAuthenticated() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function isAllowedEmail() {
+      let email = request.auth.token.email;
+      return email.matches('.*@student\\.uol\\.edu\\.pk$');
+    }
+
+    match /users/{uid} {
+      allow read, write: if isOwner(uid) && isAllowedEmail() &&
+        (!request.resource.data.keys().hasAll(['displayName']) || request.resource.data.displayName is string && request.resource.data.displayName.size() <= 100) &&
+        (!request.resource.data.keys().hasAll(['email']) || request.resource.data.email is string && request.resource.data.email.size() <= 100);
+
+      match /devices/{deviceId} {
+        allow read, write: if isOwner(uid) && isAllowedEmail() &&
+          request.resource.data.keys().hasOnly(['model', 'manufacturer', 'androidVersion', 'sdkInt', 'appVersionName', 'appVersionCode', 'locale', 'lastSeenAt']) &&
+          request.resource.data.model is string && request.resource.data.model.size() <= 100 &&
+          request.resource.data.manufacturer is string && request.resource.data.manufacturer.size() <= 100 &&
+          request.resource.data.androidVersion is string && request.resource.data.androidVersion.size() <= 50 &&
+          request.resource.data.sdkInt is number &&
+          request.resource.data.appVersionName is string && request.resource.data.appVersionName.size() <= 50 &&
+          request.resource.data.appVersionCode is number &&
+          request.resource.data.locale is string && request.resource.data.locale.size() <= 20;
+      }
+
+      match /history/{docId} {
+        allow read, write: if isOwner(uid) && isAllowedEmail() &&
+          request.resource.data.keys().hasOnly(['fileName', 'toolType', 'pageCount', 'sizeBytes', 'createdAt', 'updatedAt', 'deleted']) &&
+          request.resource.data.fileName is string && request.resource.data.fileName.size() <= 255 &&
+          request.resource.data.toolType is string && request.resource.data.toolType.size() <= 40 &&
+          request.resource.data.pageCount is number && request.resource.data.pageCount >= 0 && request.resource.data.pageCount <= 5000 &&
+          request.resource.data.sizeBytes is number && request.resource.data.sizeBytes >= 0 &&
+          request.resource.data.deleted is bool;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

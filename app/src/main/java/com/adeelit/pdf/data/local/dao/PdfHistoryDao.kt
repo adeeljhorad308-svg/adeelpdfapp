@@ -11,25 +11,25 @@ import kotlinx.coroutines.flow.Flow
 interface PdfHistoryDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertHistory(entity: PdfHistoryEntity): Long
+    suspend fun insertHistory(entity: PdfHistoryEntity)
 
     @Query("SELECT * FROM pdf_history ORDER BY timestamp DESC")
     fun getAllHistoryFlow(): Flow<List<PdfHistoryEntity>>
 
     @Query("SELECT * FROM pdf_history WHERE id = :id")
-    suspend fun getById(id: Long): PdfHistoryEntity?
+    suspend fun getById(id: String): PdfHistoryEntity?
 
     @Query("SELECT * FROM pdf_history WHERE syncStatus = 'PENDING_UPLOAD' OR syncStatus = 'LOCAL_ONLY'")
     fun getPendingSyncItemsFlow(): Flow<List<PdfHistoryEntity>>
 
     @Query("UPDATE pdf_history SET syncStatus = :syncStatus, remoteId = COALESCE(:remoteId, remoteId), cloudUrl = COALESCE(:cloudUrl, cloudUrl), lastSyncedAt = :lastSyncedAt WHERE id = :id")
-    suspend fun updateSyncStatus(id: Long, syncStatus: String, remoteId: String?, cloudUrl: String?, lastSyncedAt: Long = System.currentTimeMillis())
+    suspend fun updateSyncStatus(id: String, syncStatus: String, remoteId: String?, cloudUrl: String?, lastSyncedAt: Long = System.currentTimeMillis())
 
     @Query("UPDATE pdf_history SET fileName = :newName, filePath = :newPath, fileUri = :newUri WHERE id = :id")
-    suspend fun updateFileNameAndPath(id: Long, newName: String, newPath: String, newUri: String)
+    suspend fun updateFileNameAndPath(id: String, newName: String, newPath: String, newUri: String)
 
     @Query("DELETE FROM pdf_history WHERE id = :id")
-    suspend fun deleteById(id: Long)
+    suspend fun deleteById(id: String)
 
     @Query("DELETE FROM pdf_history")
     suspend fun clearAll()

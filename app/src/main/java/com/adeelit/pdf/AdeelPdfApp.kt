@@ -32,7 +32,24 @@ class AdeelPdfApp : Application(), Configuration.Provider {
         // 1. Initialize PDFBox
         PDFBoxResourceLoader.init(this)
 
-        // 2. Logging and StrictMode in Debug
+        // 2. Initialize Firebase App Check
+        try {
+            val firebaseAppCheck = com.google.firebase.appcheck.FirebaseAppCheck.getInstance()
+            firebaseAppCheck.installAppCheckProviderFactory(
+                if (BuildConfig.DEBUG) {
+                    com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory.getInstance()
+                } else {
+                    com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory.getInstance()
+                }
+            )
+            if (BuildConfig.DEBUG) {
+                Timber.d("AppCheck debug token instructions: Set up debug provider in Firebase Console using debug token generated in logcat.")
+            }
+        } catch (e: Exception) {
+            Timber.w(e, "App Check initialization failed")
+        }
+
+        // 3. Logging and StrictMode in Debug
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
             StrictMode.setThreadPolicy(
@@ -50,7 +67,7 @@ class AdeelPdfApp : Application(), Configuration.Provider {
             )
         }
 
-        // 3. Stale cache cleanup on IO thread
+        // 4. Stale cache cleanup on IO thread
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             cleanStaleCache()
         }
