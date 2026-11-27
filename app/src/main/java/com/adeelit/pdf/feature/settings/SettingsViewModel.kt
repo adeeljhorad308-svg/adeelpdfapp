@@ -35,11 +35,13 @@ class SettingsViewModel @Inject constructor(
         _localUiState,
         preferencesRepository.appTheme,
         preferencesRepository.appLanguage,
+        preferencesRepository.appLockEnabled,
         authRepository.currentUser
-    ) { localState, theme, language, userProfile ->
+    ) { localState, theme, language, appLock, userProfile ->
         localState.copy(
             currentTheme = theme,
             currentLanguage = language,
+            appLockEnabled = appLock,
             userProfile = userProfile ?: UserProfile(uid = "GUEST", displayName = "Guest User", email = null, photoUrl = null, isGuest = true)
         )
     }.stateIn(
@@ -51,13 +53,46 @@ class SettingsViewModel @Inject constructor(
     fun setTheme(theme: AppTheme) {
         viewModelScope.launch {
             preferencesRepository.setAppTheme(theme)
+            _localUiState.update { it.copy(showThemeDialog = false) }
         }
     }
 
-    fun setLanguage(languageCode: String) {
+    fun setAppLockEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            preferencesRepository.setAppLanguage(languageCode)
+            preferencesRepository.setAppLockEnabled(enabled)
         }
+    }
+
+    fun showThemeDialog() {
+        _localUiState.update { it.copy(showThemeDialog = true) }
+    }
+
+    fun dismissThemeDialog() {
+        _localUiState.update { it.copy(showThemeDialog = false) }
+    }
+
+    fun showSignOutDialog() {
+        _localUiState.update { it.copy(showSignOutDialog = true) }
+    }
+
+    fun dismissSignOutDialog() {
+        _localUiState.update { it.copy(showSignOutDialog = false) }
+    }
+
+    fun showDeleteAccountDialog() {
+        _localUiState.update { it.copy(showDeleteAccountDialog = true) }
+    }
+
+    fun dismissDeleteAccountDialog() {
+        _localUiState.update { it.copy(showDeleteAccountDialog = false) }
+    }
+
+    fun showAccountDetailsDialog() {
+        _localUiState.update { it.copy(showAccountDetailsDialog = true) }
+    }
+
+    fun dismissAccountDetailsDialog() {
+        _localUiState.update { it.copy(showAccountDetailsDialog = false) }
     }
 
     fun handleGoogleSignInToken(idToken: String) {
@@ -91,10 +126,37 @@ class SettingsViewModel @Inject constructor(
             authRepository.signOut()
             _localUiState.update {
                 it.copy(
+                    showSignOutDialog = false,
+                    showAccountDetailsDialog = false,
                     syncStatus = SyncStatus.Idle,
-                    userMessage = "Signed out of Google Account"
+                    userMessage = "Signed out of University Account"
                 )
             }
+        }
+    }
+
+    fun deleteAccount() {
+        viewModelScope.launch {
+            val result = authRepository.deleteAccount()
+            result.fold(
+                onSuccess = {
+                    _localUiState.update {
+                        it.copy(
+                            showDeleteAccountDialog = false,
+                            showAccountDetailsDialog = false,
+                            userMessage = "Account deleted successfully"
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _localUiState.update {
+                        it.copy(
+                            showDeleteAccountDialog = false,
+                            userMessage = "Failed to delete account: ${error.localizedMessage}"
+                        )
+                    }
+                }
+            )
         }
     }
 
@@ -130,35 +192,6 @@ class SettingsViewModel @Inject constructor(
 
     fun dismissClearCacheDialog() {
         _localUiState.update { it.copy(showClearCacheDialog = false) }
-    }
-
-    fun performBackup() {
-        viewModelScope.launch {
-            try {
-                val file = googleDriveBackupManager.performLocalBackup()
-                _localUiState.update {
-                    it.copy(userMessage = "Backup created successfully (${file.length() / 1024} KB)")
-                }
-            } catch (e: Exception) {
-                _localUiState.update {
-                    it.copy(userMessage = "Backup failed: ${e.message}")
-                }
-            }
-        }
-    }
-
-    fun restoreBackup() {
-        viewModelScope.launch {
-            try {
-                _localUiState.update {
-                    it.copy(userMessage = "Backup restored successfully")
-                }
-            } catch (e: Exception) {
-                _localUiState.update {
-                    it.copy(userMessage = "Restore failed: ${e.message}")
-                }
-            }
-        }
     }
 
     fun clearCache() {

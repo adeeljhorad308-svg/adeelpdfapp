@@ -32,5 +32,4 @@ scratch/
 *.hprof
 test_evidence/
 phase*_*.png
-*.png
-
+/*.png

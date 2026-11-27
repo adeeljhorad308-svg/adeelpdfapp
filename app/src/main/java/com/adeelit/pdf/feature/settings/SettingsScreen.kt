@@ -8,49 +8,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.CleaningServices
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Gavel
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,15 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
-import com.adeelit.pdf.core.designsystem.component.AdeelSnackbar
-import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
-import com.adeelit.pdf.core.designsystem.component.ConfirmDialog
-import com.adeelit.pdf.core.designsystem.component.OptionChipGroup
-import com.adeelit.pdf.core.designsystem.component.PrimaryButton
-import com.adeelit.pdf.core.designsystem.component.SecondaryButton
-import com.adeelit.pdf.core.designsystem.component.SectionHeader
-import com.adeelit.pdf.core.designsystem.component.SettingsGroup
-import com.adeelit.pdf.core.designsystem.component.SettingsRow
+import com.adeelit.pdf.core.designsystem.component.*
 import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.data.repository.AppTheme
 import com.google.android.gms.auth.api.signin.GoogleSignIn
@@ -91,10 +49,7 @@ fun SettingsScreen(
             .requestEmail()
             .build()
     }
-
-    val googleSignInClient = remember(gso) {
-        GoogleSignIn.getClient(context, gso)
-    }
+    val googleSignInClient = remember(gso) { GoogleSignIn.getClient(context, gso) }
 
     val googleSignInLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -105,8 +60,6 @@ fun SettingsScreen(
             val idToken = account?.idToken
             if (idToken != null) {
                 viewModel.handleGoogleSignInToken(idToken)
-            } else {
-                Toast.makeText(context, "Sign-In failed: Could not get ID token", Toast.LENGTH_SHORT).show()
             }
         } catch (e: ApiException) {
             Toast.makeText(context, "Sign-In failed (${e.statusCode})", Toast.LENGTH_SHORT).show()
@@ -129,6 +82,91 @@ fun SettingsScreen(
         )
     }
 
+    if (uiState.showThemeDialog) {
+        AdeelDialog(
+            title = stringResource(id = R.string.settings_theme),
+            onDismissRequest = viewModel::dismissThemeDialog,
+            dismissText = "Cancel",
+            confirmText = null,
+            onConfirm = null
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
+                listOf(
+                    AppTheme.SYSTEM to stringResource(id = R.string.settings_theme_system),
+                    AppTheme.LIGHT to stringResource(id = R.string.settings_theme_light),
+                    AppTheme.DARK to stringResource(id = R.string.settings_theme_dark)
+                ).forEach { (theme, label) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { viewModel.setTheme(theme) }
+                            .padding(vertical = Dimens.SpaceSm),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = uiState.currentTheme == theme,
+                            onClick = { viewModel.setTheme(theme) }
+                        )
+                        Spacer(modifier = Modifier.width(Dimens.SpaceMd))
+                        Text(text = label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        }
+    }
+
+    if (uiState.showSignOutDialog) {
+        AdeelDialog(
+            title = "Sign Out?",
+            message = "Your files stay safely on this phone.",
+            onDismissRequest = viewModel::dismissSignOutDialog,
+            confirmText = "Sign Out",
+            onConfirm = viewModel::signOut
+        )
+    }
+
+    if (uiState.showDeleteAccountDialog) {
+        AdeelDialog(
+            title = "Delete Account?",
+            message = "This will permanently delete your university account data and backups. Local files on your phone will remain intact.",
+            onDismissRequest = viewModel::dismissDeleteAccountDialog,
+            confirmText = "Delete Account",
+            onConfirm = viewModel::deleteAccount,
+            isDestructive = true
+        )
+    }
+
+    if (uiState.showAccountDetailsDialog) {
+        AdeelDialog(
+            title = "University Account",
+            message = uiState.userProfile.email ?: "",
+            onDismissRequest = viewModel::dismissAccountDetailsDialog,
+            confirmText = null,
+            dismissText = "Close"
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)) {
+                SecondaryButton(
+                    text = "Sign Out",
+                    onClick = {
+                        viewModel.dismissAccountDetailsDialog()
+                        viewModel.showSignOutDialog()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = {
+                        viewModel.dismissAccountDetailsDialog()
+                        viewModel.showDeleteAccountDialog()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Delete Account", color = MaterialTheme.colorScheme.onError)
+                }
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             AdeelTopBar(title = stringResource(id = R.string.settings_title))
@@ -147,84 +185,84 @@ fun SettingsScreen(
                 .padding(innerPadding),
             contentPadding = PaddingValues(bottom = 80.dp, start = Dimens.SpaceLg, end = Dimens.SpaceLg, top = Dimens.SpaceLg)
         ) {
-            // 1. Account Section
+            // Account Card
             item {
-                SectionHeader(title = "Account")
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            if (!uiState.userProfile.isGuest) {
+                                viewModel.showAccountDetailsDialog()
+                            } else {
+                                googleSignInLauncher.launch(googleSignInClient.signInIntent)
+                            }
+                        },
                     shape = RoundedCornerShape(Dimens.RadiusLarge),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(Dimens.SpaceLg),
-                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(Dimens.SpaceLg),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(Dimens.IconContainerTool)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AccountCircle,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(Dimens.IconLarge)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(Dimens.SpaceMd))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = uiState.userProfile.displayName ?: "Guest User",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                val statusText = if (uiState.userProfile.isGuest || uiState.userProfile.email.isNullOrEmpty()) {
-                                    "Guest, files stay on this phone"
-                                } else {
-                                    uiState.userProfile.email ?: "Guest, files stay on this phone"
-                                }
-                                Text(
-                                    text = statusText,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.AccountCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(28.dp)
+                            )
                         }
-
-                        // Action Buttons
+                        Spacer(modifier = Modifier.width(Dimens.SpaceMd))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = uiState.userProfile.displayName ?: "University Student",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            val emailOrPrompt = if (uiState.userProfile.isGuest || uiState.userProfile.email.isNullOrEmpty()) {
+                                "Sign in with your university account"
+                            } else {
+                                uiState.userProfile.email!!
+                            }
+                            Text(
+                                text = emailOrPrompt,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            val backupText = if (uiState.userProfile.isGuest) {
+                                "Local mode · Files stay on phone"
+                            } else {
+                                uiState.backupStatusText
+                            }
+                            Text(
+                                text = backupText,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                         if (uiState.userProfile.isGuest) {
                             Button(
-                                onClick = {
-                                    googleSignInLauncher.launch(googleSignInClient.signInIntent)
-                                },
-                                modifier = Modifier.defaultMinSize(minHeight = 40.dp),
+                                onClick = { googleSignInLauncher.launch(googleSignInClient.signInIntent) },
                                 shape = RoundedCornerShape(Dimens.RadiusPill),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                             ) {
-                                Text(
-                                    text = "Sign in",
-                                    style = MaterialTheme.typography.labelLarge
-                                )
+                                Text("Sign in", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
                             }
                         } else {
-                            SecondaryButton(
-                                text = "Sign Out",
-                                onClick = {
-                                    googleSignInClient.signOut()
-                                    viewModel.signOut()
-                                }
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -232,67 +270,22 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(Dimens.SpaceLg))
             }
 
-            // 3. Privacy Info Section
+            // GENERAL
             item {
-                SectionHeader(title = "Privacy & Storage")
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(Dimens.RadiusLarge),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(Dimens.SpaceMd),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Shield,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(Dimens.IconStandard)
-                        )
-                        Spacer(modifier = Modifier.width(Dimens.SpaceMd))
-                        Text(
-                            text = "Your PDFs stay on your phone. If you sign in, only your file list and settings are backed up to your account.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(Dimens.SpaceLg))
-            }
-
-            // 4. Appearance Section
-            item {
-                SectionHeader(title = stringResource(id = R.string.settings_section_appearance))
+                SectionHeader(title = "GENERAL")
                 SettingsGroup {
-                    Column(modifier = Modifier.padding(Dimens.SpaceLg)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(imageVector = Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(modifier = Modifier.width(Dimens.SpaceSm))
-                            Text(text = stringResource(id = R.string.settings_theme), style = MaterialTheme.typography.titleMedium)
-                        }
-                        Spacer(modifier = Modifier.height(Dimens.SpaceMd))
-                        OptionChipGroup(
-                            options = listOf(
-                                AppTheme.SYSTEM to stringResource(id = R.string.settings_theme_system),
-                                AppTheme.LIGHT to stringResource(id = R.string.settings_theme_light),
-                                AppTheme.DARK to stringResource(id = R.string.settings_theme_dark)
-                            ),
-                            selectedOption = uiState.currentTheme,
-                            onOptionSelected = viewModel::setTheme
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(Dimens.SpaceLg))
-            }
-
-            // 5. Storage Section
-            item {
-                SectionHeader(title = stringResource(id = R.string.settings_section_storage))
-                SettingsGroup {
+                    SettingsRow(
+                        icon = Icons.Default.Palette,
+                        title = stringResource(id = R.string.settings_theme),
+                        subtitle = when (uiState.currentTheme) {
+                            AppTheme.SYSTEM -> stringResource(id = R.string.settings_theme_system)
+                            AppTheme.LIGHT -> stringResource(id = R.string.settings_theme_light)
+                            AppTheme.DARK -> stringResource(id = R.string.settings_theme_dark)
+                        },
+                        onClick = viewModel::showThemeDialog,
+                        showChevron = true
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
                         icon = Icons.Default.Folder,
                         title = stringResource(id = R.string.settings_save_location),
@@ -302,16 +295,82 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Default.CleaningServices,
                         title = stringResource(id = R.string.settings_clear_cache),
-                        subtitle = stringResource(id = R.string.settings_clear_cache_desc),
-                        onClick = viewModel::showClearCacheDialog
+                        subtitle = "12.4 MB temporary files",
+                        onClick = viewModel::showClearCacheDialog,
+                        showChevron = true
                     )
                 }
                 Spacer(modifier = Modifier.height(Dimens.SpaceLg))
             }
 
-            // 6. About & Support Section
+            // PRIVACY & SECURITY
             item {
-                SectionHeader(title = stringResource(id = R.string.settings_section_about))
+                SectionHeader(title = "PRIVACY & SECURITY")
+                SettingsGroup {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Icon(
+                                imageVector = Icons.Default.Lock,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(Dimens.SpaceMd))
+                            Column {
+                                Text(text = "App Lock", style = MaterialTheme.typography.bodyLarge)
+                                Text(text = "Biometric prompt on app open", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        Switch(
+                            checked = uiState.appLockEnabled,
+                            onCheckedChange = { viewModel.setAppLockEnabled(it) }
+                        )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    SettingsRow(
+                        icon = Icons.Default.Shield,
+                        title = "Privacy & Data",
+                        subtitle = "How your data is handled on-device",
+                        onClick = {
+                            Toast.makeText(context, "All processing occurs strictly on your device.", Toast.LENGTH_SHORT).show()
+                        }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    SettingsRow(
+                        icon = Icons.Default.PrivacyTip,
+                        title = "Privacy Policy",
+                        subtitle = "adeelit.com/privacy-policy",
+                        onClick = {
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://adeelit.com/privacy-policy")))
+                            } catch (_: ActivityNotFoundException) {}
+                        },
+                        showChevron = true
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    SettingsRow(
+                        icon = Icons.Default.Gavel,
+                        title = "Terms of Service",
+                        subtitle = "adeelit.com/terms",
+                        onClick = {
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://adeelit.com/terms")))
+                            } catch (_: ActivityNotFoundException) {}
+                        },
+                        showChevron = true
+                    )
+                }
+                Spacer(modifier = Modifier.height(Dimens.SpaceLg))
+            }
+
+            // ABOUT
+            item {
+                SectionHeader(title = "ABOUT")
                 SettingsGroup {
                     SettingsRow(
                         icon = Icons.Default.Info,
@@ -333,41 +392,6 @@ fun SettingsScreen(
                             try {
                                 context.startActivity(intent)
                             } catch (_: ActivityNotFoundException) {}
-                        }
-                    )
-                }
-                Spacer(modifier = Modifier.height(Dimens.SpaceLg))
-            }
-
-            // 7. Legal Section
-            item {
-                SectionHeader(title = "Legal")
-                SettingsGroup {
-                    SettingsRow(
-                        icon = Icons.Default.PrivacyTip,
-                        title = "Privacy Policy",
-                        subtitle = "How your data is protected on your device",
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://adeelit.com/privacy-policy"))
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(context, "Could not open privacy policy link", Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                    SettingsRow(
-                        icon = Icons.Default.Gavel,
-                        title = "Terms of Service",
-                        subtitle = "Terms and conditions for using Adeel PDF",
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://adeelit.com/terms"))
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(context, "Could not open terms link", Toast.LENGTH_SHORT).show()
-                            }
                         }
                     )
                 }

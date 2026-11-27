@@ -84,3 +84,42 @@ Dialog: 24dp padding, title headlineSmall 24sp, body bodyMedium, buttons right-a
 
 Gemini posts before/after screenshots of every screen above in light and dark, plus one at font scale 1.3,
 and `grep -c "\.dp" ` per file must drop (only Dimens tokens remain in feature code).
+
+## Settings redesign (reviewer, after signing in with a real university Google account on the phone)
+
+Problems seen (test_evidence/phase1r2/settings_signed_in.png):
+- The name shows "Adeel PDF User" and a generic icon, although the Google account has a real name and photo.
+- "Sign Out" is a full-width 48dp outlined button at the top of the screen: the most prominent control on the page is a
+  rarely used, semi-destructive action. There is no backup status line (requirement E).
+- Section headers ("Account", "Privacy & Storage", "Appearance", "Storage & Naming") are plain 17sp black text: they
+  compete with the content. "Privacy & Storage" is a paragraph-card, a different component from every other row.
+  "Storage & Naming" has nothing about naming.
+- Theme takes a whole 130dp card (icon + title + 3 large chips) for one setting.
+
+Target (like Google Files / Drive settings):
+```
+Settings (top bar)
+
+[Account card, 88dp]  (photo 48dp) Muhammad Adeel            >
+                      70144738@student.uol.edu.pk
+                      ✓ Backed up · 2 min ago      (or "Waiting for internet" / "Not backed up yet")
+   → tapping the card opens Account screen: name, email, backup status, Sign out, Delete account
+
+GENERAL                         (labelLarge 14sp, primary color, 24dp top / 8dp bottom, aligned with row text)
+  Theme              System default      → dialog with 3 radio options
+  Save location      Documents/Adeel PDF
+  Clear cache        12.4 MB             → confirm dialog
+
+PRIVACY & SECURITY
+  App lock           Off  [switch]       → fingerprint / device PIN when the app opens (BiometricPrompt, DEVICE_CREDENTIAL)
+  Privacy            How your data is handled   → screen with the privacy text
+  Privacy policy / Terms of service
+
+ABOUT
+  About Adeel PDF    Version 1.1.0
+  Contact support
+```
+- Every row is ONE component: 56dp (1 line) / 72dp (2 lines), leading icon 24dp in the same column, title bodyLarge,
+  value/summary bodyMedium onSurfaceVariant, trailing value or switch right-aligned. No paragraph cards, no chip groups.
+- Guest state: account card shows "Sign in with your university account" + a tonal "Sign in" button; nothing else changes.
+- Sign out: inside the Account screen, a confirm dialog "Sign out? Your files stay on this phone." [Cancel] [Sign out].

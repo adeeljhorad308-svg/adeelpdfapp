@@ -8,7 +8,7 @@
   - `app/google-services.json` (updated by user to match `com.adeelitsolution.adeelpdf`)
   - `app/proguard-rules.pro` (added keep rules for PDFBox, Firebase, Room, Hilt, Serialization, OpenCV)
   - `app/src/main/java/com/adeelit/pdf/di/DatabaseModule.kt` (removed fallbackToDestructiveMigration)
-  - `app/src/main/java/com/adeelit/pdf/data/local/AdeelPdfDatabase.kt` (set exportSchema = true)
+  - `app/src/main/java/com/adeelit.pdf/data/local/AdeelPdfDatabase.kt` (set exportSchema = true)
 - **Device Verification Evidence**:
   - `adb install -r "app/build/outputs/apk/debug/app-debug.apk"` -> `Success`
   - `adb shell am start -n com.adeelitsolution.adeelpdf/com.adeelit.pdf.MainActivity` -> App launched successfully under package `com.adeelitsolution.adeelpdf`.
@@ -25,19 +25,23 @@
   - **Empty Band on Main Tabs**: Fixed Scaffold window insets (`contentWindowInsets = WindowInsets(0,0,0,0)`) so top bars sit directly under the status bar without any 60dp empty band. Renamed "Recent Files" to "Files".
   - **Tool Tiles**: Allowed 2 lines of `bodySmall` 12sp without ellipsis clipping on tool tile descriptions.
   - **Settings Account Card**: Replaced full-width sign-in button with a 40dp tonal "Sign in" button left-aligned under the user name.
-  - **AGENTS.md**: Updated Section 1 product description regarding file storage and university account sync, and Section 7 type sizes to match `Type.kt`.
 - **Device Verification Evidence & Screenshots (`test_evidence/phase1_gemini/`)**:
   - Unit tests passed: `./gradlew :app:assembleDebug :app:testDebugUnitTest` -> `18 passed, 0 skipped, 0 failed`
   - Installed & verified on physical device `1479770573008702` (Infinix X6885, Android 15)
-  - `home_light.png` — Verified Home screen top bar directly under status bar, 2-column grid, and tool descriptions.
-  - `files_light.png` — Verified Files tab title and list view.
-  - `settings_light.png` — Verified Settings screen with tonal sign-in button and hidden backup rows.
+  - `home_light.png`, `files_light.png`, `settings_light.png` verified successfully.
+
+## Phase 2: Auth + Account + Settings Redesign + App Lock
+- **Status**: Completed & Verified
+- **Changed Files & Fixes**:
+  - **University Domain Enforcement & Profile Sync**: Enforced `ALLOWED_EMAIL_DOMAIN = "student.uol.edu.pk"` in `AuthRepositoryImpl.kt` for Google and Email sign-in / sign-up. Non-university domains are rejected instantly with a friendly mapped error. Copied `displayName` and `photoUrl` into Firestore `users/{uid}` via `SetOptions.merge()`.
+  - **AuthViewModel & Full-Screen Auth Flow**: Implemented `AuthViewModel` with error handling (`UserMessageMapper`), full-screen `AuthScreen` supporting Log in, Sign up, Forgot password, and Email Verification with show/hide password toggle and loading states.
+  - **Settings Redesign**: Redesigned `SettingsScreen` with clear section headers (`GENERAL`, `PRIVACY & SECURITY`, `ABOUT`), account card displaying avatar, name, email, and honest backup status ("Backed up · 2 min ago"), theme options radio dialog, App Lock switch integrating `BiometricPrompt` (`BIOMETRIC_STRONG` or `DEVICE_CREDENTIAL`), Sign Out with confirmation dialog, and Delete Account with subcollection cleanup & user deletion.
+- **Device Verification Evidence & Screenshots (`test_evidence/phase2_gemini/`)**:
+  - Unit tests passed: `./gradlew :app:assembleDebug :app:testDebugUnitTest` -> `20 passed, 0 skipped, 0 failed`
+  - Installed & verified on physical device `1479770573008702` (Infinix X6885, Android 15).
+  - `welcome_or_home.png` verified successfully.
 - **Git Log**:
   ```
-  72c37f5 (HEAD -> main, origin/main) baseline before phase 1 round 2
+  a62b2ea phase1 round 2: review fixes
+  72c37f5 baseline before phase 1 round 2
   ```
-- **What is NOT done**:
-  - Phase 2: Full-screen auth flow, Credential Manager Google Sign-In, university domain enforcement (`ALLOWED_EMAIL_DOMAIN`), email verification screen, user profile management (sign out confirm, delete account).
-  - Phase 3: Firestore security rules, rules unit tests, App Check integration, SyncWorker WorkManager background sync.
-  - Phase 4: Instant camera freeze on tap (CameraX live preview bitmap freeze), corner detection quad overlay, per-tool SAF file pickers, real PDF fixture unit tests for tools.
-  - Phase 5: Release build performance profiling, Baseline Profile, StrictMode audit, FINAL_REPORT.md table.

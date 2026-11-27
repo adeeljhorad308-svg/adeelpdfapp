@@ -1,10 +1,7 @@
 package com.adeelit.pdf.feature.viewer
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
-import android.print.PrintAttributes
-import android.print.PrintManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,6 +12,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,16 +27,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,14 +42,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,7 +53,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -72,18 +61,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
 import com.adeelit.pdf.core.designsystem.component.AdeelBottomSheet
 import com.adeelit.pdf.core.designsystem.component.AdeelDialog
-import com.adeelit.pdf.core.designsystem.theme.Dimens
+import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.ErrorState
 import com.adeelit.pdf.core.designsystem.component.PasswordDialog
 import com.adeelit.pdf.core.designsystem.component.ToolTile
-import com.adeelit.pdf.core.files.ShareHelper
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.domain.model.ToolCatalog
 import com.adeelit.pdf.domain.model.ToolItem
 
@@ -92,22 +80,26 @@ import com.adeelit.pdf.domain.model.ToolItem
 fun ViewerScreen(
     onBackClick: () -> Unit,
     onToolSelected: (ToolItem, Uri) -> Unit,
+    initialUri: Uri,
     modifier: Modifier = Modifier,
-    viewModel: ViewerViewModel = hiltViewModel(),
-    initialUri: Uri? = null
+    viewModel: ViewerViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
 
     LaunchedEffect(initialUri) {
-        if (initialUri != null && initialUri != Uri.EMPTY) {
-            viewModel.loadPdf(initialUri)
-        }
+        viewModel.loadPdf(initialUri)
     }
 
     when (val state = uiState) {
         is ViewerUiState.Loading -> {
-            Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+            Scaffold(
+                topBar = {
+                    AdeelTopBar(title = "Loading PDF...", onBackClick = onBackClick)
+                },
+                modifier = modifier.fillMaxSize()
+            ) { innerPadding ->
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -128,16 +120,6 @@ fun ViewerScreen(
         }
 
         is ViewerUiState.Ready -> {
-            var showMenu by remember { mutableStateOf(false) }
-            val listState = rememberLazyListState()
-
-            // Observe active page from scroll position
-            LaunchedEffect(listState) {
-                snapshotFlow { listState.firstVisibleItemIndex }.collect { index ->
-                    viewModel.onPageChanged(index)
-                }
-            }
-
             Scaffold(
                 topBar = {
                     AnimatedVisibility(
@@ -146,68 +128,60 @@ fun ViewerScreen(
                         exit = fadeOut()
                     ) {
                         Column {
-                            TopAppBar(
-                                title = {
-                                    Text(
-                                        text = state.documentInfo.fileName,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                },
-                                navigationIcon = {
-                                    IconButton(onClick = onBackClick) {
-                                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back")
-                                    }
-                                },
+                            AdeelTopBar(
+                                title = state.documentInfo.fileName,
+                                onBackClick = onBackClick,
                                 actions = {
-                                    IconButton(onClick = { viewModel.toggleSearch() }) {
+                                    IconButton(onClick = viewModel::toggleNightMode) {
+                                        Icon(
+                                            imageVector = Icons.Default.DarkMode,
+                                            contentDescription = "Toggle Night Mode",
+                                            tint = if (state.isNightMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                    IconButton(onClick = viewModel::toggleSearch) {
                                         Icon(imageVector = Icons.Default.Search, contentDescription = "Search")
                                     }
-                                    IconButton(onClick = { viewModel.toggleNightMode() }) {
-                                        Icon(imageVector = Icons.Default.DarkMode, contentDescription = "Night Mode")
-                                    }
-                                    IconButton(onClick = {
-                                        state.documentInfo.localCachePath?.let { path ->
-                                            ShareHelper.sharePdf(context, java.io.File(path))
+                                    var menuExpanded by remember { mutableStateOf(false) }
+                                    Box {
+                                        IconButton(onClick = { menuExpanded = true }) {
+                                            Icon(imageVector = Icons.Default.MoreVert, contentDescription = "More options")
                                         }
-                                    }) {
-                                        Icon(imageVector = Icons.Default.Share, contentDescription = "Share")
+                                        DropdownMenu(
+                                            expanded = menuExpanded,
+                                            onDismissRequest = { menuExpanded = false }
+                                        ) {
+                                            DropdownMenuItem(
+                                                text = { Text("Jump to page") },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    viewModel.showJumpToPageDialog(true)
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("File info") },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    viewModel.showFileInfoDialog(true)
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Share") },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    com.adeelit.pdf.core.files.ShareHelper.shareUri(context, initialUri)
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Tools") },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    viewModel.showToolsSheet(true)
+                                                }
+                                            )
+                                        }
                                     }
-                                    IconButton(onClick = { showMenu = !showMenu }) {
-                                        Icon(imageVector = Icons.Default.MoreVert, contentDescription = "Menu")
-                                    }
-
-                                    DropdownMenu(
-                                        expanded = showMenu,
-                                        onDismissRequest = { showMenu = false }
-                                    ) {
-                                        DropdownMenuItem(
-                                            text = { Text("Jump to page") },
-                                            onClick = {
-                                                showMenu = false
-                                                viewModel.showJumpToPageDialog(true)
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("File info") },
-                                            onClick = {
-                                                showMenu = false
-                                                viewModel.showFileInfoDialog(true)
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("Tools for this file") },
-                                            onClick = {
-                                                showMenu = false
-                                                viewModel.showToolsSheet(true)
-                                            }
-                                        )
-                                    }
-                                },
-                                colors = TopAppBarDefaults.topAppBarColors(
-                                    containerColor = MaterialTheme.colorScheme.surface
-                                )
+                                }
                             )
 
                             if (state.isSearchActive) {
@@ -215,7 +189,7 @@ fun ViewerScreen(
                                     color = MaterialTheme.colorScheme.surfaceVariant,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Column(modifier = Modifier.padding(8.dp)) {
+                                    Column(modifier = Modifier.padding(Dimens.SpaceSm)) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
                                             modifier = Modifier.fillMaxWidth()
@@ -250,7 +224,7 @@ fun ViewerScreen(
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier
-                                                    .padding(top = 4.dp, start = 8.dp)
+                                                    .padding(top = Dimens.SpaceXs, start = Dimens.SpaceSm)
                                                     .clickable {
                                                         onToolSelected(ToolCatalog.OCR, state.documentInfo.uri)
                                                     }
@@ -286,7 +260,7 @@ fun ViewerScreen(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)
+                        contentPadding = PaddingValues(vertical = Dimens.SpaceMd)
                     ) {
                         items(state.totalPages, key = { pageIndex -> pageIndex }, contentType = { "pdf_page" }) { pageIndex ->
                             PdfPageItem(
@@ -305,7 +279,7 @@ fun ViewerScreen(
                         exit = fadeOut(),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = 24.dp)
+                            .padding(bottom = Dimens.SpaceXl)
                     ) {
                         Surface(
                             shape = CircleShape,
@@ -316,7 +290,7 @@ fun ViewerScreen(
                                 text = state.pagePillText,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                                modifier = Modifier.padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm)
                             )
                         }
                     }
@@ -369,21 +343,14 @@ fun ViewerScreen(
 
             // Bottom Tools Sheet
             if (state.showToolsSheet) {
-                ModalBottomSheet(
-                    onDismissRequest = { viewModel.showToolsSheet(false) }
+                AdeelBottomSheet(
+                    onDismissRequest = { viewModel.showToolsSheet(false) },
+                    title = "Tools for this document"
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
                     ) {
-                        Text(
-                            text = "Tools for this document",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
                         val quickTools = listOf(
                             ToolCatalog.ROTATE,
                             ToolCatalog.COMPRESS,
@@ -442,8 +409,8 @@ private fun PdfPageItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(8.dp),
+            .padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceXs),
+        shape = RoundedCornerShape(Dimens.RadiusSmall),
         colors = CardDefaults.cardColors(
             containerColor = if (isNightMode) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
         ),
@@ -468,7 +435,7 @@ private fun PdfPageItem(
                         .background(if (isNightMode) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                    CircularProgressIndicator(modifier = Modifier.size(Dimens.IconLarge))
                 }
             }
         }

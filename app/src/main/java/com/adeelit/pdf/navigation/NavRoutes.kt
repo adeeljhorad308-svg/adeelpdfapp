@@ -12,6 +12,9 @@ object FilesRoute
 object SettingsRoute
 
 @Serializable
+object AuthRoute
+
+@Serializable
 object AboutRoute
 
 @Serializable
