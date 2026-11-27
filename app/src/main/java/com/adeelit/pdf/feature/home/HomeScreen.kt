@@ -64,7 +64,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
-import com.adeelit.pdf.core.designsystem.component.AdBannerView
 import com.adeelit.pdf.core.designsystem.component.AdeelBottomSheet
 import com.adeelit.pdf.core.designsystem.component.EmptyState
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
@@ -134,9 +133,6 @@ fun HomeScreen(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
             )
-        },
-        bottomBar = {
-            AdBannerView()
         },
         modifier = modifier
     ) { innerPadding ->

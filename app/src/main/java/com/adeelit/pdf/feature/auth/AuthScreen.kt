@@ -10,12 +10,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.adeelit.pdf.R
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.SecondaryButton
@@ -53,12 +55,7 @@ fun AuthScreen(
     Scaffold(
         topBar = {
             AdeelTopBar(
-                title = when (mode) {
-                    AuthScreenMode.LOGIN -> "Log In with University Account"
-                    AuthScreenMode.SIGN_UP -> "Create University Account"
-                    AuthScreenMode.FORGOT_PASSWORD -> "Reset Password"
-                    AuthScreenMode.VERIFICATION_SENT -> "Verification Email Sent"
-                },
+                title = "Sign in",
                 onBackClick = onBackClick
             )
         },
@@ -72,6 +69,27 @@ fun AuthScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Top branding
+            Icon(
+                painter = painterResource(id = R.drawable.ic_adeel_mark),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(48.dp)
+            )
+            Spacer(modifier = Modifier.height(Dimens.SpaceSm))
+            Text(
+                text = "Adeel PDF",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(Dimens.SpaceXs))
+            Text(
+                text = "Use your @student.uol.edu.pk account",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(Dimens.SpaceXl))
+
             if (uiState is AuthUiState.Error) {
                 Text(
                     text = (uiState as AuthUiState.Error).message,
@@ -90,7 +108,7 @@ fun AuthScreen(
                     )
                     Spacer(modifier = Modifier.height(Dimens.SpaceXl))
                     PrimaryButton(
-                        text = "Back to Log In",
+                        text = "Back to Sign in",
                         onClick = {
                             mode = AuthScreenMode.LOGIN
                             viewModel.resetState()
@@ -127,7 +145,8 @@ fun AuthScreen(
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it },
-                        label = { Text("University Email (e.g. 70144738@student.uol.edu.pk)") },
+                        label = { Text("University email") },
+                        supportingText = { Text("e.g. 70144738@student.uol.edu.pk") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -173,7 +192,7 @@ fun AuthScreen(
                     } else {
                         PrimaryButton(
                             text = when (mode) {
-                                AuthScreenMode.LOGIN -> "Log In with Email"
+                                AuthScreenMode.LOGIN -> "Sign in with Email"
                                 AuthScreenMode.SIGN_UP -> "Sign Up"
                                 AuthScreenMode.FORGOT_PASSWORD -> "Send Reset Link"
                                 else -> ""
@@ -206,7 +225,7 @@ fun AuthScreen(
                             }
                         } else {
                             TextButton(onClick = { mode = AuthScreenMode.LOGIN }) {
-                                Text("Back to Log In")
+                                Text("Back to Sign in")
                             }
                         }
                     }

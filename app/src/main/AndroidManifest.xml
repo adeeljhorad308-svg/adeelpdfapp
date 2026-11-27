@@ -29,10 +29,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AdeelPdf.Splash">
 
-        <!-- Google Mobile Ads (AdMob) App ID -->
-        <meta-data
-            android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+
 
         <!-- Disable default WorkManager initialization since custom Configuration.Provider is used -->
         <provider

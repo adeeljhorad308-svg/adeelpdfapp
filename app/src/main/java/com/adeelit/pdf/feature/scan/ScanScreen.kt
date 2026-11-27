@@ -38,7 +38,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.adeelit.pdf.core.designsystem.component.AdBannerView
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
@@ -134,9 +133,6 @@ fun ScanScreen(
                 title = "Scan Result",
                 onBackClick = onBackClick
             )
-        },
-        bottomBar = {
-            AdBannerView()
         },
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->

@@ -8,26 +8,35 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowInsetsControllerCompat
@@ -41,6 +50,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.theme.AdeelPdfTheme
 import com.adeelit.pdf.core.files.ShareHelper
 import com.adeelit.pdf.data.repository.AppTheme
@@ -48,6 +58,7 @@ import com.adeelit.pdf.data.repository.UserPreferencesRepository
 import com.adeelit.pdf.domain.model.ToolItem
 import com.adeelit.pdf.domain.model.UserProfile
 import com.adeelit.pdf.domain.repository.AuthRepository
+import com.adeelit.pdf.domain.repository.CloudSyncRepository
 import com.adeelit.pdf.feature.about.AboutScreen
 import com.adeelit.pdf.feature.auth.AuthScreen
 import com.adeelit.pdf.feature.compress.CompressScreen
@@ -79,7 +90,8 @@ import javax.inject.Inject
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val preferencesRepository: UserPreferencesRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val cloudSyncRepository: CloudSyncRepository
 ) : ViewModel() {
 
     val appTheme: StateFlow<AppTheme> = preferencesRepository.appTheme.stateIn(
@@ -112,6 +124,10 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             if (authRepository.currentUser.value == null) {
                 authRepository.signInAnonymously()
+            } else {
+                try {
+                    cloudSyncRepository.performFullSync()
+                } catch (_: Exception) {}
             }
         }
     }
@@ -189,7 +205,7 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    private fun triggerAppLockPrompt() {
+    fun triggerAppLockPrompt() {
         isAuthenticating = true
         val executor = ContextCompat.getMainExecutor(this)
         val biometricPrompt = androidx.biometric.BiometricPrompt(this, executor,
@@ -240,14 +256,164 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable
+fun BrandIntroOverlay(onSkip: () -> Unit) {
+    val transitionState = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
+    val transition = rememberTransition(transitionState, label = "intro")
+
+    val offsetY by transition.animateDp(
+        transitionSpec = { androidx.compose.animation.core.tween(700) },
+        label = "offset"
+    ) { state -> if (state) (-28).dp else 0.dp }
+
+    val alpha by transition.animateFloat(
+        transitionSpec = { androidx.compose.animation.core.tween(700) },
+        label = "alpha"
+    ) { state -> if (state) 1f else 0f }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(androidx.compose.ui.graphics.Color(0xFF0F9F6E))
+            .clickable { onSkip() },
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.offset(y = offsetY)
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_splash_mark),
+                contentDescription = null,
+                tint = androidx.compose.ui.graphics.Color.White,
+                modifier = Modifier.size(120.dp)
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = "Adeel",
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        fontSize = 32.sp
+                    ),
+                    color = androidx.compose.ui.graphics.Color.White
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "PDF",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        letterSpacing = androidx.compose.ui.unit.TextUnit(0.3f, androidx.compose.ui.unit.TextUnitType.Em),
+                        fontSize = 14.sp
+                    ),
+                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f)
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 48.dp)
+        ) {
+            Text(
+                text = "by Adeel IT Solution",
+                style = MaterialTheme.typography.bodyMedium,
+                color = androidx.compose.ui.graphics.Color.White.copy(alpha = alpha * 0.9f)
+            )
+        }
+    }
+}
+
+@Composable
+fun AppLockedOverlay(onUnlockClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Lock,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(64.dp)
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "Adeel PDF is locked",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Confirm biometric or device credential to unlock",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(32.dp))
+            PrimaryButton(
+                text = "Unlock",
+                onClick = onUnlockClick
+            )
+        }
+    }
+}
+
+@Composable
 fun MainAppContent(
     mainViewModel: MainViewModel = hiltViewModel(),
     navController: NavHostController = rememberNavController(),
     incomingUri: Uri? = null
 ) {
     val context = LocalContext.current
-    var pendingToolTarget by remember { mutableStateOf<String?>(null) }
+    val appLockEnabled by mainViewModel.appLockEnabled.collectAsStateWithLifecycle(initialValue = false)
     val isOnboardingDone by mainViewModel.onboardingDone.collectAsStateWithLifecycle()
+
+    var showBrandIntro by remember { mutableStateOf(true) }
+    var isAppLocked by remember { mutableStateOf(false) }
+    var pendingToolTarget by remember { mutableStateOf<String?>(null) }
+
+    val animScale = try {
+        android.provider.Settings.Global.getFloat(
+            context.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        )
+    } catch (_: Exception) { 1f }
+
+    LaunchedEffect(Unit) {
+        if (animScale == 0f) {
+            showBrandIntro = false
+        } else {
+            kotlinx.coroutines.delay(850L)
+            showBrandIntro = false
+        }
+    }
+
+    LaunchedEffect(showBrandIntro, isOnboardingDone, appLockEnabled) {
+        if (!showBrandIntro && isOnboardingDone == true && appLockEnabled) {
+            isAppLocked = true
+            (context as? MainActivity)?.triggerAppLockPrompt()
+        }
+    }
+
+    if (showBrandIntro) {
+        BrandIntroOverlay(onSkip = { showBrandIntro = false })
+        return
+    }
+
+    if (isAppLocked) {
+        AppLockedOverlay(
+            onUnlockClick = {
+                (context as? MainActivity)?.triggerAppLockPrompt()
+            }
+        )
+        return
+    }
 
     if (isOnboardingDone == null) {
         return
@@ -697,7 +863,7 @@ fun MainPagerScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             NavigationBar(
                 containerColor = MaterialTheme.colorScheme.surface,
@@ -760,7 +926,8 @@ fun MainPagerScreen(
             composable("settings_tab") {
                 SettingsScreen(
                     onAboutClick = onAboutClick,
-                    onPrivacyClick = onPrivacyClick
+                    onPrivacyClick = onPrivacyClick,
+                    onSignInClick = onSignInClick
                 )
             }
         }

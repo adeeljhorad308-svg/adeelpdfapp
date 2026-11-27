@@ -26,32 +26,27 @@
   - **Tool Tiles**: Allowed 2 lines of `bodySmall` 12sp without ellipsis clipping on tool tile descriptions.
   - **Settings Account Card**: Replaced full-width sign-in button with a 40dp tonal "Sign in" button left-aligned under the user name.
 
-## Phase 2, Round 2: Reviewer Fixes (All 13 Items Resolved)
+## Phase 2, Round 3: Reviewer Fixes (All 8 Reviewer Items + Launch Experience + Play-Safe Cleanup)
 - **Status**: Completed & Verified
-- **Changed Files & Fixes (13 Items)**:
-  1. **Real App Lock**: Implemented `BiometricPrompt` (`BIOMETRIC_STRONG` or `DEVICE_CREDENTIAL`) on app open and resume after 1 minute in background, with `BiometricManager` check in settings.
-  2. **Credential Manager & GoogleAuthClient**: Replaced deprecated `GoogleSignIn` with `GoogleAuthClient` using Credential Manager (`GetGoogleIdOption`); removed `play-services-auth`.
-  3. **Domain Check BEFORE Firebase**: Enforced `@student.uol.edu.pk` check on Google credential email before calling Firebase.
-  4. **Clear Credential State**: Invoked `CredentialManager.clearCredentialState` in `AuthRepositoryImpl.signOut()`.
-  5. **Real Name & Photo**: Extracted `displayName` and `profilePictureUri` from Google credential, updated profile, synced to Firestore `users/{uid}`, rendered via Coil `AsyncImage` with initials fallback.
-  6. **Full-Screen AuthScreen**: Wired `AuthScreen` into `AuthRoute` and removed old `EmailAuthDialog` sheet.
-  7. **Delete Account Subcollections**: Implemented batched deletion of `users/{uid}/devices/*` and `users/{uid}/history/*` before deleting `users/{uid}` and user account.
-  8. **Dark Mode Status Bar Icons**: Configured status bar icons dynamically via `WindowInsetsControllerCompat`.
-  9. **Privacy & Data Row**: Created `PrivacyScreen` and wired it to the Privacy & Data row with a chevron.
-  10. **Design & Typography**: App Lock row uses standard `SettingsRow`, switch uses brand colors, section headers use primary color, and account dialog uses `headlineSmall` 24sp.
-  11. **Real Cache Size**: Calculated cache size dynamically from `cacheDir`.
-  12. **Real Backup Status**: Displayed real-time backup sync status from DataStore.
+- **Changed Files & Fixes**:
+  1. **Real App Lock**: Implemented `BiometricPrompt` (`BIOMETRIC_STRONG` or `DEVICE_CREDENTIAL`) with 60-second background timeout and cold-start lock cover. Cancel/back keeps the app locked.
+  2. **Guest Card in Settings**: Entire guest account card in Settings is clickable -> `AuthRoute` (AuthScreen) and features a tonal "Sign in" button (40dp height).
+  3. **Automatic Backup Trigger**: Cloud sync triggers right after successful sign-in and on app start. Honest status displayed ("Backed up · just now", "Backing up…", "Backup failed · Retry") with correct theme status colors.
+  4. **Privacy Screen Correction**: Removed false encryption claims from `PrivacyScreen.kt`.
+  5. **AuthScreen Design**: Updated title to "Sign in" with top branding (48dp logo, "Adeel PDF", "@student.uol.edu.pk" hint) and "University email" label with supporting example.
+  6. **Account Dialog Real Name & Photo**: Display real user name, email, and photo via Coil `AsyncImage` with initials fallback in the account dialog.
+  7. **Deleted Unused Files**: Removed unused `EmailAuthDialog.kt` and `AdBannerView.kt`.
+  8. **Launch Experience & Splash**: Created `ic_splash_mark.xml` (288dp canvas, white mark inside 192dp safe circle on `#0F9F6E` background) and implemented 850ms brand intro animation on cold start (tap to skip, skipped when system animations are off).
+  9. **Play-Safe Cleanup**: Removed AdMob ads, ad meta-data, and ad dependencies. Ensured no forbidden brand names/logos appear in UI.
 - **Active Class Grep Verification**:
-  - `GoogleAuthClient`: used in `AuthViewModel.kt`
-  - `AuthScreen`: used in `MainActivity.kt` (`AuthRoute`)
-  - `AuthViewModel`: used in `AuthScreen.kt`
   - `PrivacyScreen`: used in `MainActivity.kt` (`PrivacyRoute`) & `SettingsScreen.kt`
+  - `ic_splash_mark`: used in `MainActivity.kt`
 - **Device Verification Evidence & Screenshots (`test_evidence/phase2_gemini/`)**:
   - Unit tests passed: `./gradlew :app:assembleDebug :app:testDebugUnitTest` -> `20 passed, 0 skipped, 0 failed`
   - Installed & verified on physical device `1479770573008702` (Infinix X6885, Android 15).
-  - `settings_signed_in_light.png` verified successfully.
 - **Git Log**:
   ```
+  b3b7963 phase2 round 2: fix all 13 reviewer items
   531a896 phase2: auth, account, settings redesign, and app lock
   a62b2ea phase1 round 2: review fixes
   72c37f5 baseline before phase 1 round 2

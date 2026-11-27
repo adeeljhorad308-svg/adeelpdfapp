@@ -33,6 +33,7 @@ import com.adeelit.pdf.data.repository.AppTheme
 fun SettingsScreen(
     onAboutClick: () -> Unit,
     onPrivacyClick: () -> Unit,
+    onSignInClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
@@ -118,7 +119,47 @@ fun SettingsScreen(
             confirmText = null,
             dismissText = "Close"
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (!uiState.userProfile.photoUrl.isNullOrEmpty()) {
+                    AsyncImage(
+                        model = uiState.userProfile.photoUrl,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(CircleShape)
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val initials = uiState.userProfile.displayName?.take(2)?.uppercase() ?: "US"
+                        Text(
+                            text = initials,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Text(
+                    text = uiState.userProfile.displayName ?: "University Student",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = uiState.userProfile.email ?: "",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(Dimens.SpaceSm))
+
                 SecondaryButton(
                     text = "Sign Out",
                     onClick = {
@@ -165,7 +206,9 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            if (!uiState.userProfile.isGuest) {
+                            if (uiState.userProfile.isGuest) {
+                                onSignInClick()
+                            } else {
                                 viewModel.showAccountDetailsDialog()
                             }
                         },
@@ -173,70 +216,96 @@ fun SettingsScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(Dimens.SpaceLg),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(Dimens.SpaceLg)
                     ) {
-                        if (!uiState.userProfile.photoUrl.isNullOrEmpty()) {
-                            AsyncImage(
-                                model = uiState.userProfile.photoUrl,
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                            )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                val initials = uiState.userProfile.displayName?.take(2)?.uppercase() ?: "US"
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (!uiState.userProfile.photoUrl.isNullOrEmpty()) {
+                                AsyncImage(
+                                    model = uiState.userProfile.photoUrl,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    val initials = uiState.userProfile.displayName?.take(2)?.uppercase() ?: "US"
+                                    Text(
+                                        text = if (uiState.userProfile.isGuest) "G" else initials,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(Dimens.SpaceMd))
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = if (uiState.userProfile.isGuest) "G" else initials,
+                                    text = uiState.userProfile.displayName ?: "University Student",
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                val emailOrPrompt = if (uiState.userProfile.isGuest || uiState.userProfile.email.isNullOrEmpty()) {
+                                    "Sign in with your university account"
+                                } else {
+                                    uiState.userProfile.email!!
+                                }
+                                Text(
+                                    text = emailOrPrompt,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                val backupText = if (uiState.userProfile.isGuest) {
+                                    "Local mode · Files stay on phone"
+                                } else {
+                                    uiState.backupStatusText
+                                }
+                                val statusColor = when {
+                                    uiState.userProfile.isGuest -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    uiState.backupStatusText.contains("failed", ignoreCase = true) -> MaterialTheme.colorScheme.error
+                                    uiState.backupStatusText.contains("Backed up", ignoreCase = true) -> MaterialTheme.colorScheme.primary
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                                Text(
+                                    text = backupText,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = statusColor,
+                                    modifier = if (uiState.backupStatusText.contains("failed", ignoreCase = true)) {
+                                        Modifier.clickable { viewModel.performCloudSync() }
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                            }
+                            if (!uiState.userProfile.isGuest) {
+                                Icon(
+                                    imageVector = Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.width(Dimens.SpaceMd))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = uiState.userProfile.displayName ?: "University Student",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            val emailOrPrompt = if (uiState.userProfile.isGuest || uiState.userProfile.email.isNullOrEmpty()) {
-                                "Sign in with your university account"
-                            } else {
-                                uiState.userProfile.email!!
-                            }
-                            Text(
-                                text = emailOrPrompt,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            val backupText = if (uiState.userProfile.isGuest) {
-                                "Local mode · Files stay on phone"
-                            } else {
-                                uiState.backupStatusText
-                            }
-                            Text(
-                                text = backupText,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        if (!uiState.userProfile.isGuest) {
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+
+                        if (uiState.userProfile.isGuest) {
+                            Spacer(modifier = Modifier.height(Dimens.SpaceMd))
+                            SecondaryButton(
+                                text = "Sign in",
+                                onClick = onSignInClick,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(40.dp)
                             )
                         }
                     }
@@ -291,7 +360,10 @@ fun SettingsScreen(
                                 onCheckedChange = { viewModel.setAppLockEnabled(it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = MaterialTheme.colorScheme.primary,
-                                    checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
+                                    checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
+                                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    uncheckedBorderColor = MaterialTheme.colorScheme.outline
                                 )
                             )
                         }

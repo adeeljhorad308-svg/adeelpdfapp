@@ -4,7 +4,7 @@ import android.app.Application
 import android.os.StrictMode
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
-import com.google.android.gms.ads.MobileAds
+
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
@@ -50,13 +50,8 @@ class AdeelPdfApp : Application(), Configuration.Provider {
             )
         }
 
-        // 3. Mobile Ads SDK & Stale cache cleanup on IO thread
+        // 3. Stale cache cleanup on IO thread
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                MobileAds.initialize(this@AdeelPdfApp)
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to initialize MobileAds")
-            }
             cleanStaleCache()
         }
     }

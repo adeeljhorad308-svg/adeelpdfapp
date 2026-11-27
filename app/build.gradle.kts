@@ -102,7 +102,6 @@ dependencies {
     implementation(libs.timber)
     implementation(libs.pdfbox.android)
     implementation(libs.playServicesMlkitDocumentScanner)
-    implementation(libs.playServicesAds)
 
     // CameraX
     implementation(libs.camerax.core)
@@ -120,7 +119,6 @@ dependencies {
     implementation("org.opencv:opencv:4.10.0")
 
     // Google Sign-In & Credentials API
-    implementation(libs.playServicesAds)
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")

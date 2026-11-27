@@ -154,8 +154,22 @@ sign out, delete account (the Firestore user tree is gone).
    triggers on sign-in, after a file is saved, on app start if the last sync was > 6 h ago, and "Sync now".
    Batched writes, last-write-wins on updatedAt, tombstones for deletes. Device doc lastSeenAt at most once per 24 h.
 5. AdMob: remove the TEST app id from the release build. Ask me whether to keep ads; if not, remove the ads code.
+6. GUESTS (owner decision): guests use the app fully offline. Anonymous users write NOTHING to Firestore (no users/, no devices/).
+   Guest usage is measured only through Firebase Analytics (active users, device model, OS, app version: automatic).
+   Remove any code path that syncs while `isAnonymous`. Rules deny all anonymous reads/writes.
+7. ALLOWED DOMAINS ARE CONFIGURABLE (the owner may open the app to all emails later without a new release):
+   - Replace the two hard-coded ALLOWED_EMAIL_DOMAIN constants (AppConfig.kt + AuthRepositoryImpl.kt) with ONE `AllowedDomainsProvider`.
+   - Source of truth = Firebase Remote Config key `allowed_email_domains` (comma list, default "student.uol.edu.pk";
+     an EMPTY value = any verified email is allowed). Cached with a 1 h minimum fetch interval; the in-app default is used offline.
+   - Firestore rules check the same list. Keep the list in ONE place in firestore.rules (a function `isAllowedEmail()`),
+     so opening it later is a one-line change + Publish. Document both steps in docs/OPEN_TO_ALL_EMAILS.md.
+   - Unit tests: allowed, not allowed, empty list = all allowed, uppercase emails, sub-domains are NOT allowed unless listed.
+8. Admin removal: document in docs/ADMIN_GUIDE.md how the owner disables/deletes a user (Console → Authentication → Disable/Delete,
+   and Firestore users/{uid}). A disabled user must be signed out on the next app start (handle `FirebaseAuthInvalidUserException`
+   → friendly "Your account was disabled. Contact support." + guest mode).
 Acceptance: rule tests pass; logged in on the device → the history doc appears without filePath;
-a non-university token write is denied (show the test output).
+a non-university token write is denied (show the test output); a guest produces ZERO Firestore writes (show the logcat);
+changing `allowed_email_domains` in Remote Config changes who can sign in without reinstalling (show it).
 
 # PHASE 4: FIX EVERY FUNCTION
 1. Picker routing: replace the single `pendingToolTarget` + `GetContent` with per-tool launchers.
@@ -185,5 +199,23 @@ Acceptance: each of the 14 tools run on the device with a real file, a screensho
 3. StrictMode in debug: zero violations during the full test pass.
 4. Run the full checklist at the bottom of CLAUDE_AUDIT.md and write FINAL_REPORT.md as a table:
    Feature | Status (Done / Partial / Not done) | Evidence file. Nothing marked Done without evidence.
+
+# PHASE 6: GOOGLE PLAY READINESS (follow docs/PLAY_STORE_PLAN.md)
+1. Release signing from a git-ignored keystore.properties; build an AAB (`bundleRelease`); 16 KB page-size aligned native libs
+   (check with `zipalign -c -P 16` / the APK Analyzer); targetSdk = the current Play requirement; versionCode/versionName scheme.
+2. Add the Play App Signing SHA-1 + SHA-256 to Firebase (I will copy them from Play Console) — Google sign-in fails in
+   production without this. Re-download google-services.json.
+3. In-app: Settings > About shows version, "Contact support" (email intent to the support address), "Rate the app" (Play In-App
+   Review API, never more than once per 30 days, never right after an error), Privacy policy + Terms links that open, and
+   "Delete account" (already in Account). Add a public web page for account-deletion requests (Play requires a URL).
+4. Permissions: only what is used. CAMERA with a rationale screen. No storage permissions (SAF/Photo Picker only).
+   Remove unused permissions. Declare `<uses-feature android:name="android.hardware.camera" android:required="false"/>`.
+5. No other brand's logo or name in the app or listing. Never call it the "official University of Lahore app" unless the owner
+   gives written permission; use "for UOL students" wording only if approved.
+6. Crash-free: Crashlytics on in release; no crash in a full manual pass; ANR-free.
+7. Generate the store assets from the REAL app with the brand sheet rules (icon 512, feature graphic 1024×500, 6 phone screenshots,
+   one benefit per screenshot, max 6 words) into store/ and fill docs/STORE_LISTING.md (title ≤ 30, short ≤ 80, full ≤ 4000).
+8. Fill docs/DATA_SAFETY.md from the real code (what is collected, why, shared or not, encrypted in transit, deletable).
+Acceptance: a signed AAB under the size target, the asset files, the three docs filled, and a pre-launch-report-style manual pass.
 
 Start with the git baseline, then Phase 1. Stop after Phase 1 and wait for "approved, continue".

@@ -38,7 +38,7 @@ fun PrivacyScreen(
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "All PDF operations—including merging, splitting, compression, scanning, OCR, signing, and encryption—occur entirely on your local device. Your sensitive files and documents never leave your phone.",
+                text = "All PDF operations—including merging, splitting, compression, scanning, OCR, signing, and editing—occur entirely on your local device. Your sensitive files and documents never leave your phone.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -51,7 +51,7 @@ fun PrivacyScreen(
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "If you sign in with your official university account (@student.uol.edu.pk), only your app settings and file history list are synced securely to your cloud account to maintain your workflow across devices. PDF files themselves are never uploaded.",
+                text = "If you sign in with your official university account (@student.uol.edu.pk), your app settings and file history list are synced securely to your cloud account to maintain your workflow across devices. PDF files themselves are never uploaded.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -59,12 +59,12 @@ fun PrivacyScreen(
             Spacer(modifier = Modifier.height(Dimens.SpaceSm))
 
             Text(
-                text = "Security & Encryption",
+                text = "Secure File Management",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "Saved digital signatures and passwords are encrypted using an Android Keystore AES-GCM key. All temporary processing cache files are automatically purged after use.",
+                text = "All temporary processing cache files are automatically purged after use. Files are managed securely on your device storage.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )

@@ -31,9 +31,6 @@ fun ResultScreen(
                 onBackClick = onHomeClick
             )
         },
-        bottomBar = {
-            AdBannerView()
-        },
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
         Column(
