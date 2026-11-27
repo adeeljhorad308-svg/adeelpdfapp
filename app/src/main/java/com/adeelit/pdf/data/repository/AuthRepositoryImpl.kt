@@ -1,7 +1,11 @@
 package com.adeelit.pdf.data.repository
 
+import android.content.Context
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CredentialManager
 import com.adeelit.pdf.domain.model.UserProfile
 import com.adeelit.pdf.domain.repository.AuthRepository
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
@@ -10,6 +14,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,7 +28,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class AuthRepositoryImpl @Inject constructor() : AuthRepository {
+class AuthRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context
+) : AuthRepository {
 
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -50,7 +57,7 @@ class AuthRepositoryImpl @Inject constructor() : AuthRepository {
             if (email != null && email.lowercase().endsWith("@$ALLOWED_EMAIL_DOMAIN")) {
                 _currentUser.value = UserProfile(
                     uid = firebaseUser.uid,
-                    displayName = firebaseUser.displayName ?: "Adeel PDF User",
+                    displayName = firebaseUser.displayName ?: "University Student",
                     email = email,
                     photoUrl = firebaseUser.photoUrl?.toString(),
                     isGuest = false
@@ -74,7 +81,7 @@ class AuthRepositoryImpl @Inject constructor() : AuthRepository {
         }
     }
 
-    private suspend fun validateAndSyncUser(user: FirebaseUser?, fallbackName: String? = null): Result<UserProfile> {
+    private suspend fun validateAndSyncUser(user: FirebaseUser?, fallbackName: String? = null, fallbackPhoto: String? = null): Result<UserProfile> {
         if (user == null) return Result.failure(Exception("User is null"))
         val email = user.email
         if (email == null || !email.lowercase().endsWith("@$ALLOWED_EMAIL_DOMAIN")) {
@@ -86,8 +93,8 @@ class AuthRepositoryImpl @Inject constructor() : AuthRepository {
         }
 
         val uid = user.uid
-        val displayName = user.displayName ?: fallbackName ?: "Adeel PDF User"
-        val photoUrl = user.photoUrl?.toString() ?: ""
+        val displayName = user.displayName ?: fallbackName ?: "University Student"
+        val photoUrl = user.photoUrl?.toString() ?: fallbackPhoto ?: ""
 
         try {
             val userRef = FirebaseFirestore.getInstance().collection("users").document(uid)
@@ -146,24 +153,48 @@ class AuthRepositoryImpl @Inject constructor() : AuthRepository {
     }
 
     override suspend fun signInWithGoogleCredential(idToken: String): Result<UserProfile> {
+        return Result.failure(Exception("Use credential-based sign in"))
+    }
+
+    suspend fun signInWithGoogleCredential(credential: GoogleIdTokenCredential): Result<UserProfile> {
+        val email = credential.id
+        if (email.isBlank() || !email.lowercase().endsWith("@$ALLOWED_EMAIL_DOMAIN")) {
+            return Result.failure(Exception("Please use your university account (@$ALLOWED_EMAIL_DOMAIN)"))
+        }
+
         return try {
-            val credential = GoogleAuthProvider.getCredential(idToken, null)
+            val fbCredential = GoogleAuthProvider.getCredential(credential.idToken, null)
             val activeUser = auth.currentUser
 
             val user = if (activeUser != null && activeUser.isAnonymous) {
                 try {
-                    val linkResult = activeUser.linkWithCredential(credential).await()
+                    val linkResult = activeUser.linkWithCredential(fbCredential).await()
                     linkResult.user
                 } catch (e: FirebaseAuthUserCollisionException) {
-                    val signResult = auth.signInWithCredential(credential).await()
+                    val signResult = auth.signInWithCredential(fbCredential).await()
                     signResult.user
                 }
             } else {
-                val signResult = auth.signInWithCredential(credential).await()
+                val signResult = auth.signInWithCredential(fbCredential).await()
                 signResult.user
             }
 
-            return validateAndSyncUser(user)
+            if (user != null) {
+                val displayName = credential.displayName ?: "University Student"
+                val photoUri = credential.profilePictureUri
+                val profileUpdate = UserProfileChangeRequest.Builder()
+                    .setDisplayName(displayName)
+                    .setPhotoUri(photoUri)
+                    .build()
+                try {
+                    user.updateProfile(profileUpdate).await()
+                } catch (e: Exception) {
+                    Timber.w(e, "Failed to update Firebase profile")
+                }
+                return validateAndSyncUser(user, displayName, photoUri?.toString())
+            } else {
+                Result.failure(Exception("Google Sign-In returned null user"))
+            }
         } catch (e: Exception) {
             Timber.e(e, "Google Sign-In failed")
             Result.failure(e)
@@ -243,14 +274,26 @@ class AuthRepositoryImpl @Inject constructor() : AuthRepository {
             val uid = user.uid
 
             try {
-                val userRef = FirebaseFirestore.getInstance().collection("users").document(uid)
-                userRef.delete().await()
+                val firestore = FirebaseFirestore.getInstance()
+                val userRef = firestore.collection("users").document(uid)
+                
+                val batch = firestore.batch()
+                val devicesSnapshot = userRef.collection("devices").get().await()
+                for (doc in devicesSnapshot.documents) {
+                    batch.delete(doc.reference)
+                }
+                val historySnapshot = userRef.collection("history").get().await()
+                for (doc in historySnapshot.documents) {
+                    batch.delete(doc.reference)
+                }
+                batch.delete(userRef)
+                batch.commit().await()
             } catch (e: Exception) {
-                Timber.w(e, "Could not delete Firestore document on account delete")
+                Timber.w(e, "Could not delete Firestore subcollections on account delete")
             }
 
             user.delete().await()
-            signInAnonymously()
+            signOut()
             Result.success(Unit)
         } catch (e: Exception) {
             Timber.e(e, "Account deletion failed")
@@ -259,6 +302,12 @@ class AuthRepositoryImpl @Inject constructor() : AuthRepository {
     }
 
     override suspend fun signOut() {
+        try {
+            val credentialManager = CredentialManager.create(context)
+            credentialManager.clearCredentialState(ClearCredentialStateRequest())
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to clear credential state on sign out")
+        }
         try {
             auth.signOut()
             signInAnonymously()

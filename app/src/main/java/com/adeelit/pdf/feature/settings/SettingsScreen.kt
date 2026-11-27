@@ -4,8 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,46 +23,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.adeelit.pdf.R
 import com.adeelit.pdf.core.designsystem.component.*
 import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.data.repository.AppTheme
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
-import com.google.android.gms.common.api.ApiException
 
 @Composable
 fun SettingsScreen(
     onAboutClick: () -> Unit,
+    onPrivacyClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
-
-    val gso = remember {
-        GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestIdToken(context.getString(R.string.default_web_client_id))
-            .requestEmail()
-            .build()
-    }
-    val googleSignInClient = remember(gso) { GoogleSignIn.getClient(context, gso) }
-
-    val googleSignInLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
-        try {
-            val account = task.getResult(ApiException::class.java)
-            val idToken = account?.idToken
-            if (idToken != null) {
-                viewModel.handleGoogleSignInToken(idToken)
-            }
-        } catch (e: ApiException) {
-            Toast.makeText(context, "Sign-In failed (${e.statusCode})", Toast.LENGTH_SHORT).show()
-        }
-    }
 
     LaunchedEffect(uiState.userMessage) {
         uiState.userMessage?.let { message ->
@@ -193,8 +167,6 @@ fun SettingsScreen(
                         .clickable {
                             if (!uiState.userProfile.isGuest) {
                                 viewModel.showAccountDetailsDialog()
-                            } else {
-                                googleSignInLauncher.launch(googleSignInClient.signInIntent)
                             }
                         },
                     shape = RoundedCornerShape(Dimens.RadiusLarge),
@@ -207,19 +179,29 @@ fun SettingsScreen(
                             .padding(Dimens.SpaceLg),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AccountCircle,
+                        if (!uiState.userProfile.photoUrl.isNullOrEmpty()) {
+                            AsyncImage(
+                                model = uiState.userProfile.photoUrl,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
                             )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val initials = uiState.userProfile.displayName?.take(2)?.uppercase() ?: "US"
+                                Text(
+                                    text = if (uiState.userProfile.isGuest) "G" else initials,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                         Spacer(modifier = Modifier.width(Dimens.SpaceMd))
                         Column(modifier = Modifier.weight(1f)) {
@@ -250,15 +232,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
-                        if (uiState.userProfile.isGuest) {
-                            Button(
-                                onClick = { googleSignInLauncher.launch(googleSignInClient.signInIntent) },
-                                shape = RoundedCornerShape(Dimens.RadiusPill),
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                            ) {
-                                Text("Sign in", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                            }
-                        } else {
+                        if (!uiState.userProfile.isGuest) {
                             Icon(
                                 imageVector = Icons.Default.ChevronRight,
                                 contentDescription = null,
@@ -295,7 +269,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Default.CleaningServices,
                         title = stringResource(id = R.string.settings_clear_cache),
-                        subtitle = "12.4 MB temporary files",
+                        subtitle = uiState.cacheSizeText,
                         onClick = viewModel::showClearCacheDialog,
                         showChevron = true
                     )
@@ -307,38 +281,28 @@ fun SettingsScreen(
             item {
                 SectionHeader(title = "PRIVACY & SECURITY")
                 SettingsGroup {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(
-                                imageVector = Icons.Default.Lock,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
+                    SettingsRow(
+                        icon = Icons.Default.Lock,
+                        title = "App Lock",
+                        subtitle = "Biometric prompt on app open",
+                        trailingContent = {
+                            Switch(
+                                checked = uiState.appLockEnabled,
+                                onCheckedChange = { viewModel.setAppLockEnabled(it) },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = MaterialTheme.colorScheme.primary,
+                                    checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
+                                )
                             )
-                            Spacer(modifier = Modifier.width(Dimens.SpaceMd))
-                            Column {
-                                Text(text = "App Lock", style = MaterialTheme.typography.bodyLarge)
-                                Text(text = "Biometric prompt on app open", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
                         }
-                        Switch(
-                            checked = uiState.appLockEnabled,
-                            onCheckedChange = { viewModel.setAppLockEnabled(it) }
-                        )
-                    }
+                    )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
                         icon = Icons.Default.Shield,
                         title = "Privacy & Data",
                         subtitle = "How your data is handled on-device",
-                        onClick = {
-                            Toast.makeText(context, "All processing occurs strictly on your device.", Toast.LENGTH_SHORT).show()
-                        }
+                        onClick = onPrivacyClick,
+                        showChevron = true
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(

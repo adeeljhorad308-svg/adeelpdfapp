@@ -123,3 +123,48 @@ ABOUT
   value/summary bodyMedium onSurfaceVariant, trailing value or switch right-aligned. No paragraph cards, no chip groups.
 - Guest state: account card shows "Sign in with your university account" + a tonal "Sign in" button; nothing else changes.
 - Sign out: inside the Account screen, a confirm dialog "Sign out? Your files stay on this phone." [Cancel] [Sign out].
+
+## Launch experience: splash + brand intro (reviewer, from Brand Guidelines V3.0 + the owner's reference video)
+
+Owner's reference: a big-brand food app (3.4 s): logo on plain screen → full-screen brand color with the bold wordmark
+→ the mark zooms through into Home → Home shows skeleton placeholders, then content. Use that FEEL only. Do NOT copy any
+other brand's look, colors, wordmark motion or assets.
+
+Brand rules that apply (Brand Guidelines V3.0):
+- Mark = the locked cursor-apex only (res/drawable/ic_adeel_mark.xml path). Never redraw, stretch, rotate, outline, shadow or gradient it.
+- On Emerald the mark and text are ALL WHITE (page 15: "On Emerald — all white. App icon, covers"). Emerald #0F9F6E with white text only ≥ 19sp bold.
+- Motion (page 25): Emphasis 400–600 ms, once only. "No bouncing, spinning logos or looping animations." Respect "Remove animations"/reduce motion.
+- Clear space around the mark = 44% of mark height.
+
+Why the current splash looks bad: windowSplashScreenAnimatedIcon points at ic_adeel_mark (a 24dp black icon), so Android
+stretches it to fill the whole 240dp icon area → too big, black and soft.
+
+### Step 1: System splash (Android 12+ SplashScreen API, also via core-splashscreen on 8–11)
+- New drawable `ic_splash_mark.xml`: 288×288dp canvas, the SAME path, filled #FFFFFF, scaled so the mark is ~96dp tall and
+  centred (it must sit inside the 192dp safe circle with clear space). Vector only → always sharp.
+- `windowSplashScreenBackground` = Emerald #0F9F6E (light AND dark: same as the launcher icon, so tapping the icon feels continuous).
+- `windowSplashScreenAnimatedIcon` = @drawable/ic_splash_mark. No icon background color. No branding image.
+- `setKeepOnScreenCondition` only until prefs/auth load (cap 1000 ms). No fake delay.
+
+### Step 2: Brand intro (Compose, cold start only, total ≤ 900 ms, tap anywhere to skip)
+Same Emerald background so the handover from the system splash is invisible.
+1. 0–150 ms: the white mark is already at the same size/position as the system splash (no jump).
+2. 150–550 ms (emphasis, once): the mark moves up 28dp; below it the wordmark fades in + rises 12dp:
+   "Adeel" Inter Bold 32sp white, and under it "PDF" Inter SemiBold 14sp, letter-spacing 0.3em, white 80% (same structure
+   as the brand's vertical lockup "Adeel / IT SOLUTION"). Easing: FastOutSlowIn.
+3. Bottom, 32dp above the nav bar: "by Adeel IT Solution" bodySmall white 70%, fades in with the wordmark.
+4. 550–850 ms exit (the "zoom-through" moment): the Emerald layer reveals Home with a circular reveal that grows from the
+   centre of the mark (or the mark scales 1 → 1.15 while the whole intro layer fades out). One move, no bounce.
+- If the system setting "Remove animations" is on → skip step 2 entirely (instant crossfade 150 ms).
+- Warm start / returning from background → no intro at all.
+
+### Step 3: Home first frame
+- While recent files / tools load, show skeleton placeholders (same card shapes, Surface-variant color, subtle 1.2 s shimmer)
+  — never a blank screen or a spinner. Replace with content with a 150 ms crossfade.
+
+### Launcher icon (check, keep consistent)
+- Adaptive icon: background #0F9F6E, foreground = white mark ~ 40% of the 108dp canvas (inside the 66dp safe zone),
+  monochrome layer = the mark. Same as the splash so icon → splash → intro is one continuous emerald moment.
+
+Acceptance: screen-record the cold start on the phone (`adb shell screenrecord`), light and dark, plus "Remove animations" ON.
+Report the measured time from tap to interactive Home.

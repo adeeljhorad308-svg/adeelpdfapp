@@ -3,44 +3,35 @@ package com.adeelit.pdf
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.tween
+import androidx.activity.viewModels
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,11 +39,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.activity.viewModels
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Settings
-import kotlinx.coroutines.flow.map
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.adeelit.pdf.core.designsystem.theme.AdeelPdfTheme
@@ -60,49 +46,35 @@ import com.adeelit.pdf.core.files.ShareHelper
 import com.adeelit.pdf.data.repository.AppTheme
 import com.adeelit.pdf.data.repository.UserPreferencesRepository
 import com.adeelit.pdf.domain.model.ToolItem
+import com.adeelit.pdf.domain.model.UserProfile
+import com.adeelit.pdf.domain.repository.AuthRepository
 import com.adeelit.pdf.feature.about.AboutScreen
+import com.adeelit.pdf.feature.auth.AuthScreen
 import com.adeelit.pdf.feature.compress.CompressScreen
 import com.adeelit.pdf.feature.files.FilesScreen
 import com.adeelit.pdf.feature.home.HomeScreen
 import com.adeelit.pdf.feature.imagesepdf.ImagesToPdfScreen
 import com.adeelit.pdf.feature.merge.MergeScreen
 import com.adeelit.pdf.feature.ocr.OcrScreen
+import com.adeelit.pdf.feature.onboarding.WelcomeScreen
 import com.adeelit.pdf.feature.organize.OrganizeScreen
 import com.adeelit.pdf.feature.protect.ProtectScreen
 import com.adeelit.pdf.feature.rotate.RotateScreen
 import com.adeelit.pdf.feature.scan.ScanScreen
+import com.adeelit.pdf.feature.settings.PrivacyScreen
 import com.adeelit.pdf.feature.settings.SettingsScreen
 import com.adeelit.pdf.feature.split.SplitScreen
 import com.adeelit.pdf.feature.unlock.UnlockScreen
 import com.adeelit.pdf.feature.viewer.ViewerScreen
-import com.adeelit.pdf.navigation.AboutRoute
-import com.adeelit.pdf.navigation.CompressRoute
-import com.adeelit.pdf.navigation.HomeRoute
-import com.adeelit.pdf.navigation.ImagesToPdfRoute
-import com.adeelit.pdf.navigation.MergeRoute
-import com.adeelit.pdf.navigation.OcrRoute
-import com.adeelit.pdf.navigation.OrganizeRoute
-import com.adeelit.pdf.navigation.ProtectRoute
-import com.adeelit.pdf.navigation.RotateRoute
-import com.adeelit.pdf.navigation.ScanRoute
-import com.adeelit.pdf.navigation.SplitRoute
-import com.adeelit.pdf.navigation.UnlockRoute
-import com.adeelit.pdf.navigation.ViewerRoute
+import com.adeelit.pdf.navigation.*
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-import com.adeelit.pdf.domain.model.UserProfile
-import com.adeelit.pdf.domain.repository.AuthRepository
-import com.adeelit.pdf.feature.auth.EmailAuthDialog
-import com.adeelit.pdf.feature.onboarding.WelcomeScreen
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
-import com.google.android.gms.common.api.ApiException
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
@@ -114,6 +86,12 @@ class MainViewModel @Inject constructor(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = AppTheme.SYSTEM
+    )
+
+    val appLockEnabled: StateFlow<Boolean> = preferencesRepository.appLockEnabled.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
     )
 
     val onboardingDone: StateFlow<Boolean?> = preferencesRepository.onboardingDone
@@ -143,33 +121,6 @@ class MainViewModel @Inject constructor(
             preferencesRepository.setOnboardingDone(true)
         }
     }
-
-    fun handleGoogleSignInToken(idToken: String) {
-        viewModelScope.launch {
-            authRepository.signInWithGoogleCredential(idToken)
-            preferencesRepository.setOnboardingDone(true)
-        }
-    }
-
-    fun signUpWithEmail(name: String, email: String, pass: String) {
-        viewModelScope.launch {
-            authRepository.signUpWithEmail(name, email, pass)
-            preferencesRepository.setOnboardingDone(true)
-        }
-    }
-
-    fun signInWithEmail(email: String, pass: String) {
-        viewModelScope.launch {
-            authRepository.signInWithEmail(email, pass)
-            preferencesRepository.setOnboardingDone(true)
-        }
-    }
-
-    fun sendPasswordResetEmail(email: String) {
-        viewModelScope.launch {
-            authRepository.sendPasswordResetEmail(email)
-        }
-    }
 }
 
 private sealed class BottomNavItem(
@@ -183,10 +134,12 @@ private sealed class BottomNavItem(
 }
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private val mainViewModel: MainViewModel by viewModels()
     private val incomingUriState = mutableStateOf<Uri?>(null)
+    private var backgroundTimestamp = 0L
+    private var isAuthenticating = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -205,6 +158,9 @@ class MainActivity : ComponentActivity() {
                 AppTheme.DARK -> true
             }
 
+            val windowInsetsController = WindowInsetsControllerCompat(window, window.decorView)
+            windowInsetsController.isAppearanceLightStatusBars = !isDarkTheme
+
             val incomingUri by incomingUriState
 
             AdeelPdfTheme(darkTheme = isDarkTheme) {
@@ -214,6 +170,54 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        backgroundTimestamp = System.currentTimeMillis()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val elapsed = System.currentTimeMillis() - backgroundTimestamp
+        if (backgroundTimestamp > 0 && elapsed > 60_000 && !isAuthenticating) {
+            val appLock = mainViewModel.appLockEnabled.value
+            val onboarding = mainViewModel.onboardingDone.value == true
+            if (appLock && onboarding) {
+                triggerAppLockPrompt()
+            }
+        }
+    }
+
+    private fun triggerAppLockPrompt() {
+        isAuthenticating = true
+        val executor = ContextCompat.getMainExecutor(this)
+        val biometricPrompt = androidx.biometric.BiometricPrompt(this, executor,
+            object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) {
+                    super.onAuthenticationSucceeded(result)
+                    isAuthenticating = false
+                }
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    super.onAuthenticationError(errorCode, errString)
+                    isAuthenticating = false
+                    if (errorCode != androidx.biometric.BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
+                        errorCode != androidx.biometric.BiometricPrompt.ERROR_USER_CANCELED) {
+                        finish()
+                    }
+                }
+                override fun onAuthenticationFailed() {
+                    super.onAuthenticationFailed()
+                }
+            })
+
+        val promptInfo = androidx.biometric.BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Unlock Adeel PDF")
+            .setSubtitle("Confirm biometric or device credential")
+            .setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+            .build()
+
+        biometricPrompt.authenticate(promptInfo)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -244,64 +248,38 @@ fun MainAppContent(
     val context = LocalContext.current
     var pendingToolTarget by remember { mutableStateOf<String?>(null) }
     val isOnboardingDone by mainViewModel.onboardingDone.collectAsStateWithLifecycle()
-    var showEmailAuthDialog by remember { mutableStateOf(false) }
-
-    val gso = remember {
-        GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestIdToken(context.getString(R.string.default_web_client_id))
-            .requestEmail()
-            .build()
-    }
-
-    val googleSignInClient = remember(gso) {
-        GoogleSignIn.getClient(context, gso)
-    }
-
-    val googleSignInLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
-        try {
-            val account = task.getResult(ApiException::class.java)
-            val idToken = account?.idToken
-            if (idToken != null) {
-                mainViewModel.handleGoogleSignInToken(idToken)
-            }
-        } catch (_: ApiException) {}
-    }
 
     if (isOnboardingDone == null) {
         return
     }
 
     if (isOnboardingDone == false) {
-        WelcomeScreen(
-            onContinueWithGoogle = {
-                googleSignInLauncher.launch(googleSignInClient.signInIntent)
-            },
-            onEmailAuthClick = {
-                showEmailAuthDialog = true
-            },
-            onContinueAsGuest = {
-                mainViewModel.completeOnboarding()
+        NavHost(
+            navController = navController,
+            startDestination = HomeRoute,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            composable<HomeRoute> {
+                WelcomeScreen(
+                    onContinueWithGoogle = {
+                        navController.navigate(AuthRoute)
+                    },
+                    onEmailAuthClick = {
+                        navController.navigate(AuthRoute)
+                    },
+                    onContinueAsGuest = {
+                        mainViewModel.completeOnboarding()
+                    }
+                )
             }
-        )
-
-        if (showEmailAuthDialog) {
-            EmailAuthDialog(
-                onDismiss = { showEmailAuthDialog = false },
-                onSignIn = { email, pass ->
-                    mainViewModel.signInWithEmail(email, pass)
-                    showEmailAuthDialog = false
-                },
-                onSignUp = { name, email, pass ->
-                    mainViewModel.signUpWithEmail(name, email, pass)
-                    showEmailAuthDialog = false
-                },
-                onPasswordReset = { email ->
-                    mainViewModel.sendPasswordResetEmail(email)
-                }
-            )
+            composable<AuthRoute> {
+                AuthScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onSuccess = {
+                        mainViewModel.completeOnboarding()
+                    }
+                )
+            }
         }
         return
     }
@@ -420,9 +398,25 @@ fun MainAppContent(
                 onAboutClick = {
                     navController.navigate(AboutRoute)
                 },
+                onPrivacyClick = {
+                    navController.navigate(PrivacyRoute)
+                },
                 onSignInClick = {
-                    googleSignInLauncher.launch(googleSignInClient.signInIntent)
+                    navController.navigate(AuthRoute)
                 }
+            )
+        }
+
+        composable<AuthRoute> {
+            AuthScreen(
+                onBackClick = { navController.popBackStack() },
+                onSuccess = { navController.popBackStack() }
+            )
+        }
+
+        composable<PrivacyRoute> {
+            PrivacyScreen(
+                onBackClick = { navController.popBackStack() }
             )
         }
 
@@ -688,6 +682,7 @@ fun MainPagerScreen(
     onScanClick: () -> Unit,
     onOpenFile: (Uri) -> Unit,
     onAboutClick: () -> Unit,
+    onPrivacyClick: () -> Unit,
     onSignInClick: () -> Unit = {}
 ) {
     val bottomNavController = rememberNavController()
@@ -764,7 +759,8 @@ fun MainPagerScreen(
             }
             composable("settings_tab") {
                 SettingsScreen(
-                    onAboutClick = onAboutClick
+                    onAboutClick = onAboutClick,
+                    onPrivacyClick = onPrivacyClick
                 )
             }
         }

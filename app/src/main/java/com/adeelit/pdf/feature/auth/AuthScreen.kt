@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -17,6 +18,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
+import com.adeelit.pdf.core.designsystem.component.SecondaryButton
 import com.adeelit.pdf.core.designsystem.theme.Dimens
 
 enum class AuthScreenMode {
@@ -31,6 +33,7 @@ fun AuthScreen(
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var mode by remember { mutableStateOf(AuthScreenMode.LOGIN) }
 
     var name by remember { mutableStateOf("") }
@@ -95,6 +98,21 @@ fun AuthScreen(
                     )
                 }
                 else -> {
+                    if (mode == AuthScreenMode.LOGIN) {
+                        PrimaryButton(
+                            text = "Continue with Google",
+                            onClick = { viewModel.signInWithGoogle(context) },
+                            minHeight = Dimens.ButtonHeightHero
+                        )
+                        Spacer(modifier = Modifier.height(Dimens.SpaceLg))
+                        Text(
+                            text = "Or use university email",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(Dimens.SpaceLg))
+                    }
+
                     if (mode == AuthScreenMode.SIGN_UP) {
                         OutlinedTextField(
                             value = name,
@@ -155,7 +173,7 @@ fun AuthScreen(
                     } else {
                         PrimaryButton(
                             text = when (mode) {
-                                AuthScreenMode.LOGIN -> "Log In"
+                                AuthScreenMode.LOGIN -> "Log In with Email"
                                 AuthScreenMode.SIGN_UP -> "Sign Up"
                                 AuthScreenMode.FORGOT_PASSWORD -> "Send Reset Link"
                                 else -> ""

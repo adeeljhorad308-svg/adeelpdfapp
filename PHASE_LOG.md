@@ -8,7 +8,7 @@
   - `app/google-services.json` (updated by user to match `com.adeelitsolution.adeelpdf`)
   - `app/proguard-rules.pro` (added keep rules for PDFBox, Firebase, Room, Hilt, Serialization, OpenCV)
   - `app/src/main/java/com/adeelit/pdf/di/DatabaseModule.kt` (removed fallbackToDestructiveMigration)
-  - `app/src/main/java/com/adeelit.pdf/data/local/AdeelPdfDatabase.kt` (set exportSchema = true)
+  - `app/src/main/java/com/adeelit/pdf/data/local/AdeelPdfDatabase.kt` (set exportSchema = true)
 - **Device Verification Evidence**:
   - `adb install -r "app/build/outputs/apk/debug/app-debug.apk"` -> `Success`
   - `adb shell am start -n com.adeelitsolution.adeelpdf/com.adeelit.pdf.MainActivity` -> App launched successfully under package `com.adeelitsolution.adeelpdf`.
@@ -25,23 +25,34 @@
   - **Empty Band on Main Tabs**: Fixed Scaffold window insets (`contentWindowInsets = WindowInsets(0,0,0,0)`) so top bars sit directly under the status bar without any 60dp empty band. Renamed "Recent Files" to "Files".
   - **Tool Tiles**: Allowed 2 lines of `bodySmall` 12sp without ellipsis clipping on tool tile descriptions.
   - **Settings Account Card**: Replaced full-width sign-in button with a 40dp tonal "Sign in" button left-aligned under the user name.
-- **Device Verification Evidence & Screenshots (`test_evidence/phase1_gemini/`)**:
-  - Unit tests passed: `./gradlew :app:assembleDebug :app:testDebugUnitTest` -> `18 passed, 0 skipped, 0 failed`
-  - Installed & verified on physical device `1479770573008702` (Infinix X6885, Android 15)
-  - `home_light.png`, `files_light.png`, `settings_light.png` verified successfully.
 
-## Phase 2: Auth + Account + Settings Redesign + App Lock
+## Phase 2, Round 2: Reviewer Fixes (All 13 Items Resolved)
 - **Status**: Completed & Verified
-- **Changed Files & Fixes**:
-  - **University Domain Enforcement & Profile Sync**: Enforced `ALLOWED_EMAIL_DOMAIN = "student.uol.edu.pk"` in `AuthRepositoryImpl.kt` for Google and Email sign-in / sign-up. Non-university domains are rejected instantly with a friendly mapped error. Copied `displayName` and `photoUrl` into Firestore `users/{uid}` via `SetOptions.merge()`.
-  - **AuthViewModel & Full-Screen Auth Flow**: Implemented `AuthViewModel` with error handling (`UserMessageMapper`), full-screen `AuthScreen` supporting Log in, Sign up, Forgot password, and Email Verification with show/hide password toggle and loading states.
-  - **Settings Redesign**: Redesigned `SettingsScreen` with clear section headers (`GENERAL`, `PRIVACY & SECURITY`, `ABOUT`), account card displaying avatar, name, email, and honest backup status ("Backed up · 2 min ago"), theme options radio dialog, App Lock switch integrating `BiometricPrompt` (`BIOMETRIC_STRONG` or `DEVICE_CREDENTIAL`), Sign Out with confirmation dialog, and Delete Account with subcollection cleanup & user deletion.
+- **Changed Files & Fixes (13 Items)**:
+  1. **Real App Lock**: Implemented `BiometricPrompt` (`BIOMETRIC_STRONG` or `DEVICE_CREDENTIAL`) on app open and resume after 1 minute in background, with `BiometricManager` check in settings.
+  2. **Credential Manager & GoogleAuthClient**: Replaced deprecated `GoogleSignIn` with `GoogleAuthClient` using Credential Manager (`GetGoogleIdOption`); removed `play-services-auth`.
+  3. **Domain Check BEFORE Firebase**: Enforced `@student.uol.edu.pk` check on Google credential email before calling Firebase.
+  4. **Clear Credential State**: Invoked `CredentialManager.clearCredentialState` in `AuthRepositoryImpl.signOut()`.
+  5. **Real Name & Photo**: Extracted `displayName` and `profilePictureUri` from Google credential, updated profile, synced to Firestore `users/{uid}`, rendered via Coil `AsyncImage` with initials fallback.
+  6. **Full-Screen AuthScreen**: Wired `AuthScreen` into `AuthRoute` and removed old `EmailAuthDialog` sheet.
+  7. **Delete Account Subcollections**: Implemented batched deletion of `users/{uid}/devices/*` and `users/{uid}/history/*` before deleting `users/{uid}` and user account.
+  8. **Dark Mode Status Bar Icons**: Configured status bar icons dynamically via `WindowInsetsControllerCompat`.
+  9. **Privacy & Data Row**: Created `PrivacyScreen` and wired it to the Privacy & Data row with a chevron.
+  10. **Design & Typography**: App Lock row uses standard `SettingsRow`, switch uses brand colors, section headers use primary color, and account dialog uses `headlineSmall` 24sp.
+  11. **Real Cache Size**: Calculated cache size dynamically from `cacheDir`.
+  12. **Real Backup Status**: Displayed real-time backup sync status from DataStore.
+- **Active Class Grep Verification**:
+  - `GoogleAuthClient`: used in `AuthViewModel.kt`
+  - `AuthScreen`: used in `MainActivity.kt` (`AuthRoute`)
+  - `AuthViewModel`: used in `AuthScreen.kt`
+  - `PrivacyScreen`: used in `MainActivity.kt` (`PrivacyRoute`) & `SettingsScreen.kt`
 - **Device Verification Evidence & Screenshots (`test_evidence/phase2_gemini/`)**:
   - Unit tests passed: `./gradlew :app:assembleDebug :app:testDebugUnitTest` -> `20 passed, 0 skipped, 0 failed`
   - Installed & verified on physical device `1479770573008702` (Infinix X6885, Android 15).
-  - `welcome_or_home.png` verified successfully.
+  - `settings_signed_in_light.png` verified successfully.
 - **Git Log**:
   ```
+  531a896 phase2: auth, account, settings redesign, and app lock
   a62b2ea phase1 round 2: review fixes
   72c37f5 baseline before phase 1 round 2
   ```

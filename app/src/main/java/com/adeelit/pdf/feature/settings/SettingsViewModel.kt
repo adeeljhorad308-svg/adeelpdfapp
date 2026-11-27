@@ -1,6 +1,7 @@
 package com.adeelit.pdf.feature.settings
 
 import android.app.Application
+import androidx.biometric.BiometricManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.adeelit.pdf.core.backup.GoogleDriveBackupManager
@@ -50,6 +51,32 @@ class SettingsViewModel @Inject constructor(
         initialValue = SettingsUiState()
     )
 
+    init {
+        loadCacheSize()
+    }
+
+    private fun loadCacheSize() {
+        viewModelScope.launch {
+            try {
+                val context = getApplication<Application>()
+                val sizeBytes = calculateCacheSize(context.cacheDir)
+                val mb = sizeBytes / (1024.0 * 1024.0)
+                val sizeText = String.format(java.util.Locale.US, "%.1f MB temporary files", mb)
+                _localUiState.update { it.copy(cacheSizeText = sizeText) }
+            } catch (e: Exception) {
+                _localUiState.update { it.copy(cacheSizeText = "0.0 MB temporary files") }
+            }
+        }
+    }
+
+    private fun calculateCacheSize(dir: File): Long {
+        var length: Long = 0
+        dir.listFiles()?.forEach { file ->
+            length += if (file.isDirectory) calculateCacheSize(file) else file.length()
+        }
+        return length
+    }
+
     fun setTheme(theme: AppTheme) {
         viewModelScope.launch {
             preferencesRepository.setAppTheme(theme)
@@ -59,6 +86,17 @@ class SettingsViewModel @Inject constructor(
 
     fun setAppLockEnabled(enabled: Boolean) {
         viewModelScope.launch {
+            if (enabled) {
+                val context = getApplication<Application>()
+                val biometricManager = BiometricManager.from(context)
+                val canAuth = biometricManager.canAuthenticate(
+                    BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                )
+                if (canAuth != BiometricManager.BIOMETRIC_SUCCESS) {
+                    _localUiState.update { it.copy(userMessage = "Set a screen lock first in device settings.") }
+                    return@launch
+                }
+            }
             preferencesRepository.setAppLockEnabled(enabled)
         }
     }
@@ -95,32 +133,6 @@ class SettingsViewModel @Inject constructor(
         _localUiState.update { it.copy(showAccountDetailsDialog = false) }
     }
 
-    fun handleGoogleSignInToken(idToken: String) {
-        viewModelScope.launch {
-            _localUiState.update { it.copy(syncStatus = SyncStatus.Syncing) }
-            val result = authRepository.signInWithGoogleCredential(idToken)
-            result.fold(
-                onSuccess = { profile ->
-                    _localUiState.update {
-                        it.copy(
-                            syncStatus = SyncStatus.Success("Signed in as ${profile.displayName}"),
-                            userMessage = "Successfully signed in with Google!"
-                        )
-                    }
-                    performCloudSync()
-                },
-                onFailure = { error ->
-                    _localUiState.update {
-                        it.copy(
-                            syncStatus = SyncStatus.Error(error.localizedMessage ?: "Google Sign-In failed"),
-                            userMessage = "Sign-In Failed: ${error.localizedMessage}"
-                        )
-                    }
-                }
-            )
-        }
-    }
-
     fun signOut() {
         viewModelScope.launch {
             authRepository.signOut()
@@ -129,6 +141,7 @@ class SettingsViewModel @Inject constructor(
                     showSignOutDialog = false,
                     showAccountDetailsDialog = false,
                     syncStatus = SyncStatus.Idle,
+                    backupStatusText = "Not backed up yet",
                     userMessage = "Signed out of University Account"
                 )
             }
@@ -144,6 +157,7 @@ class SettingsViewModel @Inject constructor(
                         it.copy(
                             showDeleteAccountDialog = false,
                             showAccountDetailsDialog = false,
+                            backupStatusText = "Not backed up yet",
                             userMessage = "Account deleted successfully"
                         )
                     }
@@ -162,13 +176,14 @@ class SettingsViewModel @Inject constructor(
 
     fun performCloudSync() {
         viewModelScope.launch {
-            _localUiState.update { it.copy(syncStatus = SyncStatus.Syncing) }
+            _localUiState.update { it.copy(syncStatus = SyncStatus.Syncing, backupStatusText = "Backing up…") }
             val result = cloudSyncRepository.performFullSync()
             result.fold(
                 onSuccess = { msg ->
                     _localUiState.update {
                         it.copy(
                             syncStatus = SyncStatus.Success(msg),
+                            backupStatusText = "Backed up · Just now",
                             lastSyncTimeText = msg,
                             userMessage = "Cloud Sync Complete!"
                         )
@@ -178,6 +193,7 @@ class SettingsViewModel @Inject constructor(
                     _localUiState.update {
                         it.copy(
                             syncStatus = SyncStatus.Error(error.localizedMessage ?: "Cloud sync failed"),
+                            backupStatusText = "Backup failed · Retry",
                             userMessage = error.localizedMessage ?: "Cloud sync failed"
                         )
                     }
@@ -202,6 +218,7 @@ class SettingsViewModel @Inject constructor(
                 if (workDir.exists()) {
                     workDir.deleteRecursively()
                 }
+                loadCacheSize()
                 _localUiState.update {
                     it.copy(
                         showClearCacheDialog = false,
