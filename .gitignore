@@ -1,0 +1,36 @@
+# Build & Gradle
+*.apk
+*.aar
+*.aab
+*.dex
+*.class
+bin/
+build/
+.gradle/
+.kotlin/
+local.properties
+
+# Android Studio & IDE
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild
+.cxx/
+
+# Keys & Credentials
+*.jks
+*.keystore
+keystore.properties
+app/google-services.json
+google-services.json
+GoogleService-Info.plist
+
+# Node / Scratch / Temporary
+scratch/
+.artifacts/
+*.hprof
+test_evidence/
+phase*_*.png
+*.png
+

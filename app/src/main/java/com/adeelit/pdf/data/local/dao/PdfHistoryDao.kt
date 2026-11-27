@@ -1,0 +1,36 @@
+package com.adeelit.pdf.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.adeelit.pdf.data.local.entity.PdfHistoryEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface PdfHistoryDao {
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertHistory(entity: PdfHistoryEntity): Long
+
+    @Query("SELECT * FROM pdf_history ORDER BY timestamp DESC")
+    fun getAllHistoryFlow(): Flow<List<PdfHistoryEntity>>
+
+    @Query("SELECT * FROM pdf_history WHERE id = :id")
+    suspend fun getById(id: Long): PdfHistoryEntity?
+
+    @Query("SELECT * FROM pdf_history WHERE syncStatus = 'PENDING_UPLOAD' OR syncStatus = 'LOCAL_ONLY'")
+    fun getPendingSyncItemsFlow(): Flow<List<PdfHistoryEntity>>
+
+    @Query("UPDATE pdf_history SET syncStatus = :syncStatus, remoteId = COALESCE(:remoteId, remoteId), cloudUrl = COALESCE(:cloudUrl, cloudUrl), lastSyncedAt = :lastSyncedAt WHERE id = :id")
+    suspend fun updateSyncStatus(id: Long, syncStatus: String, remoteId: String?, cloudUrl: String?, lastSyncedAt: Long = System.currentTimeMillis())
+
+    @Query("UPDATE pdf_history SET fileName = :newName, filePath = :newPath, fileUri = :newUri WHERE id = :id")
+    suspend fun updateFileNameAndPath(id: Long, newName: String, newPath: String, newUri: String)
+
+    @Query("DELETE FROM pdf_history WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM pdf_history")
+    suspend fun clearAll()
+}

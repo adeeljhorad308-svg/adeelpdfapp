@@ -1,0 +1,173 @@
+package com.adeelit.pdf.feature.rotate
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.adeelit.pdf.core.pdf.params.RotationAngle
+import com.adeelit.pdf.core.pdf.params.RotationTargetPages
+import com.adeelit.pdf.core.work.PdfJobRunner
+import com.adeelit.pdf.data.repository.FileRepository
+import com.adeelit.pdf.domain.model.AppError
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import timber.log.Timber
+import javax.inject.Inject
+
+sealed interface RotateUiEvent {
+    data class ShowToast(val message: String) : RotateUiEvent
+}
+
+@HiltViewModel
+class RotateViewModel @Inject constructor(
+    private val fileRepository: FileRepository,
+    private val pdfJobRunner: PdfJobRunner
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow<RotateUiState>(RotateUiState.Empty)
+    val uiState: StateFlow<RotateUiState> = _uiState.asStateFlow()
+
+    private val _uiEvent = Channel<RotateUiEvent>(Channel.BUFFERED)
+    val uiEvent = _uiEvent.receiveAsFlow()
+
+    private var currentUri: Uri? = null
+    private var currentPassword: String? = null
+    private var rotateJob: Job? = null
+
+    fun loadPdf(uri: Uri, password: String? = null) {
+        currentUri = uri
+        if (password != null) {
+            currentPassword = password
+        }
+
+        viewModelScope.launch {
+            _uiState.value = RotateUiState.LoadingFile(uri.toString())
+            try {
+                val docInfo = fileRepository.inspectPdf(uri, password ?: currentPassword)
+                _uiState.value = RotateUiState.Ready(
+                    documentInfo = docInfo,
+                    isPasswordRequired = false,
+                    passwordError = null
+                )
+            } catch (e: AppError.PasswordRequired) {
+                _uiState.value = RotateUiState.Ready(
+                    documentInfo = com.adeelit.pdf.domain.model.PdfDocumentInfo(
+                        uri = uri,
+                        fileName = "Protected PDF",
+                        fileSize = 0L,
+                        isEncrypted = true
+                    ),
+                    isPasswordRequired = true,
+                    passwordError = null
+                )
+            } catch (e: AppError.WrongPassword) {
+                val currentReady = _uiState.value as? RotateUiState.Ready
+                if (currentReady != null) {
+                    _uiState.value = currentReady.copy(
+                        isPasswordRequired = true,
+                        passwordError = "Incorrect password. Please try again."
+                    )
+                }
+            } catch (e: AppError) {
+                _uiState.value = RotateUiState.Error(e)
+            } catch (e: Exception) {
+                Timber.e(e, "Unexpected error loading PDF")
+                _uiState.value = RotateUiState.Error(AppError.Unknown(e))
+            }
+        }
+    }
+
+    fun setAngle(angle: RotationAngle) {
+        _uiState.update { state ->
+            if (state is RotateUiState.Ready) state.copy(angle = angle) else state
+        }
+    }
+
+    fun setTargetPages(targetPages: RotationTargetPages) {
+        _uiState.update { state ->
+            if (state is RotateUiState.Ready) state.copy(targetPages = targetPages) else state
+        }
+    }
+
+    fun setCustomPages(customPages: String) {
+        _uiState.update { state ->
+            if (state is RotateUiState.Ready) state.copy(customPages = customPages) else state
+        }
+    }
+
+    fun submitPassword(password: String) {
+        currentUri?.let { uri ->
+            loadPdf(uri, password)
+        }
+    }
+
+    fun startRotation() {
+        val currentState = _uiState.value as? RotateUiState.Ready ?: return
+        val docInfo = currentState.documentInfo
+
+        if (currentState.targetPages == RotationTargetPages.CUSTOM && currentState.customPages.isBlank()) {
+            viewModelScope.launch {
+                _uiEvent.send(RotateUiEvent.ShowToast("Please specify page ranges (e.g. 1, 3-5)"))
+            }
+            return
+        }
+
+        rotateJob = viewModelScope.launch {
+            _uiState.value = RotateUiState.Processing(
+                progressPercent = 0,
+                statusMessage = "Preparing document..."
+            )
+
+            try {
+                val output = pdfJobRunner.runRotateJob(
+                    docInfo = docInfo,
+                    angle = currentState.angle,
+                    targetPages = currentState.targetPages,
+                    customPages = currentState.customPages,
+                    password = currentPassword
+                ) { percent, msg ->
+                    _uiState.value = RotateUiState.Processing(
+                        progressPercent = percent,
+                        statusMessage = msg
+                    )
+                }
+
+                _uiState.value = RotateUiState.Success(output)
+            } catch (e: AppError) {
+                _uiState.value = RotateUiState.Error(e)
+            } catch (e: Exception) {
+                Timber.e(e, "Error starting rotation job")
+                _uiState.value = RotateUiState.Error(AppError.Unknown(e))
+            }
+        }
+    }
+
+    fun cancelJob() {
+        rotateJob?.cancel()
+        currentUri?.let { uri ->
+            loadPdf(uri, currentPassword)
+        } ?: run {
+            _uiState.value = RotateUiState.Empty
+        }
+    }
+
+    fun clearSelectedFile() {
+        currentUri = null
+        currentPassword = null
+        _uiState.value = RotateUiState.Empty
+    }
+
+    fun retryAfterError() {
+        currentUri?.let { uri ->
+            loadPdf(uri, currentPassword)
+        } ?: run {
+            _uiState.value = RotateUiState.Empty
+        }
+    }
+}

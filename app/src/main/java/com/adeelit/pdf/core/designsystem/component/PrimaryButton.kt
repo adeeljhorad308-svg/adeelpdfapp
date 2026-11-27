@@ -1,0 +1,58 @@
+package com.adeelit.pdf.core.designsystem.component
+
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import com.adeelit.pdf.core.designsystem.theme.AdeelPdfTheme
+import com.adeelit.pdf.core.designsystem.theme.Dimens
+
+@Composable
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    minHeight: Dp = Dimens.ButtonHeightStandard
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = minHeight),
+        enabled = enabled,
+        shape = RoundedCornerShape(Dimens.RadiusPill),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
+        )
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge
+        )
+    }
+}
+
+@Preview(name = "Light Mode")
+@Composable
+private fun PrimaryButtonPreviewLight() {
+    AdeelPdfTheme(darkTheme = false) {
+        PrimaryButton(text = "Merge PDFs", onClick = {})
+    }
+}
+
+@Preview(name = "Dark Mode")
+@Composable
+private fun PrimaryButtonPreviewDark() {
+    AdeelPdfTheme(darkTheme = true) {
+        PrimaryButton(text = "Merge PDFs", onClick = {})
+    }
+}

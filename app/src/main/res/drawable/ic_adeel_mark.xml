@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adeel IT Solution — official cursor-apex mark (locked design). Do not redraw, stretch or rotate. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24.18dp"
+    android:viewportWidth="271"
+    android:viewportHeight="273">
+    <path
+        android:fillColor="#0B0D0C"
+        android:fillType="evenOdd"
+        android:pathData="M135.5,6 L264,267 L135.5,210 L7,267 Z M135.5,92 L71,207.5 L135.5,181 L200,207.5 Z" />
+</vector>

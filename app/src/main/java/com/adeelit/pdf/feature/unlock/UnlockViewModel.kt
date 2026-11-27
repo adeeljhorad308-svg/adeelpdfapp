@@ -1,0 +1,144 @@
+package com.adeelit.pdf.feature.unlock
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.adeelit.pdf.core.work.PdfJobRunner
+import com.adeelit.pdf.data.repository.FileRepository
+import com.adeelit.pdf.domain.model.AppError
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import timber.log.Timber
+import javax.inject.Inject
+
+sealed interface UnlockUiEvent {
+    data class ShowToast(val message: String) : UnlockUiEvent
+}
+
+@HiltViewModel
+class UnlockViewModel @Inject constructor(
+    private val fileRepository: FileRepository,
+    private val pdfJobRunner: PdfJobRunner
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow<UnlockUiState>(UnlockUiState.Empty)
+    val uiState: StateFlow<UnlockUiState> = _uiState.asStateFlow()
+
+    private val _uiEvent = Channel<UnlockUiEvent>(Channel.BUFFERED)
+    val uiEvent = _uiEvent.receiveAsFlow()
+
+    private var currentUri: Uri? = null
+    private var unlockJob: Job? = null
+
+    fun loadPdf(uri: Uri, password: String? = null) {
+        currentUri = uri
+
+        viewModelScope.launch {
+            _uiState.value = UnlockUiState.LoadingFile(uri.toString())
+            try {
+                val docInfo = fileRepository.inspectPdf(uri, password)
+                _uiState.value = UnlockUiState.Ready(
+                    documentInfo = docInfo,
+                    isPasswordRequired = false,
+                    passwordError = null
+                )
+            } catch (e: AppError.PasswordRequired) {
+                _uiState.value = UnlockUiState.Ready(
+                    documentInfo = com.adeelit.pdf.domain.model.PdfDocumentInfo(
+                        uri = uri,
+                        fileName = "Protected PDF",
+                        fileSize = 0L,
+                        isEncrypted = true
+                    ),
+                    isPasswordRequired = true,
+                    passwordError = null
+                )
+            } catch (e: AppError.WrongPassword) {
+                val currentReady = _uiState.value as? UnlockUiState.Ready
+                if (currentReady != null) {
+                    _uiState.value = currentReady.copy(
+                        isPasswordRequired = true,
+                        passwordError = "Incorrect password"
+                    )
+                }
+            } catch (e: AppError) {
+                _uiState.value = UnlockUiState.Error(e)
+            } catch (e: Exception) {
+                Timber.e(e, "Error loading PDF for unlocking")
+                _uiState.value = UnlockUiState.Error(AppError.Unknown(e))
+            }
+        }
+    }
+
+    fun setPassword(password: String) {
+        _uiState.update { state ->
+            if (state is UnlockUiState.Ready) state.copy(password = password) else state
+        }
+    }
+
+    fun submitPassword(password: String) {
+        setPassword(password)
+        currentUri?.let { uri ->
+            loadPdf(uri, password)
+        }
+    }
+
+    fun startUnlock() {
+        val currentState = _uiState.value as? UnlockUiState.Ready ?: return
+        val docInfo = currentState.documentInfo
+
+        if (currentState.password.isBlank()) {
+            viewModelScope.launch {
+                _uiEvent.send(UnlockUiEvent.ShowToast("Please enter the PDF password"))
+            }
+            return
+        }
+
+        unlockJob = viewModelScope.launch {
+            _uiState.value = UnlockUiState.Processing(0, "Removing password...")
+            try {
+                val output = pdfJobRunner.runUnlockJob(
+                    docInfo = docInfo,
+                    password = currentState.password
+                ) { percent, msg ->
+                    _uiState.value = UnlockUiState.Processing(percent, msg)
+                }
+                _uiState.value = UnlockUiState.Success(output)
+            } catch (e: AppError) {
+                _uiState.value = UnlockUiState.Error(e)
+            } catch (e: Exception) {
+                Timber.e(e, "Error executing unlock job")
+                _uiState.value = UnlockUiState.Error(AppError.Unknown(e))
+            }
+        }
+    }
+
+    fun cancelJob() {
+        unlockJob?.cancel()
+        currentUri?.let { uri ->
+            loadPdf(uri)
+        } ?: run {
+            _uiState.value = UnlockUiState.Empty
+        }
+    }
+
+    fun clearSelectedFile() {
+        currentUri = null
+        _uiState.value = UnlockUiState.Empty
+    }
+
+    fun retryAfterError() {
+        currentUri?.let { uri ->
+            loadPdf(uri)
+        } ?: run {
+            _uiState.value = UnlockUiState.Empty
+        }
+    }
+}

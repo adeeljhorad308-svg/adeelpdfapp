@@ -1,0 +1,63 @@
+package com.adeelit.pdf.core.designsystem.component
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.adeelit.pdf.core.designsystem.theme.AdeelPdfTheme
+
+@Composable
+fun <T> OptionChipGroup(
+    options: List<Pair<T, String>>,
+    selectedOption: T,
+    onOptionSelected: (T) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        options.forEach { (value, label) ->
+            val isSelected = value == selectedOption
+            FilterChip(
+                selected = isSelected,
+                onClick = { onOptionSelected(value) },
+                label = {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    labelColor = MaterialTheme.colorScheme.onSurface
+                )
+            )
+        }
+    }
+}
+
+@Preview(name = "Light Mode")
+@Composable
+private fun OptionChipGroupPreviewLight() {
+    AdeelPdfTheme(darkTheme = false) {
+        OptionChipGroup(
+            options = listOf(
+                "LIGHT" to "Light",
+                "RECOMMENDED" to "Recommended",
+                "STRONG" to "Strong"
+            ),
+            selectedOption = "RECOMMENDED",
+            onOptionSelected = {}
+        )
+    }
+}

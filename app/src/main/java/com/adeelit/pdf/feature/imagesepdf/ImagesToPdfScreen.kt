@@ -1,0 +1,197 @@
+package com.adeelit.pdf.feature.imagesepdf
+
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.adeelit.pdf.R
+import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
+import com.adeelit.pdf.core.designsystem.component.EmptyState
+import com.adeelit.pdf.core.designsystem.component.ErrorState
+import com.adeelit.pdf.core.designsystem.component.PrimaryButton
+import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
+import com.adeelit.pdf.core.designsystem.component.ResultScreen
+import com.adeelit.pdf.core.designsystem.component.SecondaryButton
+
+@Composable
+fun ImagesToPdfScreen(
+    onBackClick: () -> Unit,
+    onSelectImagesClick: () -> Unit,
+    onShareOutput: (Uri) -> Unit,
+    onOpenOutput: (Uri) -> Unit,
+    onHomeClick: () -> Unit,
+    viewModel: ImagesToPdfViewModel = hiltViewModel()
+) {
+    val context = LocalContext.current
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    when (val state = uiState) {
+        is ImagesToPdfUiState.Ready -> {
+            Scaffold(
+                topBar = {
+                    AdeelTopBar(
+                        title = stringResource(id = R.string.tool_images_to_pdf_name),
+                        onBackClick = onBackClick
+                    )
+                },
+                modifier = Modifier.fillMaxSize()
+            ) { innerPadding ->
+                if (state.selectedUris.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        EmptyState(
+                            title = "Select Images",
+                            description = "Choose JPG or PNG images to convert into a PDF document.",
+                            icon = Icons.Default.Image,
+                            actionButton = {
+                                PrimaryButton(
+                                    text = "Select Images",
+                                    onClick = onSelectImagesClick
+                                )
+                            }
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Text(
+                            text = "Selected Images (${state.selectedUris.size})",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        LazyColumn(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            itemsIndexed(state.selectedUris, key = { _, uri -> uri.toString() }) { index, uri ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "${index + 1}.",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.padding(end = 8.dp)
+                                        )
+                                        Text(
+                                            text = uri.lastPathSegment ?: "Image $index",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1
+                                        )
+
+                                        IconButton(
+                                            onClick = { viewModel.removeUri(uri) }
+                                        ) {
+                                            Icon(imageVector = Icons.Default.Close, contentDescription = "Remove")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        SecondaryButton(
+                            text = "Add More Images",
+                            onClick = onSelectImagesClick
+                        )
+
+                        PrimaryButton(
+                            text = "Convert ${state.selectedUris.size} Images to PDF",
+                            onClick = { viewModel.startConversion() },
+                            enabled = state.selectedUris.isNotEmpty()
+                        )
+                    }
+                }
+            }
+        }
+
+        is ImagesToPdfUiState.Processing -> {
+            ProcessingScreen(
+                title = stringResource(id = R.string.tool_images_to_pdf_name),
+                progressPercent = state.progressPercent,
+                statusText = state.statusMessage,
+                onCancelClick = { viewModel.cancelJob() }
+            )
+        }
+
+        is ImagesToPdfUiState.Success -> {
+            ResultScreen(
+                jobOutput = state.jobOutput,
+                onShareClick = { onShareOutput(state.jobOutput.outputUri) },
+                onOpenClick = { onOpenOutput(state.jobOutput.outputUri) },
+                onHomeClick = onHomeClick
+            )
+        }
+
+        is ImagesToPdfUiState.Error -> {
+            Scaffold(
+                topBar = {
+                    AdeelTopBar(
+                        title = stringResource(id = R.string.tool_images_to_pdf_name),
+                        onBackClick = onBackClick
+                    )
+                },
+                modifier = Modifier.fillMaxSize()
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ErrorState(
+                        title = "Conversion Failed",
+                        message = state.appError.getFriendlyMessage(context),
+                        onRetryClick = { viewModel.cancelJob() }
+                    )
+                }
+            }
+        }
+    }
+}

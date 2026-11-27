@@ -1,0 +1,59 @@
+package com.adeelit.pdf.core.files
+
+import android.content.ContentValues
+import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class OutputSaver @Inject constructor(
+    @ApplicationContext private val context: Context
+) {
+
+    suspend fun saveToDocuments(inputFile: File, targetFileName: String): Uri = withContext(Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val contentValues = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, targetFileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOCUMENTS}/Adeel PDF")
+            }
+
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Files.getContentUri("external"), contentValues)
+                ?: throw IllegalStateException("Failed to create MediaStore entry")
+
+            resolver.openOutputStream(uri)?.use { outputStream ->
+                FileInputStream(inputFile).use { inputStream ->
+                    inputStream.copyTo(outputStream)
+                }
+            } ?: throw IllegalStateException("Failed to open output stream for $uri")
+
+            uri
+        } else {
+            val documentsDir = File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),
+                "Adeel PDF"
+            )
+            if (!documentsDir.exists()) {
+                documentsDir.mkdirs()
+            }
+            val outputFile = File(documentsDir, targetFileName)
+            FileInputStream(inputFile).use { inputStream ->
+                FileOutputStream(outputFile).use { outputStream ->
+                    inputStream.copyTo(outputStream)
+                }
+            }
+            Uri.fromFile(outputFile)
+        }
+    }
+}

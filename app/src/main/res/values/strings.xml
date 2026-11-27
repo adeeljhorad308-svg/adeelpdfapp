@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Adeel PDF</string>
+    <string name="company_name">Adeel IT Solution</string>
+    <string name="company_founder">Muhammad Adeel</string>
+    <string name="company_email">adeelitsolution@gmail.com</string>
+    <string name="company_address">Al-Kabir Town, Phase 2, Main Raiwind Road, Lahore, Pakistan</string>
+    <string name="company_tagline">Build reliable software. Help businesses grow.</string>
+    <string name="custom_software_row">Need custom software or a POS? — Adeel IT Solution</string>
+
+    <!-- Navigation -->
+    <string name="nav_tools">Tools</string>
+    <string name="nav_files">Files</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home -->
+    <string name="search_placeholder">Search tools (e.g. merge, compress, jorna, chota)...</string>
+    <string name="quick_action_open">Open PDF</string>
+    <string name="quick_action_scan">Scan document</string>
+    <string name="category_popular">Popular</string>
+    <string name="category_organize">Organize</string>
+    <string name="category_optimize">Optimize</string>
+    <string name="category_convert">Convert</string>
+    <string name="category_edit">Edit</string>
+    <string name="category_security">Security</string>
+    <string name="badge_soon">Soon</string>
+    <string name="privacy_banner_title">Your files never leave your phone</string>
+    <string name="privacy_banner_desc">Adeel PDF works 100% offline. All conversions and edits are done locally on your device.</string>
+    <string name="search_empty">No matching tools found</string>
+
+    <!-- Tools -->
+    <string name="tool_rotate_name">Rotate PDF</string>
+    <string name="tool_rotate_desc">Rotate PDF pages left, right or upside down</string>
+
+    <string name="tool_merge_name">Merge PDF</string>
+    <string name="tool_merge_desc">Combine multiple PDFs into one document</string>
+
+    <string name="tool_split_name">Split PDF</string>
+    <string name="tool_split_desc">Extract pages or split into multiple files</string>
+
+    <string name="tool_compress_name">Compress PDF</string>
+    <string name="tool_compress_desc">Reduce PDF file size while keeping quality</string>
+
+    <string name="tool_images_to_pdf_name">Images to PDF</string>
+    <string name="tool_images_to_pdf_desc">Convert JPG, PNG, HEIC images to PDF</string>
+
+    <string name="tool_scan_name">Scan to PDF</string>
+    <string name="tool_scan_desc">Scan documents using phone camera</string>
+
+    <string name="tool_pdf_to_images_name">PDF to Images</string>
+    <string name="tool_pdf_to_images_desc">Extract pages as high quality images</string>
+
+    <string name="tool_organize_name">Organize Pages</string>
+    <string name="tool_organize_desc">Reorder, rotate, duplicate or delete pages</string>
+
+    <string name="tool_protect_name">Protect PDF</string>
+    <string name="tool_protect_desc">Encrypt PDF with password and permissions</string>
+
+    <string name="tool_unlock_name">Unlock PDF</string>
+    <string name="tool_unlock_desc">Remove password protection from PDF</string>
+
+    <string name="tool_watermark_name">Watermark PDF</string>
+    <string name="tool_watermark_desc">Add text or image watermark</string>
+
+    <string name="tool_page_numbers_name">Page Numbers</string>
+    <string name="tool_page_numbers_desc">Add customizable page numbering</string>
+
+    <string name="tool_sign_name">Sign PDF</string>
+    <string name="tool_sign_desc">Draw, type or import signature</string>
+
+    <string name="tool_ocr_name">Extract Text (OCR)</string>
+    <string name="tool_ocr_desc">Extract text from scanned PDFs</string>
+
+    <string name="tool_viewer_name">PDF Viewer</string>
+    <string name="tool_viewer_desc">Read, zoom and search PDFs</string>
+
+    <!-- Files Tab -->
+    <string name="files_title">Recent Files</string>
+    <string name="files_empty_title">No PDF files processed yet</string>
+    <string name="files_empty_subtitle">Your processed or saved PDF files will appear here.</string>
+    <string name="files_action_select">Select PDF File</string>
+
+    <!-- Settings Tab -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System Default</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+
+    <string name="settings_section_language">Language</string>
+    <string name="settings_language">App Language</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_ur">اردو (Urdu)</string>
+
+    <string name="settings_section_storage">Storage &amp; Naming</string>
+    <string name="settings_save_location">Save location</string>
+    <string name="settings_save_location_value">Documents/Adeel PDF/</string>
+    <string name="settings_naming_pattern">File naming pattern</string>
+    <string name="settings_naming_pattern_value">&lt;original&gt;_&lt;tool&gt;_&lt;yyyyMMdd_HHmm&gt;.pdf</string>
+    <string name="settings_clear_cache">Clear temporary cache</string>
+    <string name="settings_clear_cache_desc">Free up space used by temporary work files</string>
+    <string name="settings_cache_cleared">Cache cleared successfully</string>
+
+    <string name="settings_section_about">About &amp; Support</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_about_app">About Adeel PDF</string>
+    <string name="settings_contact_support">Contact Support</string>
+    <string name="settings_licenses">Open-source licenses</string>
+    <string name="settings_privacy_policy">Privacy Policy</string>
+    <string name="settings_developer_info">Developer</string>
+    <string name="settings_developer_value">Adeel IT Solution (Founder: Muhammad Adeel)</string>
+    <string name="settings_address">Address</string>
+
+    <!-- About Screen -->
+    <string name="about_title">About Adeel PDF</string>
+    <string name="about_version_label">Version 1.0.0 (Offline PDF Toolkit)</string>
+    <string name="about_dev_label">Developed by Adeel IT Solution</string>
+    <string name="about_founder_label">Founder: Muhammad Adeel</string>
+    <string name="about_address_label">Address: Al-Kabir Town, Phase 2, Main Raiwind Road, Lahore, Pakistan</string>
+    <string name="about_email_label">Support: adeelitsolution@gmail.com</string>
+    <string name="about_tagline_label">Build reliable software. Help businesses grow.</string>
+
+    <!-- Dialogs & General UI -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_ok">OK</string>
+
+    <!-- Errors -->
+    <string name="error_password_required">Password is required to process this protected PDF file.</string>
+    <string name="error_wrong_password">Incorrect password. Please try again.</string>
+    <string name="error_corrupted_file">The selected file is invalid or corrupted.</string>
+    <string name="error_unsupported_file">Unsupported file format. Please select a valid PDF file.</string>
+    <string name="error_file_too_large">File size exceeds available memory limit.</string>
+    <string name="error_not_enough_storage">Not enough free storage space available. Please free up space and try again.</string>
+    <string name="error_out_of_memory">Out of memory. Try processing fewer pages at a time.</string>
+    <string name="error_cancelled">Processing was cancelled.</string>
+    <string name="error_unknown">An unexpected error occurred. Please try again.</string>
+
+    <!-- Accessibility content descriptions -->
+    <string name="cd_logo">Adeel PDF Logo</string>
+    <string name="cd_clear_search">Clear search text</string>
+</resources>
