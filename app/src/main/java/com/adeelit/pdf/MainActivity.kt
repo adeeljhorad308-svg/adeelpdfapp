@@ -145,10 +145,11 @@ class MainActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         val elapsed = System.currentTimeMillis() - backgroundTimestamp
-        if (backgroundTimestamp > 0 && elapsed > 60_000 && !isAuthenticating) {
+        if (backgroundTimestamp > 0 && elapsed >= 60_000 && !isAuthenticating) {
             val appLock = mainViewModel.appLockEnabled.value
             val onboarding = mainViewModel.onboardingDone.value == true
             if (appLock && onboarding) {
+                mainViewModel.setAppLocked(true)
                 triggerAppLockPrompt()
             }
         }
@@ -162,17 +163,16 @@ class MainActivity : FragmentActivity() {
                 override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) {
                     super.onAuthenticationSucceeded(result)
                     isAuthenticating = false
+                    mainViewModel.onAuthenticationSucceeded()
                 }
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     super.onAuthenticationError(errorCode, errString)
                     isAuthenticating = false
-                    if (errorCode != androidx.biometric.BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
-                        errorCode != androidx.biometric.BiometricPrompt.ERROR_USER_CANCELED) {
-                        finish()
-                    }
+                    mainViewModel.onAuthenticationFailedOrCancelled()
                 }
                 override fun onAuthenticationFailed() {
                     super.onAuthenticationFailed()
+                    mainViewModel.onAuthenticationFailedOrCancelled()
                 }
             })
 
@@ -320,10 +320,10 @@ fun MainAppContent(
 ) {
     val context = LocalContext.current
     val appLockEnabled by mainViewModel.appLockEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val isAppLocked by mainViewModel.appLocked.collectAsStateWithLifecycle(initialValue = false)
     val isOnboardingDone by mainViewModel.onboardingDone.collectAsStateWithLifecycle()
 
     var showBrandIntro by remember { mutableStateOf(true) }
-    var isAppLocked by remember { mutableStateOf(false) }
     var pendingToolTarget by remember { mutableStateOf<String?>(null) }
 
     val animScale = try {
@@ -338,14 +338,14 @@ fun MainAppContent(
         if (animScale == 0f) {
             showBrandIntro = false
         } else {
-            kotlinx.coroutines.delay(850L)
+            kotlinx.coroutines.delay(600L)
             showBrandIntro = false
         }
     }
 
     LaunchedEffect(showBrandIntro, isOnboardingDone, appLockEnabled) {
         if (!showBrandIntro && isOnboardingDone == true && appLockEnabled) {
-            isAppLocked = true
+            mainViewModel.setAppLocked(true)
             (context as? MainActivity)?.triggerAppLockPrompt()
         }
     }

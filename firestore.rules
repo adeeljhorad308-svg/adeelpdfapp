@@ -23,10 +23,10 @@ service cloud.firestore {
         (!request.resource.data.keys().hasAll(['displayName']) || request.resource.data.displayName is string && request.resource.data.displayName.size() <= 100) &&
         (!request.resource.data.keys().hasAll(['email']) || request.resource.data.email is string && request.resource.data.email.size() <= 100) &&
         (!request.resource.data.keys().hasAll(['photoUrl']) || request.resource.data.photoUrl is string && request.resource.data.photoUrl.size() <= 500) &&
-        (!request.resource.data.keys().hasAll(['lastLogin']) || request.resource.data.lastLogin is number) &&
+        (!request.resource.data.keys().hasAll(['lastLogin']) || request.resource.data.lastLogin is timestamp || request.resource.data.lastLogin is number) &&
         (!request.resource.data.keys().hasAll(['provider']) || request.resource.data.provider is string && request.resource.data.provider.size() <= 50) &&
         (!request.resource.data.keys().hasAll(['isAnonymous']) || request.resource.data.isAnonymous is bool) &&
-        (!request.resource.data.keys().hasAll(['lastActiveAt']) || request.resource.data.lastActiveAt is number);
+        (!request.resource.data.keys().hasAll(['lastActiveAt']) || request.resource.data.lastActiveAt is timestamp || request.resource.data.lastActiveAt is number);
 
       match /devices/{deviceId} {
         allow read, delete: if isOwner(uid) && isAllowedEmail();
@@ -38,7 +38,8 @@ service cloud.firestore {
           request.resource.data.sdkInt is number &&
           request.resource.data.appVersionName is string && request.resource.data.appVersionName.size() <= 50 &&
           request.resource.data.appVersionCode is number &&
-          request.resource.data.locale is string && request.resource.data.locale.size() <= 20;
+          request.resource.data.locale is string && request.resource.data.locale.size() <= 20 &&
+          (!request.resource.data.keys().hasAll(['lastSeenAt']) || request.resource.data.lastSeenAt is timestamp || request.resource.data.lastSeenAt is number);
       }
 
       match /history/{docId} {
@@ -49,7 +50,9 @@ service cloud.firestore {
           request.resource.data.toolType is string && request.resource.data.toolType.size() <= 40 &&
           request.resource.data.pageCount is number && request.resource.data.pageCount >= 0 && request.resource.data.pageCount <= 5000 &&
           request.resource.data.sizeBytes is number && request.resource.data.sizeBytes >= 0 &&
-          request.resource.data.deleted is bool;
+          request.resource.data.deleted is bool &&
+          (!request.resource.data.keys().hasAll(['createdAt']) || request.resource.data.createdAt is timestamp || request.resource.data.createdAt is number) &&
+          (!request.resource.data.keys().hasAll(['updatedAt']) || request.resource.data.updatedAt is timestamp || request.resource.data.updatedAt is number);
       }
     }
 

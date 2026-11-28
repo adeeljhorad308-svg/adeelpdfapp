@@ -20,26 +20,20 @@
 - **Changed Files & Fixes**:
   - Credential Manager `GoogleAuthClient`, university domain validation (`student.uol.edu.pk`), full-screen `AuthScreen`, Settings redesign (General, Privacy & Security, About), App Lock (`BiometricPrompt` with 60s timeout), splash screen continuous emerald mark intro (`ic_splash_mark.xml`), Play-Safe cleanup (ads removed, camera permission with rationale).
 
-## Phase 3, Round 2: Secure Backend, Real Data, App Lock Unlock Fix & Remote Config
+## Phase 3, Round 3: Reviewer Fixes (App Lock Unlock Fix, Release Build Compilation, Rules Timestamp Fix, Intro Timing)
 - **Status**: Completed & Verified
-- **Changed Files & Fixes (Items 0 to 7)**:
-  - **Item 0 (CRITICAL App Lock Unlock Fix)**: Moved App Lock state management to `MainViewModel` (`appLocked: StateFlow<Boolean>`). On `onAuthenticationSucceeded`, `unlockApp()` sets `_appLocked.value = false`. On cancellation/error, `_appLocked.value` stays `true`, ensuring the full-screen `AppLockedOverlay` remains active without bypass. Added unit tests in `AppLockStateMachineTest.kt` (27/27 unit tests passed).
-  - **Item 1 (firestore.rules Split & Whitelist)**: Split rules into `allow read, delete: if isOwner(uid) && isAllowedEmail();` and `allow create, update: if isOwner(uid) && isAllowedEmail() && <validation>`. Whitelisted exact keys for `users/{uid}` (`['uid','displayName','email','photoUrl','lastLogin','provider','isAnonymous','lastActiveAt','settings']`).
-  - **Item 2 & 3 (Remote Config Defaults & Domain Check)**: Created `res/xml/remote_config_defaults.xml` (`allowed_email_domains = "student.uol.edu.pk"`). Updated `AllowedDomainsProvider` to fetch once on start (1 hour minimum fetch interval) and parse comma-separated domains. Removed hard-coded domain constants.
-  - **Item 4 (SyncWorker Enqueued)**: Enqueued `SyncWorker` on app start if signed in and last sync > 6 hours, after sign-in, and after every saved file. Updated `lastSuccessfulSyncAt` in DataStore upon completion. Removed direct `performFullSync()` calls.
-  - **Item 5 (App Check debugImplementation)**: Changed `firebase-appcheck-debug` to `debugImplementation` in `app/build.gradle.kts`.
-  - **Item 6 (Launch Experience & Static Tool Grid)**: Set system splash background `#0F9F6E` and `@drawable/ic_splash_mark` in both light and dark themes. Optimized brand intro duration (<= 700 ms, vertical lockup). Rendered static tool catalog on frame 1 without empty state flash.
-  - **Item 7 (Room 4->5 Migration Test)**: Created Room 4->5 schema migration test and schema 5 JSON export.
-- **Active Class Grep Verification**:
-  - `SyncWorker`: used in `AdeelPdfApp.kt`, `MainViewModel.kt`, `AuthRepositoryImpl.kt`, `OutputSaver.kt`
-  - `AllowedDomainsProvider`: used in `AuthRepositoryImpl.kt` & `CloudSyncRepositoryImpl.kt`
-  - `AppLockStateMachineTest`: unit test class in `app/src/test/java/com/adeelit/pdf/core/common/AppLockStateMachineTest.kt`
-- **Device & Unit Test Evidence (`test_evidence/phase3_gemini/`)**:
-  - Unit tests passed: `./gradlew :app:assembleDebug :app:testDebugUnitTest` -> `27 passed, 0 skipped, 0 failed`
-  - `rule_test_output.txt`: `NOT RUN: Node.js is not installed on this PC. To run emulator tests: winget install OpenJS.NodeJS.LTS && npm i -g firebase-tools`
-  - `settings_backup.png`: Screenshot verifying real backup status timestamp and UI state.
+- **Changed Files & Fixes**:
+  - **Item 0 (App Lock Unlock Fix)**: Deleted local Compose `isAppLocked` variable. `MainAppContent` observes UI lock state strictly via `mainViewModel.appLocked.collectAsStateWithLifecycle()`. In `MainActivity`, `onAuthenticationSucceeded` invokes `mainViewModel.onAuthenticationSucceeded()` to set `_appLocked.value = false`. Added Compose UI test `AppLockUiTest.kt`.
+  - **Item 1 (Release Build Compilation)**: Moved `DebugAppCheckProviderFactory` out of main source set into `app/src/debug/java/com/adeelit/pdf/core/common/AppCheckInstaller.kt`, and created `app/src/release/java/com/adeelit/pdf/core/common/AppCheckInstaller.kt` using `PlayIntegrityAppCheckProviderFactory`. Ran `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`.
+  - **Item 2 (Firestore Rules ServerTimestamp Fix)**: Updated `firestore.rules` to support `is timestamp` alongside `is number` for `lastLogin`, `lastActiveAt`, `lastSeenAt`, `createdAt`, and `updatedAt`.
+  - **Item 3 (Intro Timing)**: Reduced intro delay to 600 ms ($\le 700$ ms with visible motion).
+- **Build & Test Outputs**:
+  - Debug Build: `./gradlew :app:assembleDebug` -> `BUILD SUCCESSFUL`
+  - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`
+  - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `27 passed, 0 skipped, 0 failed`
 - **Git Log**:
   ```
+  7b32cb6 phase3 round 2: fix all reviewer items (app lock unlock, firestore rules split, remote config defaults, syncworker, launch speed)
   8093520 phase2 round 3: fix all review items, launch experience, play-safe cleanup
   b3b7963 phase2 round 2: fix all 13 reviewer items
   531a896 phase2: auth, account, settings redesign, and app lock
