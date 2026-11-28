@@ -87,57 +87,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-@HiltViewModel
-class MainViewModel @Inject constructor(
-    private val preferencesRepository: UserPreferencesRepository,
-    private val authRepository: AuthRepository,
-    private val cloudSyncRepository: CloudSyncRepository
-) : ViewModel() {
-
-    val appTheme: StateFlow<AppTheme> = preferencesRepository.appTheme.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = AppTheme.SYSTEM
-    )
-
-    val appLockEnabled: StateFlow<Boolean> = preferencesRepository.appLockEnabled.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = false
-    )
-
-    val onboardingDone: StateFlow<Boolean?> = preferencesRepository.onboardingDone
-        .map<Boolean, Boolean?> { it }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = null
-        )
-
-    val currentUser: StateFlow<UserProfile?> = authRepository.currentUser.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = null
-    )
-
-    init {
-        viewModelScope.launch {
-            if (authRepository.currentUser.value == null) {
-                authRepository.signInAnonymously()
-            } else {
-                try {
-                    cloudSyncRepository.performFullSync()
-                } catch (_: Exception) {}
-            }
-        }
-    }
-
-    fun completeOnboarding() {
-        viewModelScope.launch {
-            preferencesRepository.setOnboardingDone(true)
-        }
-    }
-}
 
 private sealed class BottomNavItem(
     val titleResId: Int,
@@ -289,7 +238,7 @@ fun BrandIntroOverlay(onSkip: () -> Unit) {
                 modifier = Modifier.size(120.dp)
             )
             Spacer(modifier = Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = "Adeel",
                     style = MaterialTheme.typography.headlineLarge.copy(
@@ -298,14 +247,14 @@ fun BrandIntroOverlay(onSkip: () -> Unit) {
                     ),
                     color = androidx.compose.ui.graphics.Color.White
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "PDF",
                     style = MaterialTheme.typography.titleMedium.copy(
                         letterSpacing = androidx.compose.ui.unit.TextUnit(0.3f, androidx.compose.ui.unit.TextUnitType.Em),
                         fontSize = 14.sp
                     ),
-                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f)
+                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f)
                 )
             }
         }

@@ -44,7 +44,7 @@ class HomeViewModel @Inject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = HomeUiState()
+        initialValue = HomeUiState(filteredTools = ToolCatalog.searchTools("", isDebug = BuildConfig.DEBUG))
     )
 
     fun onSearchQueryChanged(query: String) {

@@ -1,0 +1,1 @@
+NOT RUN: Node.js is not installed on this PC. To run emulator tests, install Node LTS (winget install OpenJS.NodeJS.LTS) and run 'npm i -g firebase-tools'.

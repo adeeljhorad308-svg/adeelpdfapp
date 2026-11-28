@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.adeelit.pdf.core.files.OutputSaver
+import com.adeelit.pdf.core.work.SyncWorker
 import com.adeelit.pdf.core.pdf.engine.ImagesToPdfEngine
 import com.adeelit.pdf.core.pdf.params.ImagesToPdfParams
 import com.adeelit.pdf.data.local.dao.PdfHistoryDao
@@ -113,6 +114,7 @@ class ScanViewModel @Inject constructor(
                         timestamp = System.currentTimeMillis()
                     )
                 )
+                SyncWorker.enqueueSync(context)
 
                 _uiState.value = ScanUiState(
                     isSaving = false,
@@ -175,6 +177,7 @@ class ScanViewModel @Inject constructor(
                         timestamp = System.currentTimeMillis()
                     )
                 )
+                SyncWorker.enqueueSync(context)
 
                 _uiState.value = ScanUiState(
                     isSaving = false,

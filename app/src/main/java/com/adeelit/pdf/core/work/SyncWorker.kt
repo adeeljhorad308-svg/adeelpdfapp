@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.adeelit.pdf.data.repository.UserPreferencesRepository
 import com.adeelit.pdf.domain.repository.CloudSyncRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -13,13 +14,15 @@ import timber.log.Timber
 class SyncWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val cloudSyncRepository: CloudSyncRepository
+    private val cloudSyncRepository: CloudSyncRepository,
+    private val preferencesRepository: UserPreferencesRepository
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         return try {
             val result = cloudSyncRepository.performFullSync()
             if (result.isSuccess) {
+                preferencesRepository.setLastSuccessfulSyncAt()
                 Result.success()
             } else {
                 Result.retry()

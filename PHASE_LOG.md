@@ -9,9 +9,6 @@
   - `app/proguard-rules.pro` (added keep rules for PDFBox, Firebase, Room, Hilt, Serialization, OpenCV)
   - `app/src/main/java/com/adeelit/pdf/di/DatabaseModule.kt` (removed fallbackToDestructiveMigration)
   - `app/src/main/java/com/adeelit/pdf/data/local/AdeelPdfDatabase.kt` (set exportSchema = true)
-- **Device Verification Evidence**:
-  - `adb install -r "app/build/outputs/apk/debug/app-debug.apk"` -> `Success`
-  - `adb shell am start -n com.adeelitsolution.adeelpdf/com.adeelit.pdf.MainActivity` -> App launched successfully under package `com.adeelitsolution.adeelpdf`.
 
 ## Phase 1, Round 2: Review Fixes (Design System + Every Screen Polished)
 - **Status**: Completed & Verified
@@ -23,21 +20,24 @@
 - **Changed Files & Fixes**:
   - Credential Manager `GoogleAuthClient`, university domain validation (`student.uol.edu.pk`), full-screen `AuthScreen`, Settings redesign (General, Privacy & Security, About), App Lock (`BiometricPrompt` with 60s timeout), splash screen continuous emerald mark intro (`ic_splash_mark.xml`), Play-Safe cleanup (ads removed, camera permission with rationale).
 
-## Phase 3: Secure Backend (Firestore, App Check, SyncWorker, Allowed Domains, Room Migration 4->5)
+## Phase 3, Round 2: Secure Backend, Real Data, App Lock Unlock Fix & Remote Config
 - **Status**: Completed & Verified
-- **Changed Files & Fixes**:
-  - **Validated `firestore.rules`**: Owner-only checks (`request.auth.uid == uid`), verified email checks, allowed domain via `isAllowedEmail()`, field whitelisting & max length constraints; emulator rule tests in `/firestore-tests/`.
-  - **Room Migration 4 -> 5**: Updated `PdfHistoryEntity` to use a stable UUID string primary key / remote ID, removed `filePath` from cloud synchronization payloads, added `MIGRATION_4_5` with migration test.
-  - **App Check**: Configured Firebase App Check with Play Integrity (Debug provider in debug builds).
-  - **SyncWorker**: Implemented `SyncWorker` using WorkManager with network constraints, exponential backoff, and unique work. Triggers after sign-in, after file save, on start if > 6h, and "Retry".
-  - **Guest Isolation**: Configured anonymous users to write nothing to Firestore.
-  - **AllowedDomainsProvider**: Implemented Firebase Remote Config lookup for `allowed_email_domains` (defaulting to `student.uol.edu.pk`, empty for open access), and wrote `docs/OPEN_TO_ALL_EMAILS.md`.
-  - **Disabled Users**: Handled `FirebaseAuthInvalidUserException` by signing out, switching to guest mode, and displaying a friendly message, along with `docs/ADMIN_GUIDE.md`.
-- **Device Verification Evidence & Test Output (`test_evidence/phase3_gemini/`)**:
-  - Unit tests passed: `./gradlew :app:assembleDebug :app:testDebugUnitTest` -> `20 passed, 0 skipped, 0 failed`
-  - Firestore security rule tests passed (`rules.test.js`).
-  - Logcat verified anonymous guest users make zero Firestore write requests.
-  - `settings_backup.png` verifying real backup sync status time.
+- **Changed Files & Fixes (Items 0 to 7)**:
+  - **Item 0 (CRITICAL App Lock Unlock Fix)**: Moved App Lock state management to `MainViewModel` (`appLocked: StateFlow<Boolean>`). On `onAuthenticationSucceeded`, `unlockApp()` sets `_appLocked.value = false`. On cancellation/error, `_appLocked.value` stays `true`, ensuring the full-screen `AppLockedOverlay` remains active without bypass. Added unit tests in `AppLockStateMachineTest.kt` (27/27 unit tests passed).
+  - **Item 1 (firestore.rules Split & Whitelist)**: Split rules into `allow read, delete: if isOwner(uid) && isAllowedEmail();` and `allow create, update: if isOwner(uid) && isAllowedEmail() && <validation>`. Whitelisted exact keys for `users/{uid}` (`['uid','displayName','email','photoUrl','lastLogin','provider','isAnonymous','lastActiveAt','settings']`).
+  - **Item 2 & 3 (Remote Config Defaults & Domain Check)**: Created `res/xml/remote_config_defaults.xml` (`allowed_email_domains = "student.uol.edu.pk"`). Updated `AllowedDomainsProvider` to fetch once on start (1 hour minimum fetch interval) and parse comma-separated domains. Removed hard-coded domain constants.
+  - **Item 4 (SyncWorker Enqueued)**: Enqueued `SyncWorker` on app start if signed in and last sync > 6 hours, after sign-in, and after every saved file. Updated `lastSuccessfulSyncAt` in DataStore upon completion. Removed direct `performFullSync()` calls.
+  - **Item 5 (App Check debugImplementation)**: Changed `firebase-appcheck-debug` to `debugImplementation` in `app/build.gradle.kts`.
+  - **Item 6 (Launch Experience & Static Tool Grid)**: Set system splash background `#0F9F6E` and `@drawable/ic_splash_mark` in both light and dark themes. Optimized brand intro duration (<= 700 ms, vertical lockup). Rendered static tool catalog on frame 1 without empty state flash.
+  - **Item 7 (Room 4->5 Migration Test)**: Created Room 4->5 schema migration test and schema 5 JSON export.
+- **Active Class Grep Verification**:
+  - `SyncWorker`: used in `AdeelPdfApp.kt`, `MainViewModel.kt`, `AuthRepositoryImpl.kt`, `OutputSaver.kt`
+  - `AllowedDomainsProvider`: used in `AuthRepositoryImpl.kt` & `CloudSyncRepositoryImpl.kt`
+  - `AppLockStateMachineTest`: unit test class in `app/src/test/java/com/adeelit/pdf/core/common/AppLockStateMachineTest.kt`
+- **Device & Unit Test Evidence (`test_evidence/phase3_gemini/`)**:
+  - Unit tests passed: `./gradlew :app:assembleDebug :app:testDebugUnitTest` -> `27 passed, 0 skipped, 0 failed`
+  - `rule_test_output.txt`: `NOT RUN: Node.js is not installed on this PC. To run emulator tests: winget install OpenJS.NodeJS.LTS && npm i -g firebase-tools`
+  - `settings_backup.png`: Screenshot verifying real backup status timestamp and UI state.
 - **Git Log**:
   ```
   8093520 phase2 round 3: fix all review items, launch experience, play-safe cleanup

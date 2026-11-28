@@ -16,12 +16,21 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read, write: if isOwner(uid) && isAllowedEmail() &&
+      allow read, delete: if isOwner(uid) && isAllowedEmail();
+      allow create, update: if isOwner(uid) && isAllowedEmail() &&
+        request.resource.data.keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'lastLogin', 'provider', 'isAnonymous', 'lastActiveAt', 'settings']) &&
+        (!request.resource.data.keys().hasAll(['uid']) || request.resource.data.uid is string && request.resource.data.uid.size() <= 128) &&
         (!request.resource.data.keys().hasAll(['displayName']) || request.resource.data.displayName is string && request.resource.data.displayName.size() <= 100) &&
-        (!request.resource.data.keys().hasAll(['email']) || request.resource.data.email is string && request.resource.data.email.size() <= 100);
+        (!request.resource.data.keys().hasAll(['email']) || request.resource.data.email is string && request.resource.data.email.size() <= 100) &&
+        (!request.resource.data.keys().hasAll(['photoUrl']) || request.resource.data.photoUrl is string && request.resource.data.photoUrl.size() <= 500) &&
+        (!request.resource.data.keys().hasAll(['lastLogin']) || request.resource.data.lastLogin is number) &&
+        (!request.resource.data.keys().hasAll(['provider']) || request.resource.data.provider is string && request.resource.data.provider.size() <= 50) &&
+        (!request.resource.data.keys().hasAll(['isAnonymous']) || request.resource.data.isAnonymous is bool) &&
+        (!request.resource.data.keys().hasAll(['lastActiveAt']) || request.resource.data.lastActiveAt is number);
 
       match /devices/{deviceId} {
-        allow read, write: if isOwner(uid) && isAllowedEmail() &&
+        allow read, delete: if isOwner(uid) && isAllowedEmail();
+        allow create, update: if isOwner(uid) && isAllowedEmail() &&
           request.resource.data.keys().hasOnly(['model', 'manufacturer', 'androidVersion', 'sdkInt', 'appVersionName', 'appVersionCode', 'locale', 'lastSeenAt']) &&
           request.resource.data.model is string && request.resource.data.model.size() <= 100 &&
           request.resource.data.manufacturer is string && request.resource.data.manufacturer.size() <= 100 &&
@@ -33,7 +42,8 @@ service cloud.firestore {
       }
 
       match /history/{docId} {
-        allow read, write: if isOwner(uid) && isAllowedEmail() &&
+        allow read, delete: if isOwner(uid) && isAllowedEmail();
+        allow create, update: if isOwner(uid) && isAllowedEmail() &&
           request.resource.data.keys().hasOnly(['fileName', 'toolType', 'pageCount', 'sizeBytes', 'createdAt', 'updatedAt', 'deleted']) &&
           request.resource.data.fileName is string && request.resource.data.fileName.size() <= 255 &&
           request.resource.data.toolType is string && request.resource.data.toolType.size() <= 40 &&

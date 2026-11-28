@@ -1,17 +1,16 @@
 package com.adeelit.pdf
 
-import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
-import androidx.sqlite.db.support.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.adeelit.pdf.data.local.AdeelPdfDatabase
 import com.adeelit.pdf.data.local.MIGRATION_4_5
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.IOException
-import org.junit.Assert.assertEquals
 
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {

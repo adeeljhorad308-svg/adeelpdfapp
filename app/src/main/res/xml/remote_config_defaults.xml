@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<defaultsMap>
+    <entry>
+        <key>allowed_email_domains</key>
+        <value>student.uol.edu.pk</value>
+    </entry>
+</defaultsMap>

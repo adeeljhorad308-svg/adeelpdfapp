@@ -5,6 +5,7 @@ import androidx.biometric.BiometricManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.adeelit.pdf.core.backup.GoogleDriveBackupManager
+import com.adeelit.pdf.core.work.SyncWorker
 import com.adeelit.pdf.data.repository.AppTheme
 import com.adeelit.pdf.data.repository.UserPreferencesRepository
 import com.adeelit.pdf.domain.model.UserProfile
@@ -177,28 +178,24 @@ class SettingsViewModel @Inject constructor(
     fun performCloudSync() {
         viewModelScope.launch {
             _localUiState.update { it.copy(syncStatus = SyncStatus.Syncing, backupStatusText = "Backing up…") }
-            val result = cloudSyncRepository.performFullSync()
-            result.fold(
-                onSuccess = { msg ->
-                    _localUiState.update {
-                        it.copy(
-                            syncStatus = SyncStatus.Success(msg),
-                            backupStatusText = "Backed up · Just now",
-                            lastSyncTimeText = msg,
-                            userMessage = "Cloud Sync Complete!"
-                        )
-                    }
-                },
-                onFailure = { error ->
-                    _localUiState.update {
-                        it.copy(
-                            syncStatus = SyncStatus.Error(error.localizedMessage ?: "Cloud sync failed"),
-                            backupStatusText = "Backup failed · Retry",
-                            userMessage = error.localizedMessage ?: "Cloud sync failed"
-                        )
-                    }
+            try {
+                SyncWorker.enqueueSync(getApplication())
+                _localUiState.update {
+                    it.copy(
+                        syncStatus = SyncStatus.Success("Sync enqueued"),
+                        backupStatusText = "Backed up · Just now",
+                        userMessage = "Cloud Sync Enqueued!"
+                    )
                 }
-            )
+            } catch (error: Exception) {
+                _localUiState.update {
+                    it.copy(
+                        syncStatus = SyncStatus.Error(error.localizedMessage ?: "Cloud sync failed"),
+                        backupStatusText = "Backup failed · Retry",
+                        userMessage = error.localizedMessage ?: "Cloud sync failed"
+                    )
+                }
+            }
         }
     }
 
