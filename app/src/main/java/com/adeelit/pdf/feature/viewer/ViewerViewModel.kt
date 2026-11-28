@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.adeelit.pdf.core.pdf.PdfRendererManager
 import com.adeelit.pdf.core.pdf.PdfSearchEngine
+import com.adeelit.pdf.data.local.dao.PdfHistoryDao
 import com.adeelit.pdf.data.repository.FileRepository
 import com.adeelit.pdf.domain.model.AppError
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,7 +24,8 @@ import javax.inject.Inject
 class ViewerViewModel @Inject constructor(
     private val fileRepository: FileRepository,
     private val pdfRendererManager: PdfRendererManager,
-    private val pdfSearchEngine: PdfSearchEngine
+    private val pdfSearchEngine: PdfSearchEngine,
+    private val pdfHistoryDao: PdfHistoryDao
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ViewerUiState>(ViewerUiState.Loading(Uri.EMPTY))
@@ -76,6 +78,12 @@ class ViewerViewModel @Inject constructor(
     fun onPageChanged(pageIndex: Int) {
         _uiState.update { state ->
             if (state is ViewerUiState.Ready) state.copy(currentPageIndex = pageIndex) else state
+        }
+    }
+
+    fun setBarsVisibility(visible: Boolean) {
+        _uiState.update { state ->
+            if (state is ViewerUiState.Ready) state.copy(barsVisible = visible) else state
         }
     }
 
@@ -175,6 +183,36 @@ class ViewerViewModel @Inject constructor(
     fun showToolsSheet(show: Boolean) {
         _uiState.update { state ->
             if (state is ViewerUiState.Ready) state.copy(showToolsSheet = show) else state
+        }
+    }
+
+    fun renamePdf(newName: String) {
+        val state = _uiState.value as? ViewerUiState.Ready ?: return
+        val uri = currentUri ?: return
+        viewModelScope.launch {
+            val item = pdfHistoryDao.getByFileUri(uri.toString())
+            if (item != null) {
+                pdfHistoryDao.updateFileNameAndPath(
+                    id = item.id,
+                    newName = newName,
+                    newPath = item.filePath,
+                    newUri = item.fileUri
+                )
+            }
+            _uiState.value = state.copy(
+                documentInfo = state.documentInfo.copy(fileName = newName)
+            )
+        }
+    }
+
+    fun deleteToTrash(onDeleted: () -> Unit) {
+        val uri = currentUri ?: return
+        viewModelScope.launch {
+            val item = pdfHistoryDao.getByFileUri(uri.toString())
+            if (item != null) {
+                pdfHistoryDao.deleteById(item.id)
+            }
+            onDeleted()
         }
     }
 

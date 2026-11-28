@@ -1,7 +1,6 @@
 package com.adeelit.pdf.feature.files
 
 import android.net.Uri
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,29 +12,30 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Compress
+import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.ShortText
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -43,7 +43,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,14 +62,16 @@ import com.adeelit.pdf.R
 import com.adeelit.pdf.core.designsystem.component.AdeelBottomSheet
 import com.adeelit.pdf.core.designsystem.component.AdeelDialog
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
-import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.core.designsystem.component.ConfirmDialog
 import com.adeelit.pdf.core.designsystem.component.EmptyState
 import com.adeelit.pdf.core.designsystem.component.FileCard
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.SearchField
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.core.files.ShareHelper
 import com.adeelit.pdf.data.local.entity.PdfHistoryEntity
+import com.adeelit.pdf.domain.model.ToolCatalog
+import com.adeelit.pdf.domain.model.ToolItem
 import com.adeelit.pdf.feature.home.CategoryChip
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -82,6 +83,7 @@ import java.util.Locale
 fun FilesScreen(
     onSelectFileClick: () -> Unit,
     onOpenFile: (Uri) -> Unit,
+    onToolSelected: (ToolItem, Uri) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     viewModel: FilesViewModel = hiltViewModel()
 ) {
@@ -265,6 +267,54 @@ fun FilesScreen(
                                             expanded = menuExpanded,
                                             onDismissRequest = { menuExpanded = false }
                                         ) {
+                                            DropdownMenuItem(
+                                                text = { Text("Compress") },
+                                                leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null) },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    onToolSelected(ToolCatalog.COMPRESS, uri)
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Split") },
+                                                leadingIcon = { Icon(Icons.Default.Crop, contentDescription = null) },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    onToolSelected(ToolCatalog.SPLIT, uri)
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Rotate") },
+                                                leadingIcon = { Icon(Icons.Default.RotateRight, contentDescription = null) },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    onToolSelected(ToolCatalog.ROTATE, uri)
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Organize Pages") },
+                                                leadingIcon = { Icon(Icons.Default.Crop, contentDescription = null) },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    onToolSelected(ToolCatalog.ORGANIZE, uri)
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Protect PDF") },
+                                                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    onToolSelected(ToolCatalog.PROTECT, uri)
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Extract Text (OCR)") },
+                                                leadingIcon = { Icon(Icons.Default.ShortText, contentDescription = null) },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    onToolSelected(ToolCatalog.OCR, uri)
+                                                }
+                                            )
                                             DropdownMenuItem(
                                                 text = { Text("Rename") },
                                                 leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },

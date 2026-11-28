@@ -53,8 +53,9 @@ class AdeelPdfApp : Application(), Configuration.Provider {
             )
         }
 
-        // 4. Stale cache cleanup on IO thread
+        // 4. Preload Scanner module silently in background & stale cache cleanup on IO thread
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            com.adeelit.pdf.core.pdf.ScannerModuleInitializer.preloadScannerModule(this@AdeelPdfApp)
             cleanStaleCache()
         }
     }

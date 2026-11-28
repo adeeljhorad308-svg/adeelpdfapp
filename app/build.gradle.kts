@@ -103,12 +103,6 @@ dependencies {
     implementation(libs.pdfbox.android)
     implementation(libs.playServicesMlkitDocumentScanner)
 
-    // CameraX
-    implementation(libs.camerax.core)
-    implementation(libs.camerax.camera2)
-    implementation(libs.camerax.lifecycle)
-    implementation(libs.camerax.view)
-
     // Firebase BoM, Auth, Firestore, Analytics & Crashlytics
     implementation(platform("com.google.firebase:firebase-bom:33.9.0"))
     implementation("com.google.firebase:firebase-analytics")
@@ -119,7 +113,6 @@ dependencies {
     implementation("com.google.firebase:firebase-appcheck-playintegrity")
     debugImplementation("com.google.firebase:firebase-appcheck-debug")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
-    implementation("org.opencv:opencv:4.10.0")
 
     // Google Sign-In & Credentials API
     implementation("androidx.credentials:credentials:1.3.0")

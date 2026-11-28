@@ -19,6 +19,9 @@ interface PdfHistoryDao {
     @Query("SELECT * FROM pdf_history WHERE id = :id")
     suspend fun getById(id: String): PdfHistoryEntity?
 
+    @Query("SELECT * FROM pdf_history WHERE fileUri = :fileUri LIMIT 1")
+    suspend fun getByFileUri(fileUri: String): PdfHistoryEntity?
+
     @Query("SELECT * FROM pdf_history WHERE syncStatus = 'PENDING_UPLOAD' OR syncStatus = 'LOCAL_ONLY'")
     fun getPendingSyncItemsFlow(): Flow<List<PdfHistoryEntity>>
 

@@ -23,7 +23,3 @@
 -keepclassmembers class * {
     @kotlinx.serialization.Serializable *;
 }
-
-# OpenCV (Phase 5)
--keep class org.opencv.** { *; }
--dontwarn org.opencv.**

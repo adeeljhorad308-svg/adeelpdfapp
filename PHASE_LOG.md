@@ -40,3 +40,18 @@
   a62b2ea phase1 round 2: review fixes
   72c37f5 baseline before phase 1 round 2
   ```
+
+## Scanner + Viewer Review Fixes (Google ML Kit Document Scanner, APK Size 12.35 MB, Viewer Bottom Action Bar)
+- **Status**: Completed & Verified
+- **Changed Files & Fixes**:
+  - **Google ML Kit Document Scanner**: Replaced legacy CameraX/OpenCV scanner with Google ML Kit Document Scanner in FULL mode (`SCANNER_MODE_FULL`, `setGalleryImportAllowed(true)`, `setPageLimit(50)`, `RESULT_FORMAT_JPEG` and `RESULT_FORMAT_PDF`). Tapping "Scan Document" on Home or "Scan to PDF" tool opens Google's camera directly without intermediate screens.
+  - **Fast & Offline Module Preloading**: Pre-loaded scanner module via `ModuleInstallClient` on app startup (`ScannerModuleInitializer`) so camera opens instantly offline.
+  - **Full Quality PDF Creation**: Removed `inSampleSize = 2` from `ImagesToPdfEngine`, capped long edge at 2480 px (A4 @ 300 dpi) only if larger, JPEG quality 85, runs on `Dispatchers.Default` with accurate progress updates. Result screen provides direct chips for Open, Share, Compress, Rename, and Scan Another Document.
+  - **Deletions & Library Shrinking**: Removed `CameraXScannerView.kt`, `OpenCvDocumentDetector.kt`, `DocumentImageEnhancer.kt`, OpenCV library dependency (`org.opencv:opencv:4.10.0`), CameraX dependencies, and `CAMERA` permission + feature from `AndroidManifest.xml`. **Release APK size reduced from 150.0 MB to 12.35 MB (-91.8%)**.
+  - **Viewer Bottom Action Bar**: Added 56 dp bottom action bar (**Compress · Split · Rotate · Share · More**), hiding on scroll down and returning on scroll up or tap. Streamlined top bar ⋮ menu to keep only Jump to page, File info, and Night mode.
+  - **"More" Sheet & Files Tab Actions**: "More" sheet displays all document tools (Organize, Protect/Unlock, OCR, PDF to Images, Page numbers, Watermark, Sign, Merge with other files, Print Document, Rename File, Delete File) with directUri execution without second file pickers. Updated Files tab row ⋮ menu with the same tool actions.
+- **Build & Test Outputs**:
+  - Debug Build: `./gradlew :app:assembleDebug` -> `BUILD SUCCESSFUL`
+  - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL` (12.35 MB)
+  - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `27 passed, 0 skipped, 0 failed`
+

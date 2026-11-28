@@ -35,7 +35,7 @@ class ImagesToPdfEngine @Inject constructor(
     override suspend fun process(
         params: ImagesToPdfParams,
         onProgress: (percent: Int, message: String) -> Unit
-    ): File = withContext(Dispatchers.IO) {
+    ): File = withContext(Dispatchers.Default) {
         if (params.imageFiles.isEmpty()) {
             throw AppError.CorruptedFile
         }
@@ -50,15 +50,39 @@ class ImagesToPdfEngine @Inject constructor(
                     throw AppError.Cancelled
                 }
 
-                val options = BitmapFactory.Options().apply {
-                    inSampleSize = 2 // Downsample large photos safely
+                // Check dimensions first
+                val boundsOptions = BitmapFactory.Options().apply {
+                    inJustDecodeBounds = true
                 }
-                val bitmap = BitmapFactory.decodeFile(imageFile.absolutePath, options) ?: continue
+                BitmapFactory.decodeFile(imageFile.absolutePath, boundsOptions)
+                val origWidth = boundsOptions.outWidth
+                val origHeight = boundsOptions.outHeight
+
+                if (origWidth <= 0 || origHeight <= 0) continue
+
+                // Decode bitmap at full quality (no inSampleSize = 2)
+                val rawBitmap = BitmapFactory.decodeFile(imageFile.absolutePath) ?: continue
+
+                // Cap long edge at 2480 px if larger
+                val maxEdge = maxOf(origWidth, origHeight)
+                val finalBitmap = if (maxEdge > 2480) {
+                    val scale = 2480f / maxEdge
+                    val targetW = (origWidth * scale).toInt()
+                    val targetH = (origHeight * scale).toInt()
+                    val scaled = Bitmap.createScaledBitmap(rawBitmap, targetW, targetH, true)
+                    if (scaled != rawBitmap) {
+                        rawBitmap.recycle()
+                    }
+                    scaled
+                } else {
+                    rawBitmap
+                }
+
                 val page = PDPage(PDRectangle.A4)
                 doc.addPage(page)
 
                 val baos = ByteArrayOutputStream()
-                bitmap.compress(Bitmap.CompressFormat.JPEG, params.quality, baos)
+                finalBitmap.compress(Bitmap.CompressFormat.JPEG, params.quality, baos)
                 val jpegBytes = baos.toByteArray()
 
                 val pdImage = JPEGFactory.createFromStream(doc, ByteArrayInputStream(jpegBytes))
@@ -66,8 +90,8 @@ class ImagesToPdfEngine @Inject constructor(
                 val pageWidth = page.mediaBox.width
                 val pageHeight = page.mediaBox.height
 
-                val imgWidth = bitmap.width.toFloat()
-                val imgHeight = bitmap.height.toFloat()
+                val imgWidth = finalBitmap.width.toFloat()
+                val imgHeight = finalBitmap.height.toFloat()
 
                 var drawWidth = pageWidth
                 var drawHeight = imgHeight * (pageWidth / imgWidth)
@@ -84,14 +108,16 @@ class ImagesToPdfEngine @Inject constructor(
                     contentStream.drawImage(pdImage, x, y, drawWidth, drawHeight)
                 }
 
-                bitmap.recycle()
+                finalBitmap.recycle()
 
                 val progress = ((index + 1) * 100) / totalImages
                 onProgress(progress, "Converted image ${index + 1} of $totalImages")
             }
 
-            params.outputFile.parentFile?.mkdirs()
-            doc.save(params.outputFile)
+            withContext(Dispatchers.IO) {
+                params.outputFile.parentFile?.mkdirs()
+                doc.save(params.outputFile)
+            }
             params.outputFile
         } catch (e: AppError) {
             throw e

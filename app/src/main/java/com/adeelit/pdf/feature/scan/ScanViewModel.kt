@@ -76,7 +76,7 @@ class ScanViewModel @Inject constructor(
                                 input.copyTo(output)
                             }
                         }
-                        val pct = ((index + 1) * 40) / totalCount
+                        val pct = ((index + 1) * 30) / totalCount
                         _uiState.value = _uiState.value.copy(saveProgressPercent = 5 + pct)
                         file
                     }
@@ -90,7 +90,8 @@ class ScanViewModel @Inject constructor(
                 )
 
                 val generatedPdfFile = imagesToPdfEngine.process(params) { percent, _ ->
-                    _uiState.value = _uiState.value.copy(saveProgressPercent = percent)
+                    val pct = 35 + ((percent * 55) / 100)
+                    _uiState.value = _uiState.value.copy(saveProgressPercent = pct)
                 }
 
                 val pageCount = imageUris.size
@@ -99,10 +100,8 @@ class ScanViewModel @Inject constructor(
 
                 _uiState.value = _uiState.value.copy(saveProgressPercent = 92)
 
-                // Save permanently to phone's Documents/Adeel PDF/ folder
                 val savedMediaStoreUri = outputSaver.saveToDocuments(generatedPdfFile, targetFileName)
 
-                // Record in Room database for the app's Files tab
                 pdfHistoryDao.insertHistory(
                     PdfHistoryEntity(
                         fileName = targetFileName,
@@ -193,6 +192,17 @@ class ScanViewModel @Inject constructor(
                     isSaving = false,
                     errorMessage = e.localizedMessage ?: "Failed to save scanned document"
                 )
+            }
+        }
+    }
+
+    fun renameScan(newName: String) {
+        val currentUri = _uiState.value.savedPdfUri ?: return
+        viewModelScope.launch {
+            val historyItem = pdfHistoryDao.getByFileUri(currentUri.toString())
+            if (historyItem != null) {
+                pdfHistoryDao.insertHistory(historyItem.copy(fileName = newName))
+                _uiState.value = _uiState.value.copy(fileName = newName)
             }
         }
     }

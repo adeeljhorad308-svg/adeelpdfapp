@@ -510,6 +510,19 @@ fun MainAppContent(
                 onOpenFile = { uri ->
                     navController.navigate(ViewerRoute(uriString = uri.toString()))
                 },
+                onToolWithUriSelected = { tool, uri ->
+                    when (tool.id) {
+                        "rotate" -> navController.navigate(RotateRoute(initialUri = uri.toString()))
+                        "split" -> navController.navigate(SplitRoute(initialUri = uri.toString()))
+                        "compress" -> navController.navigate(CompressRoute(initialUri = uri.toString()))
+                        "protect" -> navController.navigate(ProtectRoute(initialUri = uri.toString()))
+                        "unlock" -> navController.navigate(UnlockRoute(initialUri = uri.toString()))
+                        "ocr" -> navController.navigate(OcrRoute(initialUri = uri.toString()))
+                        "organize" -> navController.navigate(OrganizeRoute(initialUri = uri.toString()))
+                        "merge" -> navController.navigate(MergeRoute(initialUri = uri.toString()))
+                        else -> navController.navigate(ViewerRoute(uriString = uri.toString()))
+                    }
+                },
                 onAboutClick = {
                     navController.navigate(AboutRoute)
                 },
@@ -564,6 +577,9 @@ fun MainAppContent(
                         "organize" -> {
                             navController.navigate(OrganizeRoute(initialUri = targetUri.toString()))
                         }
+                        "merge" -> {
+                            navController.navigate(MergeRoute(initialUri = targetUri.toString()))
+                        }
                         else -> {}
                     }
                 },
@@ -594,7 +610,10 @@ fun MainAppContent(
             )
         }
 
-        composable<MergeRoute> {
+        composable<MergeRoute> { backStackEntry ->
+            val route: MergeRoute = backStackEntry.toRoute()
+            val initialUri = route.initialUri?.let { Uri.parse(it) }
+
             MergeScreen(
                 onBackClick = { navController.popBackStack() },
                 onSelectFilesClick = {
@@ -609,7 +628,8 @@ fun MainAppContent(
                 },
                 onHomeClick = {
                     navController.popBackStack(HomeRoute, inclusive = false)
-                }
+                },
+                initialUri = initialUri
             )
         }
 
@@ -684,8 +704,8 @@ fun MainAppContent(
                 onOpenPdf = { uri ->
                     navController.navigate(ViewerRoute(uriString = uri.toString()))
                 },
-                onNavigateToImagesToPdf = {
-                    navController.navigate(ImagesToPdfRoute)
+                onCompressPdf = { uri ->
+                    navController.navigate(CompressRoute(initialUri = uri.toString()))
                 }
             )
         }
@@ -796,6 +816,7 @@ fun MainPagerScreen(
     onOpenPdfClick: () -> Unit,
     onScanClick: () -> Unit,
     onOpenFile: (Uri) -> Unit,
+    onToolWithUriSelected: (ToolItem, Uri) -> Unit = { _, _ -> },
     onAboutClick: () -> Unit,
     onPrivacyClick: () -> Unit,
     onSignInClick: () -> Unit = {}
@@ -869,7 +890,8 @@ fun MainPagerScreen(
             composable("files_tab") {
                 FilesScreen(
                     onSelectFileClick = onOpenPdfClick,
-                    onOpenFile = onOpenFile
+                    onOpenFile = onOpenFile,
+                    onToolSelected = onToolWithUriSelected
                 )
             }
             composable("settings_tab") {

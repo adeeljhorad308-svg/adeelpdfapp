@@ -27,7 +27,7 @@ data class RotateRoute(val initialUri: String? = null)
 data class ViewerRoute(val uriString: String, val password: String? = null)
 
 @Serializable
-object MergeRoute
+data class MergeRoute(val initialUri: String? = null)
 
 @Serializable
 data class SplitRoute(val initialUri: String? = null)
