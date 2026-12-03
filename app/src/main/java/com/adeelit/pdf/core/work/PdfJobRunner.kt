@@ -37,6 +37,14 @@ import com.adeelit.pdf.domain.model.JobOutput
 import com.adeelit.pdf.domain.model.PdfDocumentInfo
 import com.adeelit.pdf.domain.model.ToolType
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.adeelit.pdf.core.pdf.engine.PageNumbersEngine
+import com.adeelit.pdf.core.pdf.engine.WatermarkEngine
+import com.adeelit.pdf.core.pdf.engine.SignEngine
+import com.adeelit.pdf.core.pdf.params.PageNumberFormat
+import com.adeelit.pdf.core.pdf.params.PageNumberPosition
+import com.adeelit.pdf.core.pdf.params.PageNumbersParams
+import com.adeelit.pdf.core.pdf.params.WatermarkParams
+import com.adeelit.pdf.core.pdf.params.SignParams
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -61,6 +69,9 @@ class PdfJobRunner @Inject constructor(
     private val ocrEngine: OcrEngine,
     private val organizeEngine: OrganizeEngine,
     private val pdfToImagesEngine: PdfToImagesEngine,
+    private val pageNumbersEngine: PageNumbersEngine,
+    private val watermarkEngine: WatermarkEngine,
+    private val signEngine: SignEngine,
     private val outputSaver: OutputSaver,
     private val pdfHistoryDao: PdfHistoryDao
 ) {
@@ -342,15 +353,24 @@ class PdfJobRunner @Inject constructor(
                 onProgress(percent, msg)
             }
 
+            val originalSize = inputCopiedFile.length()
+            val compressedSize = outputFile.length()
+
+            val finalFileToSave = if (compressedSize < originalSize) {
+                outputFile
+            } else {
+                inputCopiedFile
+            }
+
             val outputPageCount = try {
-                PDDocument.load(outputFile).use { doc -> doc.numberOfPages }
+                PDDocument.load(finalFileToSave).use { doc -> doc.numberOfPages }
             } catch (e: Exception) {
                 docInfo.pageCount
             }
 
             val targetFileName = FileNameGenerator.generateName(docInfo.fileName, ToolType.COMPRESS)
-            val savedUri = outputSaver.saveToDocuments(outputFile, targetFileName)
-            val outputSize = outputFile.length()
+            val savedUri = outputSaver.saveToDocuments(finalFileToSave, targetFileName)
+            val outputSize = finalFileToSave.length()
 
             val jobOutput = JobOutput(
                 jobId = jobId,
@@ -360,6 +380,7 @@ class PdfJobRunner @Inject constructor(
                 outputFileName = targetFileName,
                 pageCount = outputPageCount,
                 fileSize = outputSize,
+                originalFileSize = originalSize,
                 executionTimeMs = System.currentTimeMillis() - startTime
             )
 
@@ -819,6 +840,227 @@ class PdfJobRunner @Inject constructor(
             Timber.e(e, "Error executing pdf to images job")
             throw AppError.Unknown(e)
         } finally {
+            jobDir.deleteRecursively()
+        }
+    }
+
+    suspend fun runPageNumbersJob(
+        docInfo: PdfDocumentInfo,
+        position: PageNumberPosition,
+        startNumber: Int,
+        format: PageNumberFormat,
+        password: String? = null,
+        onProgress: (percent: Int, message: String) -> Unit
+    ): JobOutput = withContext(Dispatchers.IO) {
+        val jobId = UUID.randomUUID().toString()
+        val startTime = System.currentTimeMillis()
+        val jobDir = File(context.cacheDir, "work/$jobId")
+        jobDir.mkdirs()
+
+        if (password != null) PasswordVault.setPassword(jobId, password)
+
+        try {
+            fileRepository.checkFreeStorage(docInfo.fileSize)
+            val inputCopiedFile = fileRepository.copyToCache(docInfo.uri, jobId, 0)
+            val outputFile = File(jobDir, "pagenumbers.pdf")
+
+            val params = PageNumbersParams(
+                jobId = jobId,
+                inputFile = inputCopiedFile,
+                outputFile = outputFile,
+                position = position,
+                startNumber = startNumber,
+                format = format
+            )
+
+            pageNumbersEngine.process(params) { percent, msg ->
+                onProgress(percent, msg)
+            }
+
+            val targetFileName = FileNameGenerator.generateName(docInfo.fileName, ToolType.PAGE_NUMBERS)
+            val savedUri = outputSaver.saveToDocuments(outputFile, targetFileName)
+            val outputSize = outputFile.length()
+
+            val jobOutput = JobOutput(
+                jobId = jobId,
+                toolType = ToolType.PAGE_NUMBERS,
+                outputUri = savedUri,
+                localFilePath = savedUri.toString(),
+                outputFileName = targetFileName,
+                pageCount = docInfo.pageCount,
+                fileSize = outputSize,
+                executionTimeMs = System.currentTimeMillis() - startTime
+            )
+
+            pdfHistoryDao.insertHistory(
+                PdfHistoryEntity(
+                    fileName = targetFileName,
+                    filePath = savedUri.toString(),
+                    fileUri = savedUri.toString(),
+                    toolTypeCode = ToolType.PAGE_NUMBERS.code,
+                    pageCount = docInfo.pageCount,
+                    fileSize = outputSize
+                )
+            )
+
+            jobOutput
+        } catch (e: AppError) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Error executing page numbers job")
+            throw AppError.Unknown(e)
+        } finally {
+            PasswordVault.clearPassword(jobId)
+            jobDir.deleteRecursively()
+        }
+    }
+
+    suspend fun runWatermarkJob(
+        docInfo: PdfDocumentInfo,
+        text: String,
+        fontSize: Float,
+        opacity: Float,
+        rotationAngleDegrees: Float,
+        password: String? = null,
+        onProgress: (percent: Int, message: String) -> Unit
+    ): JobOutput = withContext(Dispatchers.IO) {
+        val jobId = UUID.randomUUID().toString()
+        val startTime = System.currentTimeMillis()
+        val jobDir = File(context.cacheDir, "work/$jobId")
+        jobDir.mkdirs()
+
+        if (password != null) PasswordVault.setPassword(jobId, password)
+
+        try {
+            fileRepository.checkFreeStorage(docInfo.fileSize)
+            val inputCopiedFile = fileRepository.copyToCache(docInfo.uri, jobId, 0)
+            val outputFile = File(jobDir, "watermark.pdf")
+
+            val params = WatermarkParams(
+                jobId = jobId,
+                inputFile = inputCopiedFile,
+                outputFile = outputFile,
+                text = text,
+                fontSize = fontSize,
+                opacity = opacity,
+                rotationAngleDegrees = rotationAngleDegrees
+            )
+
+            watermarkEngine.process(params) { percent, msg ->
+                onProgress(percent, msg)
+            }
+
+            val targetFileName = FileNameGenerator.generateName(docInfo.fileName, ToolType.WATERMARK)
+            val savedUri = outputSaver.saveToDocuments(outputFile, targetFileName)
+            val outputSize = outputFile.length()
+
+            val jobOutput = JobOutput(
+                jobId = jobId,
+                toolType = ToolType.WATERMARK,
+                outputUri = savedUri,
+                localFilePath = savedUri.toString(),
+                outputFileName = targetFileName,
+                pageCount = docInfo.pageCount,
+                fileSize = outputSize,
+                executionTimeMs = System.currentTimeMillis() - startTime
+            )
+
+            pdfHistoryDao.insertHistory(
+                PdfHistoryEntity(
+                    fileName = targetFileName,
+                    filePath = savedUri.toString(),
+                    fileUri = savedUri.toString(),
+                    toolTypeCode = ToolType.WATERMARK.code,
+                    pageCount = docInfo.pageCount,
+                    fileSize = outputSize
+                )
+            )
+
+            jobOutput
+        } catch (e: AppError) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Error executing watermark job")
+            throw AppError.Unknown(e)
+        } finally {
+            PasswordVault.clearPassword(jobId)
+            jobDir.deleteRecursively()
+        }
+    }
+
+    suspend fun runSignJob(
+        docInfo: PdfDocumentInfo,
+        signatureBitmap: android.graphics.Bitmap,
+        targetPageIndex: Int,
+        normX: Float,
+        normY: Float,
+        normWidth: Float,
+        normHeight: Float,
+        password: String? = null,
+        onProgress: (percent: Int, message: String) -> Unit
+    ): JobOutput = withContext(Dispatchers.IO) {
+        val jobId = UUID.randomUUID().toString()
+        val startTime = System.currentTimeMillis()
+        val jobDir = File(context.cacheDir, "work/$jobId")
+        jobDir.mkdirs()
+
+        if (password != null) PasswordVault.setPassword(jobId, password)
+
+        try {
+            fileRepository.checkFreeStorage(docInfo.fileSize)
+            val inputCopiedFile = fileRepository.copyToCache(docInfo.uri, jobId, 0)
+            val outputFile = File(jobDir, "signed.pdf")
+
+            val params = com.adeelit.pdf.core.pdf.params.SignParams(
+                jobId = jobId,
+                inputFile = inputCopiedFile,
+                outputFile = outputFile,
+                signatureBitmap = signatureBitmap,
+                targetPageIndex = targetPageIndex,
+                normX = normX,
+                normY = normY,
+                normWidth = normWidth,
+                normHeight = normHeight
+            )
+
+            signEngine.process(params) { percent, msg ->
+                onProgress(percent, msg)
+            }
+
+            val targetFileName = FileNameGenerator.generateName(docInfo.fileName, ToolType.SIGN)
+            val savedUri = outputSaver.saveToDocuments(outputFile, targetFileName)
+            val outputSize = outputFile.length()
+
+            val jobOutput = JobOutput(
+                jobId = jobId,
+                toolType = ToolType.SIGN,
+                outputUri = savedUri,
+                localFilePath = savedUri.toString(),
+                outputFileName = targetFileName,
+                pageCount = docInfo.pageCount,
+                fileSize = outputSize,
+                executionTimeMs = System.currentTimeMillis() - startTime
+            )
+
+            pdfHistoryDao.insertHistory(
+                PdfHistoryEntity(
+                    fileName = targetFileName,
+                    filePath = savedUri.toString(),
+                    fileUri = savedUri.toString(),
+                    toolTypeCode = ToolType.SIGN.code,
+                    pageCount = docInfo.pageCount,
+                    fileSize = outputSize
+                )
+            )
+
+            jobOutput
+        } catch (e: AppError) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Error executing sign job")
+            throw AppError.Unknown(e)
+        } finally {
+            PasswordVault.clearPassword(jobId)
             jobDir.deleteRecursively()
         }
     }

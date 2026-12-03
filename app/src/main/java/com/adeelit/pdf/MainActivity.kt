@@ -69,6 +69,10 @@ import com.adeelit.pdf.feature.merge.MergeScreen
 import com.adeelit.pdf.feature.ocr.OcrScreen
 import com.adeelit.pdf.feature.onboarding.WelcomeScreen
 import com.adeelit.pdf.feature.organize.OrganizeScreen
+import com.adeelit.pdf.feature.pdftoimages.PdfToImagesScreen
+import com.adeelit.pdf.feature.pagenumbers.PageNumbersScreen
+import com.adeelit.pdf.feature.watermark.WatermarkScreen
+import com.adeelit.pdf.feature.sign.SignScreen
 import com.adeelit.pdf.feature.protect.ProtectScreen
 import com.adeelit.pdf.feature.rotate.RotateScreen
 import com.adeelit.pdf.feature.scan.ScanScreen
@@ -436,6 +440,18 @@ fun MainAppContent(
                 "organize" -> {
                     navController.navigate(OrganizeRoute(initialUri = selectedUri.toString()))
                 }
+                "pdf_to_images" -> {
+                    navController.navigate(PdfToImagesRoute(initialUri = selectedUri.toString()))
+                }
+                "page_numbers" -> {
+                    navController.navigate(PageNumbersRoute(initialUri = selectedUri.toString()))
+                }
+                "watermark" -> {
+                    navController.navigate(WatermarkRoute(initialUri = selectedUri.toString()))
+                }
+                "sign" -> {
+                    navController.navigate(SignRoute(initialUri = selectedUri.toString()))
+                }
                 else -> {
                     navController.navigate(ViewerRoute(uriString = selectedUri.toString()))
                 }
@@ -494,6 +510,22 @@ fun MainAppContent(
                             pendingToolTarget = "organize"
                             pdfPickerLauncher.launch("application/pdf")
                         }
+                        "pdf_to_images" -> {
+                            pendingToolTarget = "pdf_to_images"
+                            pdfPickerLauncher.launch("application/pdf")
+                        }
+                        "page_numbers" -> {
+                            pendingToolTarget = "page_numbers"
+                            pdfPickerLauncher.launch("application/pdf")
+                        }
+                        "watermark" -> {
+                            pendingToolTarget = "watermark"
+                            pdfPickerLauncher.launch("application/pdf")
+                        }
+                        "sign" -> {
+                            pendingToolTarget = "sign"
+                            pdfPickerLauncher.launch("application/pdf")
+                        }
                         else -> {
                             pendingToolTarget = "viewer"
                             pdfPickerLauncher.launch("application/pdf")
@@ -520,6 +552,10 @@ fun MainAppContent(
                         "ocr" -> navController.navigate(OcrRoute(initialUri = uri.toString()))
                         "organize" -> navController.navigate(OrganizeRoute(initialUri = uri.toString()))
                         "merge" -> navController.navigate(MergeRoute(initialUri = uri.toString()))
+                        "pdf_to_images" -> navController.navigate(PdfToImagesRoute(initialUri = uri.toString()))
+                        "page_numbers" -> navController.navigate(PageNumbersRoute(initialUri = uri.toString()))
+                        "watermark" -> navController.navigate(WatermarkRoute(initialUri = uri.toString()))
+                        "sign" -> navController.navigate(SignRoute(initialUri = uri.toString()))
                         else -> navController.navigate(ViewerRoute(uriString = uri.toString()))
                     }
                 },
@@ -579,6 +615,18 @@ fun MainAppContent(
                         }
                         "merge" -> {
                             navController.navigate(MergeRoute(initialUri = targetUri.toString()))
+                        }
+                        "pdf_to_images" -> {
+                            navController.navigate(PdfToImagesRoute(initialUri = targetUri.toString()))
+                        }
+                        "page_numbers" -> {
+                            navController.navigate(PageNumbersRoute(initialUri = targetUri.toString()))
+                        }
+                        "watermark" -> {
+                            navController.navigate(WatermarkRoute(initialUri = targetUri.toString()))
+                        }
+                        "sign" -> {
+                            navController.navigate(SignRoute(initialUri = targetUri.toString()))
                         }
                         else -> {}
                     }
@@ -798,6 +846,74 @@ fun MainAppContent(
                 onHomeClick = {
                     navController.popBackStack(HomeRoute, inclusive = false)
                 },
+                initialUri = initialUri
+            )
+        }
+
+        composable<PdfToImagesRoute> { backStackEntry ->
+            val route: PdfToImagesRoute = backStackEntry.toRoute()
+            val initialUri = route.initialUri?.let { Uri.parse(it) }
+
+            PdfToImagesScreen(
+                onBackClick = { navController.popBackStack() },
+                onSelectFileClick = {
+                    pendingToolTarget = "pdf_to_images"
+                    pdfPickerLauncher.launch("application/pdf")
+                },
+                onShareOutput = { uri -> ShareHelper.shareUri(context, uri) },
+                onOpenOutput = { uri -> navController.navigate(ViewerRoute(uriString = uri.toString())) },
+                onHomeClick = { navController.popBackStack(HomeRoute, inclusive = false) },
+                initialUri = initialUri
+            )
+        }
+
+        composable<PageNumbersRoute> { backStackEntry ->
+            val route: PageNumbersRoute = backStackEntry.toRoute()
+            val initialUri = route.initialUri?.let { Uri.parse(it) }
+
+            PageNumbersScreen(
+                onBackClick = { navController.popBackStack() },
+                onSelectFileClick = {
+                    pendingToolTarget = "page_numbers"
+                    pdfPickerLauncher.launch("application/pdf")
+                },
+                onShareOutput = { uri -> ShareHelper.shareUri(context, uri) },
+                onOpenOutput = { uri -> navController.navigate(ViewerRoute(uriString = uri.toString())) },
+                onHomeClick = { navController.popBackStack(HomeRoute, inclusive = false) },
+                initialUri = initialUri
+            )
+        }
+
+        composable<WatermarkRoute> { backStackEntry ->
+            val route: WatermarkRoute = backStackEntry.toRoute()
+            val initialUri = route.initialUri?.let { Uri.parse(it) }
+
+            WatermarkScreen(
+                onBackClick = { navController.popBackStack() },
+                onSelectFileClick = {
+                    pendingToolTarget = "watermark"
+                    pdfPickerLauncher.launch("application/pdf")
+                },
+                onShareOutput = { uri -> ShareHelper.shareUri(context, uri) },
+                onOpenOutput = { uri -> navController.navigate(ViewerRoute(uriString = uri.toString())) },
+                onHomeClick = { navController.popBackStack(HomeRoute, inclusive = false) },
+                initialUri = initialUri
+            )
+        }
+
+        composable<SignRoute> { backStackEntry ->
+            val route: SignRoute = backStackEntry.toRoute()
+            val initialUri = route.initialUri?.let { Uri.parse(it) }
+
+            SignScreen(
+                onBackClick = { navController.popBackStack() },
+                onSelectFileClick = {
+                    pendingToolTarget = "sign"
+                    pdfPickerLauncher.launch("application/pdf")
+                },
+                onShareOutput = { uri -> ShareHelper.shareUri(context, uri) },
+                onOpenOutput = { uri -> navController.navigate(ViewerRoute(uriString = uri.toString())) },
+                onHomeClick = { navController.popBackStack(HomeRoute, inclusive = false) },
                 initialUri = initialUri
             )
         }

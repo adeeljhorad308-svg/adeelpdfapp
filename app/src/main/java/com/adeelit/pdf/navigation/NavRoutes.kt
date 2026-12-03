@@ -24,7 +24,7 @@ object AboutRoute
 data class RotateRoute(val initialUri: String? = null)
 
 @Serializable
-data class ViewerRoute(val uriString: String, val password: String? = null)
+data class ViewerRoute(val uriString: String)
 
 @Serializable
 data class MergeRoute(val initialUri: String? = null)
@@ -52,3 +52,15 @@ data class OcrRoute(val initialUri: String? = null)
 
 @Serializable
 data class OrganizeRoute(val initialUri: String? = null)
+
+@Serializable
+data class PdfToImagesRoute(val initialUri: String? = null)
+
+@Serializable
+data class PageNumbersRoute(val initialUri: String? = null)
+
+@Serializable
+data class WatermarkRoute(val initialUri: String? = null)
+
+@Serializable
+data class SignRoute(val initialUri: String? = null)

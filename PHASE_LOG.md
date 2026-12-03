@@ -55,3 +55,23 @@
   - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL` (12.35 MB)
   - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `27 passed, 0 skipped, 0 failed`
 
+## Phase 4A (Full PDF Toolset: PDF to Images, Page Numbers, Watermark, Sign with Keystore Encryption, Security & Viewer Polish)
+- **Status**: Completed & Verified
+- **Changed Files & Fixes**:
+  - **PDF to Images**: Implemented `PdfToImagesScreen`, `PdfToImagesViewModel`, and `PdfToImagesEngine` exporting pages as JPGs to `Pictures/Adeel PDF/`.
+  - **Page Numbers**: Implemented `PageNumbersScreen`, `PageNumbersViewModel`, and `PageNumbersEngine` with position, start number, and custom formatting ("1", "Page 1", "Page 1 of N", "1 / N").
+  - **Watermark**: Implemented `WatermarkScreen`, `WatermarkViewModel`, and `WatermarkEngine` supporting custom text, font size, opacity, and rotation angle across all pages.
+  - **Sign**: Implemented `SignScreen`, `SignViewModel`, and `SignEngine` with signature drawing canvas, page placement, and AES-256 GCM encryption via `KeystoreHelper` saved to `signatures/saved_signature.enc`.
+  - **Security**: Removed `password` parameter from `ViewerRoute` navigation args so passwords are managed strictly in memory via `PasswordVault`.
+  - **Scanner Errors**: Updated `ScanScreen` to show "Connect to the internet once to set up the scanner" ONLY when offline and module is missing.
+  - **Viewer Polish**: Updated `AdeelTopBar` title to single line with `titleMedium` and `TextOverflow.Ellipsis`. Fixed scroll detection in `ViewerScreen` so the bottom action bar smoothly hides on scroll down and returns on scroll up or tap.
+  - **Scans Page Orientation**: Updated `ImagesToPdfEngine` to set landscape page dimensions for landscape scans so images fill the page.
+  - **Compress Optimization**: If output size $\ge$ input size, keeps original PDF with status message "This PDF is already optimized". `ResultCard` shows before -> after size and % saved.
+  - **Multi-Selection**: `Merge` uses `OpenMultipleDocuments` (2-50 PDFs) and `ImagesToPdf` uses `PickMultipleVisualMedia(200)`.
+  - **Unit Tests**: Added unit tests in `EngineUnitTests.kt` testing all PDF engines. All 30 unit tests passed.
+- **Build & Test Outputs**:
+  - Debug Build: `./gradlew :app:assembleDebug` -> `BUILD SUCCESSFUL`
+  - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL` (13.3 MB)
+  - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `30 passed, 0 skipped, 0 failed`
+
+

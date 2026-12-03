@@ -56,4 +56,37 @@ class OutputSaver @Inject constructor(
             Uri.fromFile(outputFile)
         }
     }
+
+    suspend fun saveToPictures(inputFiles: List<File>, folderName: String = "Adeel PDF"): List<Uri> = withContext(Dispatchers.IO) {
+        val savedUris = mutableListOf<Uri>()
+        val resolver = context.contentResolver
+
+        for (file in inputFiles) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val contentValues = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+                    put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/$folderName")
+                }
+                val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
+                if (uri != null) {
+                    resolver.openOutputStream(uri)?.use { out ->
+                        FileInputStream(file).use { input -> input.copyTo(out) }
+                    }
+                    savedUris.add(uri)
+                }
+            } else {
+                val picturesDir = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+                    folderName
+                ).apply { mkdirs() }
+                val outputFile = File(picturesDir, file.name)
+                FileInputStream(file).use { input ->
+                    FileOutputStream(outputFile).use { out -> input.copyTo(out) }
+                }
+                savedUris.add(Uri.fromFile(outputFile))
+            }
+        }
+        savedUris
+    }
 }

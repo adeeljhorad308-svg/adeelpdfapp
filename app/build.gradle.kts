@@ -126,6 +126,7 @@ dependencies {
     testImplementation(libs.truth)
     testImplementation(libs.room.testing)
     testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core-ktx:1.6.1")
 
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.espresso.core)

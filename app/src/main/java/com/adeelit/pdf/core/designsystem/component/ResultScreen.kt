@@ -46,7 +46,7 @@ fun ResultScreen(
                 fileName = jobOutput.outputFileName,
                 fileSizeText = jobOutput.formattedFileSize,
                 pageCount = jobOutput.pageCount,
-                summaryText = summaryText
+                summaryText = summaryText ?: jobOutput.summaryText
             )
 
             Spacer(modifier = Modifier.height(Dimens.SpaceSm))
