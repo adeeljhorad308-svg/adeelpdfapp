@@ -45,9 +45,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
@@ -939,7 +941,8 @@ fun MainPagerScreen(
 ) {
     val bottomNavController = rememberNavController()
     val haptic = LocalHapticFeedback.current
-    var currentTabRoute by remember { mutableStateOf("tools_tab") }
+    val navBackStackEntry by bottomNavController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route ?: "tools_tab"
 
     val bottomItems = listOf(
         BottomNavItem.Tools to "tools_tab",
@@ -956,15 +959,14 @@ fun MainPagerScreen(
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 bottomItems.forEach { (item, route) ->
-                    val isSelected = currentTabRoute == route
+                    val isSelected = currentRoute == route
                     NavigationBarItem(
                         selected = isSelected,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            if (currentTabRoute != route) {
-                                currentTabRoute = route
+                            if (currentRoute != route) {
                                 bottomNavController.navigate(route) {
-                                    popUpTo(bottomNavController.graph.startDestinationId) {
+                                    popUpTo(bottomNavController.graph.findStartDestination().id) {
                                         saveState = true
                                     }
                                     launchSingleTop = true
@@ -999,6 +1001,15 @@ fun MainPagerScreen(
                     onOpenPdfClick = onOpenPdfClick,
                     onScanClick = onScanClick,
                     onOpenFile = onOpenFile,
+                    onSeeAllRecentClick = {
+                        bottomNavController.navigate("files_tab") {
+                            popUpTo(bottomNavController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
                     onAboutClick = onAboutClick,
                     onSignInClick = onSignInClick
                 )

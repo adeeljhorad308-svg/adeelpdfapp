@@ -74,4 +74,21 @@
   - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL` (13.3 MB)
   - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `30 passed, 0 skipped, 0 failed`
 
+## Fix Dec 04 (UI Review Fixes, SyncWorker Hilt Fix, Navigation & Professional Redesign)
+- **Status**: Completed & Verified
+- **Changed Files & Fixes**:
+  - **SyncWorker Hilt WorkManager Fix**: Added `ksp("androidx.hilt:hilt-compiler:1.2.0")` to `app/build.gradle.kts`. `SyncWorker` instantiates properly with Hilt and updates `lastSuccessfulSyncAt` and `lastSyncFailed` in DataStore preferences.
+  - **Settings Backup Status & Colors**: Formatted backup status ("Backed up · Just now", "Backed up · 5 mins ago", "Backed up · 3 Dec") in primary color, failure ("Backup failed · Retry") in error color, and "Not backed up yet" in `onSurfaceVariant`.
+  - **Bottom Navigation**: Derived `currentRoute` state directly from `navController.currentBackStackEntryAsState()`. Pressing system Back from Settings or Files returns to Tools with Tools highlighted.
+  - **Plurals & Middle Ellipsis**: Replaced all hardcoded page text with `pluralStringResource(R.plurals.page_count_plural, count, count)` ("1 page", "2 pages"). Implemented `formatMiddleEllipsis` for filenames across all screens (e.g., `Scanned_2026…_compress.pdf`).
+  - **Home "Recent Files"**: Redesigned as horizontal row of 120x160 dp cards with `PdfRenderer` first-page thumbnails, middle ellipsis names, page count + file size subtitles, and a "See all" button in header.
+  - **Files Tab Redesign**: 72 dp height rows, 40x52 dp thumbnails, middle ellipsis, tool labels (`Scanned · 2 pages · 245 KB · 3 Dec`), single ⋮ dropdown menu, cloud-done icon for synced files, Today/Yesterday/Earlier date grouping, top bar sort & trash actions, smooth filter chips, and multi-selection mode.
+  - **Unified Result Screen & Scan Result**: Card with 160 dp first-page preview, single primary "Open PDF" button, 3 icon+label action buttons (Share, Compress, Rename), and "Scan another" / "Done" text button.
+  - **Privacy Wording**: Updated wording to "your university account".
+- **Build & Test Outputs**:
+  - Debug Build: `./gradlew :app:assembleDebug` -> `BUILD SUCCESSFUL`
+  - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`
+  - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `30 passed, 0 skipped, 0 failed`
+  - Verification evidence saved in `test_evidence/fix_dec04/`.
+
 

@@ -38,13 +38,40 @@ class SettingsViewModel @Inject constructor(
         preferencesRepository.appTheme,
         preferencesRepository.appLanguage,
         preferencesRepository.appLockEnabled,
-        authRepository.currentUser
-    ) { localState, theme, language, appLock, userProfile ->
+        authRepository.currentUser,
+        preferencesRepository.lastSuccessfulSyncAt,
+        preferencesRepository.lastSyncFailed
+    ) { flows: Array<Any?> ->
+        val localState = flows[0] as SettingsUiState
+        val theme = flows[1] as AppTheme
+        val language = flows[2] as String
+        val appLock = flows[3] as Boolean
+        val userProfile = flows[4] as? UserProfile
+        val lastSyncAt = flows[5] as Long
+        val syncFailed = flows[6] as Boolean
+
+        val profile = userProfile ?: UserProfile(uid = "GUEST", displayName = "Guest User", email = null, photoUrl = null, isGuest = true)
+        val backupText = when {
+            profile.isGuest || profile.email.isNullOrEmpty() -> "Local mode · Files stay on phone"
+            syncFailed -> "Backup failed · Retry"
+            lastSyncAt > 0L -> {
+                val elapsed = System.currentTimeMillis() - lastSyncAt
+                when {
+                    elapsed < 60_000L -> "Backed up · Just now"
+                    elapsed < 3600_000L -> "Backed up · ${elapsed / 60_000L}m ago"
+                    elapsed < 86400_000L -> "Backed up · ${elapsed / 3600_000L}h ago"
+                    else -> "Backed up · ${java.text.SimpleDateFormat("d MMM", java.util.Locale.US).format(java.util.Date(lastSyncAt))}"
+                }
+            }
+            else -> "Not backed up yet"
+        }
+
         localState.copy(
             currentTheme = theme,
             currentLanguage = language,
             appLockEnabled = appLock,
-            userProfile = userProfile ?: UserProfile(uid = "GUEST", displayName = "Guest User", email = null, photoUrl = null, isGuest = true)
+            userProfile = profile,
+            backupStatusText = if (localState.syncStatus is SyncStatus.Syncing) "Backing up…" else backupText
         )
     }.stateIn(
         scope = viewModelScope,

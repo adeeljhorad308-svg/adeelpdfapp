@@ -1,9 +1,15 @@
 package com.adeelit.pdf.core.designsystem.component
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -12,18 +18,29 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.adeelit.pdf.core.designsystem.theme.AdeelPdfTheme
+import com.adeelit.pdf.R
+import com.adeelit.pdf.core.common.formatMiddleEllipsis
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.core.designsystem.theme.StatusSuccess
+import com.adeelit.pdf.core.pdf.PdfThumbnailHelper
 
 @Composable
 fun ResultCard(
@@ -31,19 +48,28 @@ fun ResultCard(
     fileName: String,
     fileSizeText: String,
     pageCount: Int,
+    fileUri: String? = null,
+    onClickPreview: () -> Unit = {},
     modifier: Modifier = Modifier,
     summaryText: String? = null
 ) {
+    val context = LocalContext.current
+    val thumbnailBitmap by produceState<Bitmap?>(initialValue = null, key1 = fileUri) {
+        if (!fileUri.isNullOrEmpty()) {
+            value = PdfThumbnailHelper.getThumbnail(context, fileUri, pageIndex = 0, targetWidthDp = 200)
+        }
+    }
+
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(Dimens.RadiusLarge),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(Dimens.SpaceLg)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically
@@ -55,7 +81,7 @@ fun ResultCard(
                     modifier = Modifier.size(28.dp)
                 )
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(Dimens.SpaceMd))
 
                 Column {
                     Text(
@@ -63,38 +89,60 @@ fun ResultCard(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    if (summaryText != null) {
-                        Text(
-                            text = summaryText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = StatusSuccess
-                        )
-                    }
+                    Text(
+                        text = summaryText ?: "Documents/Adeel PDF/",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(Dimens.SpaceLg))
 
-            FileCard(
-                fileName = fileName,
-                pageCount = pageCount,
-                fileSizeText = fileSizeText,
-                onClick = {}
+            // Big first-page preview (height 160 dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+                    .clip(RoundedCornerShape(Dimens.RadiusMedium))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable(onClick = onClickPreview),
+                contentAlignment = Alignment.Center
+            ) {
+                val bitmap = thumbnailBitmap
+                if (bitmap != null && !bitmap.isRecycled) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = fileName,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.PictureAsPdf,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(48.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(Dimens.SpaceMd))
+
+            Text(
+                text = formatMiddleEllipsis(fileName, 28),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            val pagesText = pluralStringResource(R.plurals.page_count_plural, pageCount, pageCount)
+            Text(
+                text = "$pagesText · $fileSizeText",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-    }
-}
-
-@Preview(name = "Light Mode")
-@Composable
-private fun ResultCardPreviewLight() {
-    AdeelPdfTheme(darkTheme = false) {
-        ResultCard(
-            title = "PDF Compressed Successfully!",
-            fileName = "Document_compress_20250228.pdf",
-            fileSizeText = "1.1 MB",
-            pageCount = 14,
-            summaryText = "4.2 MB -> 1.1 MB (74% saved)"
-        )
     }
 }

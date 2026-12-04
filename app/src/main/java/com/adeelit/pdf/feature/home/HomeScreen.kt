@@ -2,6 +2,7 @@ package com.adeelit.pdf.feature.home
 
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,31 +49,38 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
+import com.adeelit.pdf.core.common.formatMiddleEllipsis
 import com.adeelit.pdf.core.designsystem.component.AdeelBottomSheet
 import com.adeelit.pdf.core.designsystem.component.EmptyState
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.SearchField
 import com.adeelit.pdf.core.designsystem.component.SectionHeader
 import com.adeelit.pdf.core.designsystem.theme.Dimens
+import com.adeelit.pdf.core.pdf.PdfThumbnailHelper
 import com.adeelit.pdf.data.local.entity.PdfHistoryEntity
 import com.adeelit.pdf.domain.model.ToolCategory
 import com.adeelit.pdf.domain.model.ToolItem
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,6 +89,7 @@ fun HomeScreen(
     onOpenPdfClick: () -> Unit,
     onScanClick: () -> Unit,
     onOpenFile: (Uri) -> Unit = {},
+    onSeeAllRecentClick: () -> Unit = {},
     onAboutClick: () -> Unit = {},
     onSignInClick: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -196,7 +205,6 @@ fun HomeScreen(
                     icon = Icons.Default.Search
                 )
             } else {
-                // 2-Column Responsive Tool Grid
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
                     contentPadding = PaddingValues(Dimens.SpaceLg),
@@ -204,14 +212,13 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(Dimens.GapCards),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    // Quick Action Hero Cards (Full Width Span)
+                    // Quick Action Hero Cards
                     if (uiState.searchQuery.isEmpty() && selectedCategory == null) {
                         item(span = { GridItemSpan(2) }) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(Dimens.GapCards)
                             ) {
-                                // Primary Scan Hero Card (Filled Emerald)
                                 Card(
                                     onClick = onScanClick,
                                     modifier = Modifier
@@ -262,7 +269,6 @@ fun HomeScreen(
                                     }
                                 }
 
-                                // Secondary Open PDF Card (Tonal Mint Container)
                                 Card(
                                     onClick = onOpenPdfClick,
                                     modifier = Modifier
@@ -316,16 +322,30 @@ fun HomeScreen(
                             }
                         }
 
-                        // Recent Files Horizontal Row (Full Width Span)
+                        // Recent Files Row with Real Thumbnails & "See all" (max 10 cards)
                         if (uiState.recentFiles.isNotEmpty()) {
                             item(span = { GridItemSpan(2) }) {
                                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
-                                    SectionHeader(title = "Recent Files")
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        SectionHeader(title = "Recent Files")
+                                        TextButton(onClick = onSeeAllRecentClick) {
+                                            Text(
+                                                text = "See all",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+
                                     LazyRow(
                                         horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        items(uiState.recentFiles, key = { it.id }) { file ->
+                                        items(uiState.recentFiles.take(10), key = { it.id }) { file ->
                                             RecentFileCard(
                                                 file = file,
                                                 onClick = { onOpenFile(Uri.parse(file.fileUri)) }
@@ -341,7 +361,6 @@ fun HomeScreen(
                         }
                     }
 
-                    // Tool Grid Cards
                     items(displayedTools, key = { it.id }, contentType = { "tool_card" }) { tool ->
                         CompactToolCard(
                             name = stringResource(id = tool.nameResId),
@@ -355,7 +374,6 @@ fun HomeScreen(
         }
     }
 
-    // Account Quick Sheet
     if (showAccountBottomSheet) {
         AdeelBottomSheet(
             onDismissRequest = { showAccountBottomSheet = false }
@@ -429,9 +447,16 @@ fun RecentFileCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val thumbnailBitmap by produceState<android.graphics.Bitmap?>(initialValue = null, key1 = file.fileUri) {
+        value = PdfThumbnailHelper.getThumbnail(context, file.fileUri, pageIndex = 0, targetWidthDp = 120)
+    }
+
     Card(
         onClick = onClick,
-        modifier = modifier.width(Dimens.ThumbnailCardWidth),
+        modifier = modifier
+            .width(120.dp)
+            .height(160.dp),
         shape = RoundedCornerShape(Dimens.RadiusMedium),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
@@ -439,36 +464,55 @@ fun RecentFileCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(
-            modifier = Modifier.padding(Dimens.SpaceSm),
-            verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(Dimens.SpaceSm),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(80.dp)
+                    .height(84.dp)
                     .clip(RoundedCornerShape(Dimens.RadiusSmall))
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.PictureAsPdf,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(Dimens.IconLarge)
+                val bitmap = thumbnailBitmap
+                if (bitmap != null && !bitmap.isRecycled) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = file.fileName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.PictureAsPdf,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(Dimens.IconLarge)
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = formatMiddleEllipsis(file.fileName, 22),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                val pagesText = pluralStringResource(R.plurals.page_count_plural, file.pageCount, file.pageCount)
+                Text(
+                    text = "$pagesText · ${formatSize(file.fileSize)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(
-                text = file.fileName,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = "${file.pageCount} pages",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }
@@ -560,4 +604,12 @@ fun CompactToolCard(
             )
         }
     }
+}
+
+private fun formatSize(bytes: Long): String {
+    if (bytes <= 0) return "0 B"
+    val kb = bytes / 1024.0
+    if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb)
+    val mb = kb / 1024.0
+    return String.format(Locale.US, "%.1f MB", mb)
 }

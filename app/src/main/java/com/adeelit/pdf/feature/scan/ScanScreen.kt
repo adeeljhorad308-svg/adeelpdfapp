@@ -1,38 +1,18 @@
 package com.adeelit.pdf.feature.scan
 
 import android.app.Activity
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Compress
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,20 +24,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.adeelit.pdf.R
-import com.adeelit.pdf.core.designsystem.component.AdeelDialog
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
-import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
-import com.adeelit.pdf.core.designsystem.component.ResultCard
-import com.adeelit.pdf.core.designsystem.component.SecondaryButton
-import com.adeelit.pdf.core.designsystem.theme.Dimens
-import com.adeelit.pdf.core.designsystem.theme.StatusSuccess
+import com.adeelit.pdf.core.designsystem.component.ResultScreen
 import com.adeelit.pdf.core.files.ShareHelper
+import com.adeelit.pdf.domain.model.JobOutput
+import com.adeelit.pdf.domain.model.ToolType
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
@@ -75,7 +49,6 @@ fun ScanScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     var hasLaunchedScanner by remember { mutableStateOf(false) }
-    var showRenameDialog by remember { mutableStateOf(false) }
 
     val scannerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
@@ -96,7 +69,6 @@ fun ScanScreen(
                 onBackClick()
             }
         } else {
-            // User cancelled camera scan
             onBackClick()
         }
     }
@@ -124,11 +96,21 @@ fun ScanScreen(
                 scannerLauncher.launch(IntentSenderRequest.Builder(intentSender).build())
             }
             .addOnFailureListener { e ->
-                Toast.makeText(
-                    context,
-                    "Connect to the internet once to set up the scanner",
-                    Toast.LENGTH_LONG
-                ).show()
+                val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                val network = connectivityManager?.activeNetwork
+                val caps = connectivityManager?.getNetworkCapabilities(network)
+                val isOnline = caps != null && (
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                )
+
+                val errorMsg = if (!isOnline) {
+                    "Connect to the internet once to set up the scanner"
+                } else {
+                    e.localizedMessage ?: "Failed to launch document scanner"
+                }
+                Toast.makeText(context, errorMsg, Toast.LENGTH_LONG).show()
                 onBackClick()
             }
     }
@@ -150,131 +132,40 @@ fun ScanScreen(
         return
     }
 
-    // Result View after Document Creation
-    Scaffold(
-        topBar = {
-            AdeelTopBar(
-                title = "Scan Result",
-                onBackClick = onBackClick
-            )
-        },
-        modifier = modifier.fillMaxSize()
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(Dimens.SpaceLg)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
-        ) {
-            val savedUri = uiState.savedPdfUri
-            if (savedUri != null) {
-                ResultCard(
-                    title = "Document Scanned & Saved!",
-                    fileName = uiState.fileName,
-                    fileSizeText = uiState.fileSizeText,
-                    pageCount = uiState.pageCount,
-                    summaryText = "Saved in Documents/Adeel PDF/"
-                )
-
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(Dimens.RadiusMedium),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(Dimens.SpaceMd),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Folder,
-                            contentDescription = null,
-                            tint = StatusSuccess,
-                            modifier = Modifier.size(Dimens.IconStandard)
-                        )
-                        Spacer(modifier = Modifier.width(Dimens.SpaceSm))
-                        Text(
-                            text = "Location: ${uiState.savedFolderText}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(Dimens.SpaceSm))
-
-                PrimaryButton(
-                    text = "Open PDF",
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onOpenPdf(savedUri)
-                    }
-                )
-
-                SecondaryButton(
-                    text = "Share PDF",
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        ShareHelper.shareUri(context, savedUri)
-                    }
-                )
-
-                SecondaryButton(
-                    text = "Compress PDF",
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onCompressPdf(savedUri)
-                    }
-                )
-
-                SecondaryButton(
-                    text = "Rename PDF",
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        showRenameDialog = true
-                    }
-                )
-
-                SecondaryButton(
-                    text = "Scan Another Document",
-                    onClick = {
-                        hasLaunchedScanner = false
-                        viewModel.resetState()
-                    }
-                )
-            }
-        }
-    }
-
-    if (showRenameDialog) {
-        var newNameInput by remember { mutableStateOf(uiState.fileName.substringBeforeLast('.')) }
-        AdeelDialog(
-            title = "Rename PDF",
-            onDismissRequest = { showRenameDialog = false },
-            onConfirm = {
-                if (newNameInput.isNotBlank()) {
-                    val fullNewName = if (newNameInput.endsWith(".pdf", ignoreCase = true)) newNameInput else "$newNameInput.pdf"
-                    viewModel.renameScan(fullNewName)
-                    showRenameDialog = false
-                }
-            },
-            confirmText = "Rename",
-            dismissText = stringResource(id = R.string.action_cancel),
-            content = {
-                OutlinedTextField(
-                    value = newNameInput,
-                    onValueChange = { newNameInput = it },
-                    label = { Text("File Name") },
-                    singleLine = true,
-                    suffix = { Text(".pdf") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+    val savedUri = uiState.savedPdfUri
+    if (savedUri != null) {
+        val jobOutput = JobOutput(
+            jobId = "scan_result",
+            toolType = ToolType.SCAN,
+            outputUri = savedUri,
+            localFilePath = savedUri.toString(),
+            outputFileName = uiState.fileName,
+            pageCount = uiState.pageCount,
+            fileSize = 0L,
+            executionTimeMs = 0L
         )
+
+        ResultScreen(
+            jobOutput = jobOutput,
+            title = "Document saved",
+            summaryText = "Documents/Adeel PDF/",
+            actionButtonText = "Scan another",
+            onOpenClick = { onOpenPdf(savedUri) },
+            onShareClick = { ShareHelper.shareUri(context, savedUri) },
+            onCompressClick = { onCompressPdf(savedUri) },
+            onRenameConfirm = { newName -> viewModel.renameScan(newName) },
+            onHomeClick = {
+                hasLaunchedScanner = false
+                viewModel.resetState()
+            },
+            modifier = modifier
+        )
+    } else {
+        Scaffold(
+            topBar = { AdeelTopBar(title = "Scan Document", onBackClick = onBackClick) },
+            modifier = modifier.fillMaxSize()
+        ) { innerPadding ->
+            Box(modifier = Modifier.padding(innerPadding).fillMaxSize(), contentAlignment = Alignment.Center) {}
+        }
     }
 }

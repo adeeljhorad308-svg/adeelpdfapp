@@ -51,7 +51,7 @@ fun PrivacyScreen(
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "If you sign in with your official university account (@student.uol.edu.pk), your app settings and file history list are synced securely to your cloud account to maintain your workflow across devices. PDF files themselves are never uploaded.",
+                text = "If you sign in with your university account (@student.uol.edu.pk), your app settings and file history list are synced securely to your cloud account to maintain your workflow across devices. PDF files themselves are never uploaded.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )

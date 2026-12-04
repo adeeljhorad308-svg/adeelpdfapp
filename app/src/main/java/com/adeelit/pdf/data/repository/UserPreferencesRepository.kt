@@ -70,6 +70,12 @@ class UserPreferencesRepository @Inject constructor(
         preferences[LAST_SUCCESSFUL_SYNC_KEY] ?: 0L
     }
 
+    private val LAST_SYNC_FAILED_KEY = booleanPreferencesKey("last_sync_failed")
+
+    val lastSyncFailed: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[LAST_SYNC_FAILED_KEY] ?: false
+    }
+
     suspend fun setAppTheme(theme: AppTheme) {
         context.dataStore.edit { preferences ->
             preferences[THEME_KEY] = theme.name
@@ -103,6 +109,13 @@ class UserPreferencesRepository @Inject constructor(
     suspend fun setLastSuccessfulSyncAt(timestamp: Long = System.currentTimeMillis()) {
         context.dataStore.edit { preferences ->
             preferences[LAST_SUCCESSFUL_SYNC_KEY] = timestamp
+            preferences[LAST_SYNC_FAILED_KEY] = false
+        }
+    }
+
+    suspend fun setLastSyncFailed(failed: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[LAST_SYNC_FAILED_KEY] = failed
         }
     }
 

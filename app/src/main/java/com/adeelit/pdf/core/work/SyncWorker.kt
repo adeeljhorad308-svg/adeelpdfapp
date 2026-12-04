@@ -25,10 +25,12 @@ class SyncWorker @AssistedInject constructor(
                 preferencesRepository.setLastSuccessfulSyncAt()
                 Result.success()
             } else {
+                preferencesRepository.setLastSyncFailed(true)
                 Result.retry()
             }
         } catch (e: Exception) {
             Timber.e(e, "SyncWorker failed")
+            preferencesRepository.setLastSyncFailed(true)
             Result.retry()
         }
     }

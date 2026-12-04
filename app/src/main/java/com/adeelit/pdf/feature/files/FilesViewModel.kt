@@ -16,8 +16,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
@@ -27,15 +29,29 @@ data class FileHistoryUiItem(
     val entity: PdfHistoryEntity,
     val parsedUri: Uri,
     val fileSizeText: String,
-    val formattedDate: String
+    val formattedDate: String,
+    val toolLabel: String,
+    val dateGroup: DateGroup
 )
 
+enum class DateGroup(val title: String) {
+    TODAY("Today"),
+    YESTERDAY("Yesterday"),
+    EARLIER("Earlier")
+}
+
 enum class FileCategoryFilter(val code: String, val title: String) {
-    ALL("all", "All Files"),
+    ALL("all", "All"),
     SCAN("scan", "Scanned"),
     MERGE("merge", "Merged"),
     COMPRESS("compress", "Compressed"),
-    TRASH("trash", "Recently Deleted")
+    CONVERTED("images_to_pdf", "Converted")
+}
+
+enum class SortOption(val title: String) {
+    DATE_DESC("Date (Newest)"),
+    NAME_ASC("Name (A-Z)"),
+    SIZE_DESC("Size (Largest)")
 }
 
 @HiltViewModel
@@ -50,24 +66,51 @@ class FilesViewModel @Inject constructor(
     private val _selectedFilter = MutableStateFlow(FileCategoryFilter.ALL)
     val selectedFilter: StateFlow<FileCategoryFilter> = _selectedFilter.asStateFlow()
 
+    private val _sortOption = MutableStateFlow(SortOption.DATE_DESC)
+    val sortOption: StateFlow<SortOption> = _sortOption.asStateFlow()
+
+    private val _isTrashViewActive = MutableStateFlow(false)
+    val isTrashViewActive: StateFlow<Boolean> = _isTrashViewActive.asStateFlow()
+
+    private val _selectedItemIds = MutableStateFlow<Set<String>>(emptySet())
+    val selectedItemIds: StateFlow<Set<String>> = _selectedItemIds.asStateFlow()
+
     val historyUiList: StateFlow<List<FileHistoryUiItem>> = combine(
         pdfHistoryDao.getAllHistoryFlow(),
         _searchQuery,
-        _selectedFilter
-    ) { history, query, filter ->
+        _selectedFilter,
+        _sortOption
+    ) { history, query, filter, sort ->
         var list = history
-        if (filter != FileCategoryFilter.ALL && filter != FileCategoryFilter.TRASH) {
-            list = list.filter { it.toolTypeCode.equals(filter.code, ignoreCase = true) }
+
+        if (filter != FileCategoryFilter.ALL) {
+            list = list.filter {
+                if (filter == FileCategoryFilter.CONVERTED) {
+                    it.toolTypeCode.equals("images_to_pdf", ignoreCase = true) || it.toolTypeCode.equals("pdf_to_images", ignoreCase = true)
+                } else {
+                    it.toolTypeCode.equals(filter.code, ignoreCase = true)
+                }
+            }
         }
+
         if (query.isNotBlank()) {
             list = list.filter { it.fileName.contains(query, ignoreCase = true) }
         }
+
+        list = when (sort) {
+            SortOption.DATE_DESC -> list.sortedByDescending { it.timestamp }
+            SortOption.NAME_ASC -> list.sortedBy { it.fileName.lowercase() }
+            SortOption.SIZE_DESC -> list.sortedByDescending { it.fileSize }
+        }
+
         list.map { item ->
             FileHistoryUiItem(
                 entity = item,
                 parsedUri = Uri.parse(item.fileUri),
                 fileSizeText = formatSize(item.fileSize),
-                formattedDate = SimpleDateFormat("MMM dd, yyyy", Locale.US).format(Date(item.timestamp))
+                formattedDate = formatShortDate(item.timestamp),
+                toolLabel = getToolLabel(item.toolTypeCode),
+                dateGroup = getDateGroup(item.timestamp)
             )
         }
     }
@@ -103,6 +146,24 @@ class FilesViewModel @Inject constructor(
         _selectedFilter.value = filter
     }
 
+    fun onSortChanged(sort: SortOption) {
+        _sortOption.value = sort
+    }
+
+    fun setTrashViewActive(active: Boolean) {
+        _isTrashViewActive.value = active
+    }
+
+    fun toggleItemSelection(id: String) {
+        _selectedItemIds.update { set ->
+            if (set.contains(id)) set - id else set + id
+        }
+    }
+
+    fun clearSelection() {
+        _selectedItemIds.value = emptySet()
+    }
+
     fun renameFile(item: PdfHistoryEntity, newNameWithExt: String) {
         viewModelScope.launch {
             val sanitizedName = if (newNameWithExt.endsWith(".pdf", ignoreCase = true)) {
@@ -134,6 +195,22 @@ class FilesViewModel @Inject constructor(
         }
     }
 
+    fun deleteSelectedToTrash(items: List<PdfHistoryEntity>) {
+        viewModelScope.launch {
+            items.forEach { item ->
+                val trashEntity = TrashEntity(
+                    uuid = UUID.randomUUID().toString(),
+                    displayName = item.fileName,
+                    originalPath = item.filePath,
+                    sizeBytes = item.fileSize
+                )
+                trashDao.insertTrash(trashEntity)
+                pdfHistoryDao.deleteById(item.id)
+            }
+            clearSelection()
+        }
+    }
+
     fun restoreFromTrash(trashEntity: TrashEntity) {
         viewModelScope.launch {
             pdfHistoryDao.insertHistory(
@@ -157,18 +234,6 @@ class FilesViewModel @Inject constructor(
         }
     }
 
-    fun clearAllHistory() {
-        viewModelScope.launch {
-            pdfHistoryDao.clearAll()
-        }
-    }
-
-    fun clearAllTrash() {
-        viewModelScope.launch {
-            trashDao.clearAll()
-        }
-    }
-
     companion object {
         private fun formatSize(bytes: Long): String {
             if (bytes <= 0) return "0 B"
@@ -176,6 +241,48 @@ class FilesViewModel @Inject constructor(
             if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb)
             val mb = kb / 1024.0
             return String.format(Locale.US, "%.1f MB", mb)
+        }
+
+        private fun formatShortDate(timestamp: Long): String {
+            return SimpleDateFormat("d MMM", Locale.US).format(Date(timestamp))
+        }
+
+        private fun getToolLabel(code: String): String {
+            return when (code.lowercase()) {
+                "scan" -> "Scanned"
+                "merge" -> "Merged"
+                "split" -> "Split"
+                "compress" -> "Compressed"
+                "images_to_pdf" -> "Converted"
+                "pdf_to_images" -> "Exported"
+                "rotate" -> "Rotated"
+                "organize" -> "Organized"
+                "protect" -> "Protected"
+                "unlock" -> "Unlocked"
+                "ocr" -> "OCR Text"
+                "watermark" -> "Watermarked"
+                "page_numbers" -> "Numbered"
+                "sign" -> "Signed"
+                else -> "Processed"
+            }
+        }
+
+        private fun getDateGroup(timestamp: Long): DateGroup {
+            val now = Calendar.getInstance()
+            val todayStart = now.apply {
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+
+            val yesterdayStart = todayStart - 86400_000L
+
+            return when {
+                timestamp >= todayStart -> DateGroup.TODAY
+                timestamp >= yesterdayStart -> DateGroup.YESTERDAY
+                else -> DateGroup.EARLIER
+            }
         }
     }
 }

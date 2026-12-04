@@ -13,6 +13,11 @@
     <string name="nav_files">Files</string>
     <string name="nav_settings">Settings</string>
 
+    <plurals name="page_count_plural">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+
     <!-- Home -->
     <string name="search_placeholder">Search tools (e.g. merge, compress, jorna, chota)...</string>
     <string name="quick_action_open">Open PDF</string>
