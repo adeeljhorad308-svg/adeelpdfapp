@@ -504,9 +504,10 @@ fun RecentFileCard(
                     overflow = TextOverflow.Ellipsis
                 )
 
+                val toolLabel = getToolLabel(file.toolTypeCode)
                 val pagesText = pluralStringResource(R.plurals.page_count_plural, file.pageCount, file.pageCount)
                 Text(
-                    text = "$pagesText · ${formatSize(file.fileSize)}",
+                    text = "$toolLabel · $pagesText · ${formatSize(file.fileSize)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -612,4 +613,24 @@ private fun formatSize(bytes: Long): String {
     if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb)
     val mb = kb / 1024.0
     return String.format(Locale.US, "%.1f MB", mb)
+}
+
+private fun getToolLabel(code: String): String {
+    return when (code.lowercase()) {
+        "scan" -> "Scanned"
+        "merge" -> "Merged"
+        "split" -> "Split"
+        "compress" -> "Compressed"
+        "images_to_pdf" -> "Converted"
+        "pdf_to_images" -> "Exported"
+        "rotate" -> "Rotated"
+        "organize" -> "Organized"
+        "protect" -> "Protected"
+        "unlock" -> "Unlocked"
+        "ocr" -> "OCR Text"
+        "watermark" -> "Watermarked"
+        "page_numbers" -> "Numbered"
+        "sign" -> "Signed"
+        else -> "Processed"
+    }
 }

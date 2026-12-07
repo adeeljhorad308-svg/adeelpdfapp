@@ -44,7 +44,6 @@ import com.adeelit.pdf.core.pdf.PdfThumbnailHelper
 
 @Composable
 fun ResultCard(
-    title: String,
     fileName: String,
     fileSizeText: String,
     pageCount: Int,
@@ -56,7 +55,7 @@ fun ResultCard(
     val context = LocalContext.current
     val thumbnailBitmap by produceState<Bitmap?>(initialValue = null, key1 = fileUri) {
         if (!fileUri.isNullOrEmpty()) {
-            value = PdfThumbnailHelper.getThumbnail(context, fileUri, pageIndex = 0, targetWidthDp = 200)
+            value = PdfThumbnailHelper.getThumbnail(context, fileUri, pageIndex = 0, targetWidthDp = 240)
         }
     }
 
@@ -85,12 +84,12 @@ fun ResultCard(
 
                 Column {
                     Text(
-                        text = title,
+                        text = "File Processed Successfully",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = summaryText ?: "Documents/Adeel PDF/",
+                        text = summaryText ?: "Saved in Documents/Adeel PDF/",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -99,13 +98,13 @@ fun ResultCard(
 
             Spacer(modifier = Modifier.height(Dimens.SpaceLg))
 
-            // Big first-page preview (height 160 dp)
+            // First-page preview on clean card surface (NO grey side panels!)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(160.dp)
+                    .height(200.dp)
                     .clip(RoundedCornerShape(Dimens.RadiusMedium))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .background(MaterialTheme.colorScheme.surface)
                     .clickable(onClick = onClickPreview),
                 contentAlignment = Alignment.Center
             ) {
@@ -122,7 +121,7 @@ fun ResultCard(
                         imageVector = Icons.Default.PictureAsPdf,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(56.dp)
                     )
                 }
             }

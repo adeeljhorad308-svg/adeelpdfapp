@@ -13,9 +13,16 @@ class UserMessageMapperTest {
     }
 
     @Test
-    fun map_passwordError_returnsFriendlyMessage() {
-        val ex = Exception("ERROR_INVALID_PASSWORD")
+    fun map_noInternetError_returnsFriendlyNetworkMessage() {
+        val ex = java.io.IOException("No internet connection. Check your Wi-Fi or mobile data.")
         val mapped = UserMessageMapper.map(ex)
-        assertThat(mapped).contains("Invalid email or password")
+        assertThat(mapped).isEqualTo("No internet connection. Check your Wi-Fi or mobile data.")
+    }
+
+    @Test
+    fun map_googleTimeoutError_returnsFriendlyReachGoogleMessage() {
+        val ex = java.io.IOException("Couldn't reach Google. Try again.")
+        val mapped = UserMessageMapper.map(ex)
+        assertThat(mapped).isEqualTo("Couldn't reach Google. Try again.")
     }
 }

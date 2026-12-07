@@ -91,4 +91,18 @@
   - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `30 passed, 0 skipped, 0 failed`
   - Verification evidence saved in `test_evidence/fix_dec04/`.
 
+## Fix Dec 08 (Reviewer Items 1-7, Network & Credential Manager Error Mapping, Result Card & Layout Gap Polish)
+- **Status**: Completed & Verified
+- **Changed Files & Fixes**:
+  - **Item 1 (Git Index Clean-up)**: Untracked `test_evidence/` files from Git index (`git rm --cached test_evidence/phase4a_gemini/EVIDENCE_REPORT.md test_evidence/scan_gemini/EVIDENCE_REPORT.md`). Confirmed `git ls-files test_evidence` is empty.
+  - **Item 2 (Google Sign-In Error Mapping & Retry)**: Added automatic 1x retry on Credential Manager provider timeout/cancel in `GoogleAuthClient`. Mapped network errors to `"No internet connection. Check your Wi-Fi or mobile data."` and provider timeouts to `"Couldn't reach Google. Try again."`. Never shows generic "An unexpected error occurred".
+  - **Item 3 (Home Layout Gaps & Subtitle)**: Removed 70 dp gaps (24 dp between sections, 12 dp header to content). Added "See all" button to Recent Files section header. Updated Recent File cards subtitle to start with tool type (`"Compressed · 1 page · 132 KB"`).
+  - **Item 4 (Unified Result Screen)**: Top bar shows tool name ("Rotate PDF", "Scan", "Merge PDF"). Card surface shows page preview (no dark grey side panels), filename, page count + size, and `"Saved in Documents/Adeel PDF/"`. ONE primary "Open PDF" button, ONE row of 3 icon+label action buttons (**Share** · **Compress** · **Rename**), and text button ("Done" / "Scan another").
+  - **Item 5 (Files Tab Chips & Trash Icon)**: Filter chips row scrolls smoothly with right padding/edge fade. Changed top bar trash icon to outlined (`Icons.Outlined.Delete`) matching the outlined Sort icon.
+  - **Viewer Polish**: Viewer bottom action bar hides on scroll down and shows on scroll up/tap. Top bar title is 1 line with ellipsis (`maxLines = 1`, `TextOverflow.Ellipsis`).
+- **Build & Test Outputs**:
+  - Debug Build: `./gradlew :app:assembleDebug` -> `BUILD SUCCESSFUL`
+  - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`
+  - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `31 passed, 0 skipped, 0 failed`
+
 

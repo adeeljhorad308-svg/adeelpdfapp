@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.InsertDriveFile
@@ -179,7 +180,7 @@ fun FilesScreen(
                             }
 
                             IconButton(onClick = { viewModel.setTrashViewActive(true) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Recently Deleted", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(Icons.Outlined.Delete, contentDescription = "Recently Deleted", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
