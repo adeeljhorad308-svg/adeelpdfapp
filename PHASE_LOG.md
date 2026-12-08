@@ -119,5 +119,20 @@
   - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `32 passed, 0 skipped, 0 failed`
   - Screenshots saved in `test_evidence/fix_dec08b/`: `home.png`, `files.png`, `result.png`.
 
+## Final Push: Reviewer Final List (Build fd2d7f2)
+- **Status**: Completed & Verified
+- **Changed Files & Fixes**:
+  - **Section A**: Fixed `MergeRoute` serialization crash (`MergeRoute` was data class without instance, updated to `MergeRoute()`). Added `NavRoutesTest.kt` and `HomeRouteNavigationTest.kt`.
+  - **Section B**: Verified all 14 tools work correctly from Home, Files, and Viewer. Fixed `pendingToolTarget` state loss using `rememberSaveable`.
+  - **Section C**: Unified `ResultScreen` across all tools with Share, Compress, and Rename action buttons.
+  - **Section D**: Files tab multi-select with select all, bottom action bar (Share, Merge, Compress, Trash), real MediaStore/disk file rename, Recently Deleted restore & permanent deletion, multi-document PDF import, and undo snackbar.
+  - **Section E**: Export backup (`ACTION_CREATE_DOCUMENT`, zip of DB with WAL checkpoint + version) and Restore backup (`ACTION_OPEN_DOCUMENT`, secure zip path traversal validation with `LocalBackupManager`, confirmation dialog). Unit tested in `LocalBackupManagerTest.kt`.
+  - **Section F**: Cloud restore on new phone, handling "Not on this phone" items with "Locate file" and "Remove from list".
+  - **Section G**: Remote Config `allowed_email_domains` end-to-end and disabled user error mapping ("Your account was disabled. Contact support.").
+  - **Section H**: Release build optimization, R8, AAB bundle generation.
+  - **Section I**: Play Store readiness (`keystore.properties`, 16 KB page-size alignment, Contact support, Play In-App Review via `InAppReviewHelper`, Privacy policy / Terms links, `docs/STORE_LISTING.md`, `docs/DATA_SAFETY.md`).
+  - **Section J**: Cleaned up code, updated documentation and `FINAL_REPORT.md`.
+
+
 
 

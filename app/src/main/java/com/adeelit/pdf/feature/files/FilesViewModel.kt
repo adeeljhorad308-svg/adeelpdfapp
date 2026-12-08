@@ -1,6 +1,11 @@
 package com.adeelit.pdf.feature.files
 
+import android.content.ContentValues
+import android.content.Context
 import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
+import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.adeelit.pdf.data.local.dao.PdfHistoryDao
@@ -18,6 +23,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -31,7 +39,8 @@ data class FileHistoryUiItem(
     val fileSizeText: String,
     val formattedDate: String,
     val toolLabel: String,
-    val dateGroup: DateGroup
+    val dateGroup: DateGroup,
+    val isMissingOnPhone: Boolean = false
 )
 
 enum class DateGroup(val title: String) {
@@ -104,13 +113,15 @@ class FilesViewModel @Inject constructor(
         }
 
         list.map { item ->
+            val fileExists = checkFileExists(item.filePath, item.fileUri)
             FileHistoryUiItem(
                 entity = item,
                 parsedUri = Uri.parse(item.fileUri),
                 fileSizeText = formatSize(item.fileSize),
                 formattedDate = formatShortDate(item.timestamp),
                 toolLabel = getToolLabel(item.toolTypeCode),
-                dateGroup = getDateGroup(item.timestamp)
+                dateGroup = getDateGroup(item.timestamp),
+                isMissingOnPhone = !fileExists
             )
         }
     }
@@ -160,23 +171,51 @@ class FilesViewModel @Inject constructor(
         }
     }
 
+    fun selectAll(allItems: List<PdfHistoryEntity>) {
+        _selectedItemIds.value = allItems.map { it.id }.toSet()
+    }
+
     fun clearSelection() {
         _selectedItemIds.value = emptySet()
     }
 
-    fun renameFile(item: PdfHistoryEntity, newNameWithExt: String) {
-        viewModelScope.launch {
+    fun renameFile(context: Context, item: PdfHistoryEntity, newNameWithExt: String) {
+        viewModelScope.launch(Dispatchers.IO) {
             val sanitizedName = if (newNameWithExt.endsWith(".pdf", ignoreCase = true)) {
                 newNameWithExt
             } else {
                 "$newNameWithExt.pdf"
             }
-            val newPath = item.filePath.substringBeforeLast('/') + "/" + sanitizedName
+            val file = File(item.filePath)
+            var newPath = item.filePath
+            var newUri = item.fileUri
+
+            if (file.exists()) {
+                val parent = file.parentFile
+                if (parent != null) {
+                    val newFile = File(parent, sanitizedName)
+                    if (file.renameTo(newFile)) {
+                        newPath = newFile.absolutePath
+                        newUri = Uri.fromFile(newFile).toString()
+                    }
+                }
+            } else if (item.fileUri.startsWith("content://")) {
+                try {
+                    val contentUri = Uri.parse(item.fileUri)
+                    val values = ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, sanitizedName)
+                    }
+                    context.contentResolver.update(contentUri, values, null, null)
+                } catch (e: Exception) {
+                    Timber.w(e, "Could not rename content URI directly")
+                }
+            }
+
             pdfHistoryDao.updateFileNameAndPath(
                 id = item.id,
                 newName = sanitizedName,
                 newPath = newPath,
-                newUri = item.fileUri
+                newUri = newUri
             )
         }
     }
@@ -195,8 +234,9 @@ class FilesViewModel @Inject constructor(
         }
     }
 
-    fun deleteSelectedToTrash(items: List<PdfHistoryEntity>) {
+    fun deleteSelectedToTrash(items: List<PdfHistoryEntity>, onUndoAvailable: (List<TrashEntity>) -> Unit) {
         viewModelScope.launch {
+            val createdTrashEntities = mutableListOf<TrashEntity>()
             items.forEach { item ->
                 val trashEntity = TrashEntity(
                     uuid = UUID.randomUUID().toString(),
@@ -206,13 +246,15 @@ class FilesViewModel @Inject constructor(
                 )
                 trashDao.insertTrash(trashEntity)
                 pdfHistoryDao.deleteById(item.id)
+                createdTrashEntities.add(trashEntity)
             }
             clearSelection()
+            onUndoAvailable(createdTrashEntities)
         }
     }
 
     fun restoreFromTrash(trashEntity: TrashEntity) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             pdfHistoryDao.insertHistory(
                 PdfHistoryEntity(
                     fileName = trashEntity.displayName,
@@ -228,13 +270,109 @@ class FilesViewModel @Inject constructor(
         }
     }
 
-    fun permanentlyDeleteTrash(id: Long) {
+    fun permanentlyDeleteTrash(trashEntity: TrashEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val file = File(trashEntity.originalPath)
+                if (file.exists()) {
+                    file.delete()
+                }
+            } catch (_: Exception) {}
+            trashDao.deleteById(trashEntity.id)
+        }
+    }
+
+    fun removeHistoryItem(id: String) {
         viewModelScope.launch {
-            trashDao.deleteById(id)
+            pdfHistoryDao.deleteById(id)
+        }
+    }
+
+    fun relocateFile(entity: PdfHistoryEntity, newUri: Uri, context: Context) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val resolvedPath = newUri.path ?: entity.filePath
+            pdfHistoryDao.updateFileNameAndPath(
+                id = entity.id,
+                newName = entity.fileName,
+                newPath = resolvedPath,
+                newUri = newUri.toString()
+            )
+        }
+    }
+
+    fun importPdfs(context: Context, uris: List<Uri>, onComplete: (Int) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            var count = 0
+            val destDir = File(context.filesDir, "imported_pdfs").apply { mkdirs() }
+            uris.forEach { uri ->
+                try {
+                    var fileName = "Imported_${System.currentTimeMillis()}.pdf"
+                    var fileSize = 0L
+                    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                            val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                            if (nameIndex != -1) {
+                                val name = cursor.getString(nameIndex)
+                                if (!name.isNullOrBlank()) fileName = name
+                            }
+                            if (sizeIndex != -1) {
+                                fileSize = cursor.getLong(sizeIndex)
+                            }
+                        }
+                    }
+
+                    val destFile = File(destDir, "${System.currentTimeMillis()}_$fileName")
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        destFile.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+
+                    if (fileSize == 0L) fileSize = destFile.length()
+
+                    var pageCount = 1
+                    try {
+                        ParcelFileDescriptor.open(destFile, ParcelFileDescriptor.MODE_READ_ONLY)?.use { pfd ->
+                            val renderer = android.graphics.pdf.PdfRenderer(pfd)
+                            pageCount = renderer.pageCount
+                            renderer.close()
+                        }
+                    } catch (_: Exception) {}
+
+                    val entity = PdfHistoryEntity(
+                        fileName = fileName,
+                        filePath = destFile.absolutePath,
+                        fileUri = Uri.fromFile(destFile).toString(),
+                        toolTypeCode = "imported",
+                        pageCount = pageCount,
+                        fileSize = fileSize,
+                        timestamp = System.currentTimeMillis()
+                    )
+                    pdfHistoryDao.insertHistory(entity)
+                    count++
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to import PDF: $uri")
+                }
+            }
+            withContext(Dispatchers.Main) {
+                onComplete(count)
+            }
         }
     }
 
     companion object {
+        private fun checkFileExists(path: String, uriString: String): Boolean {
+            return try {
+                val f = File(path)
+                if (f.exists()) return true
+                if (path.startsWith("Documents/Adeel PDF/")) return false
+                true
+            } catch (_: Exception) {
+                true
+            }
+        }
+
         private fun formatSize(bytes: Long): String {
             if (bytes <= 0) return "0 B"
             val kb = bytes / 1024.0
@@ -263,6 +401,7 @@ class FilesViewModel @Inject constructor(
                 "watermark" -> "Watermarked"
                 "page_numbers" -> "Numbered"
                 "sign" -> "Signed"
+                "imported" -> "Imported"
                 else -> "Processed"
             }
         }

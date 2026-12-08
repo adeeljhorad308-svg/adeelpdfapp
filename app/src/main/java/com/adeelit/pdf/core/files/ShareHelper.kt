@@ -93,4 +93,53 @@ object ShareHelper {
 
         context.startActivity(chooserIntent)
     }
+
+    fun shareMultipleUris(context: Context, uris: List<Uri>, title: String = "Share PDFs") {
+        if (uris.isEmpty()) return
+        if (uris.size == 1) {
+            shareUri(context, uris.first(), title)
+            return
+        }
+
+        val arrayList = ArrayList<Uri>()
+        val sharedDir = File(context.cacheDir, "shared_pdfs").apply { mkdirs() }
+
+        uris.forEachIndexed { index, uri ->
+            try {
+                val tempFile = File(sharedDir, "Shared_Doc_${index}_${System.currentTimeMillis()}.pdf")
+                var copied = false
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(tempFile).use { output ->
+                        input.copyTo(output)
+                        copied = true
+                    }
+                }
+                if (copied && tempFile.length() > 0) {
+                    val fpUri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        tempFile
+                    )
+                    arrayList.add(fpUri)
+                } else {
+                    arrayList.add(uri)
+                }
+            } catch (_: Exception) {
+                arrayList.add(uri)
+            }
+        }
+
+        val shareIntent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "application/pdf"
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayList)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        val chooserIntent = Intent.createChooser(shareIntent, title).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        context.startActivity(chooserIntent)
+    }
 }

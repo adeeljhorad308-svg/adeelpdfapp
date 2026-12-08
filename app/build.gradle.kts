@@ -115,11 +115,12 @@ dependencies {
     debugImplementation("com.google.firebase:firebase-appcheck-debug")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
 
-    // Google Sign-In & Credentials API
+    // Google Sign-In & Credentials API & Play In-App Review
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("androidx.biometric:biometric:1.1.0")
+    implementation("com.google.android.play:review-ktx:2.0.2")
 
     testImplementation(libs.junit)
     testImplementation(libs.mockk)

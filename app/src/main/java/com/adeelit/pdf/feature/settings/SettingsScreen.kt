@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import com.adeelit.pdf.R
 import com.adeelit.pdf.core.designsystem.component.*
 import com.adeelit.pdf.core.designsystem.theme.Dimens
@@ -40,6 +42,18 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri: Uri? ->
+        uri?.let { viewModel.exportLocalBackup(it) }
+    }
+
+    val restoreBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        uri?.let { viewModel.confirmAndRestoreLocalBackup(it) }
+    }
 
     LaunchedEffect(uiState.userMessage) {
         uiState.userMessage?.let { message ->
@@ -180,6 +194,17 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (uiState.showRestoreConfirmDialog) {
+        ConfirmDialog(
+            title = "Restore Backup?",
+            message = "This will replace your current history database with the backup file. Are you sure you want to proceed?",
+            confirmText = "Restore",
+            onConfirm = viewModel::performRestore,
+            onDismiss = viewModel::dismissRestoreDialog,
+            isDestructive = true
+        )
     }
 
     Scaffold(
@@ -340,6 +365,33 @@ fun SettingsScreen(
                         title = stringResource(id = R.string.settings_clear_cache),
                         subtitle = uiState.cacheSizeText,
                         onClick = viewModel::showClearCacheDialog,
+                        showChevron = true
+                    )
+                }
+                Spacer(modifier = Modifier.height(Dimens.SpaceLg))
+            }
+
+            // BACKUP & RESTORE
+            item {
+                SectionHeader(title = "BACKUP & RESTORE")
+                SettingsGroup {
+                    SettingsRow(
+                        icon = Icons.Default.Backup,
+                        title = "Export Backup",
+                        subtitle = "Save a ZIP backup of history and settings",
+                        onClick = {
+                            exportBackupLauncher.launch("adeel_pdf_backup_${System.currentTimeMillis()}.zip")
+                        },
+                        showChevron = true
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    SettingsRow(
+                        icon = Icons.Default.Restore,
+                        title = "Restore Backup",
+                        subtitle = "Restore history and settings from backup file",
+                        onClick = {
+                            restoreBackupLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "*/*"))
+                        },
                         showChevron = true
                     )
                 }

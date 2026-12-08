@@ -24,5 +24,6 @@ data class SettingsUiState(
     val showSignOutDialog: Boolean = false,
     val showDeleteAccountDialog: Boolean = false,
     val showAccountDetailsDialog: Boolean = false,
+    val showRestoreConfirmDialog: Boolean = false,
     val userMessage: String? = null
 )

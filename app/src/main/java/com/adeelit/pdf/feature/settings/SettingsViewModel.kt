@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import android.net.Uri
+import com.adeelit.pdf.core.backup.LocalBackupManager
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
@@ -27,9 +29,12 @@ class SettingsViewModel @Inject constructor(
     application: Application,
     private val preferencesRepository: UserPreferencesRepository,
     private val googleDriveBackupManager: GoogleDriveBackupManager,
+    private val localBackupManager: LocalBackupManager,
     private val authRepository: AuthRepository,
     private val cloudSyncRepository: CloudSyncRepository
 ) : AndroidViewModel(application) {
+
+    private var pendingRestoreUri: Uri? = null
 
     private val _localUiState = MutableStateFlow(SettingsUiState())
 
@@ -262,5 +267,66 @@ class SettingsViewModel @Inject constructor(
 
     fun clearUserMessage() {
         _localUiState.update { it.copy(userMessage = null) }
+    }
+
+    fun exportLocalBackup(uri: Uri) {
+        viewModelScope.launch {
+            _localUiState.update { it.copy(backupStatusText = "Exporting backup...") }
+            val result = localBackupManager.exportBackup(uri)
+            result.fold(
+                onSuccess = {
+                    _localUiState.update {
+                        it.copy(
+                            backupStatusText = "Backed up · Just now",
+                            userMessage = "Local backup exported successfully!"
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _localUiState.update {
+                        it.copy(
+                            backupStatusText = "Export failed",
+                            userMessage = "Export failed: ${error.localizedMessage}"
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun confirmAndRestoreLocalBackup(uri: Uri) {
+        pendingRestoreUri = uri
+        _localUiState.update { it.copy(showRestoreConfirmDialog = true) }
+    }
+
+    fun dismissRestoreDialog() {
+        pendingRestoreUri = null
+        _localUiState.update { it.copy(showRestoreConfirmDialog = false) }
+    }
+
+    fun performRestore() {
+        val uri = pendingRestoreUri ?: return
+        viewModelScope.launch {
+            _localUiState.update { it.copy(showRestoreConfirmDialog = false, backupStatusText = "Restoring backup...") }
+            val result = localBackupManager.validateAndRestoreBackup(uri)
+            result.fold(
+                onSuccess = {
+                    _localUiState.update {
+                        it.copy(
+                            backupStatusText = "Backed up · Restored",
+                            userMessage = "Backup restored successfully! History and data updated."
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _localUiState.update {
+                        it.copy(
+                            backupStatusText = "Restore failed",
+                            userMessage = "Restore failed: ${error.localizedMessage}"
+                        )
+                    }
+                }
+            )
+        }
     }
 }
