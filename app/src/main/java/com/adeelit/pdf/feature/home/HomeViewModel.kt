@@ -3,7 +3,6 @@ package com.adeelit.pdf.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.adeelit.pdf.BuildConfig
-import com.adeelit.pdf.data.local.dao.PdfHistoryDao
 import com.adeelit.pdf.data.repository.UserPreferencesRepository
 import com.adeelit.pdf.domain.model.ToolCatalog
 import com.adeelit.pdf.domain.model.UserProfile
@@ -12,15 +11,14 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val pdfHistoryDao: PdfHistoryDao,
     private val preferencesRepository: UserPreferencesRepository,
     private val authRepository: AuthRepository
 ) : ViewModel() {
@@ -29,14 +27,12 @@ class HomeViewModel @Inject constructor(
 
     val uiState: StateFlow<HomeUiState> = combine(
         _searchQuery,
-        pdfHistoryDao.getAllHistoryFlow(),
         preferencesRepository.isPrivacyBannerDismissed,
         authRepository.currentUser
-    ) { query, historyList, isBannerDismissed, userProfile ->
+    ) { query, isBannerDismissed, userProfile ->
         HomeUiState(
             searchQuery = query,
             filteredTools = ToolCatalog.searchTools(query, isDebug = BuildConfig.DEBUG),
-            recentFiles = historyList.take(5),
             isPrivacyBannerDismissed = isBannerDismissed,
             userProfile = userProfile ?: UserProfile(uid = "GUEST", displayName = "Guest User", email = null, photoUrl = null, isGuest = true),
             isDebugBuild = BuildConfig.DEBUG

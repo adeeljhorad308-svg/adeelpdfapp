@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.core.animateDp
@@ -68,7 +69,9 @@ import com.adeelit.pdf.feature.compress.CompressScreen
 import com.adeelit.pdf.feature.files.FilesScreen
 import com.adeelit.pdf.feature.home.HomeScreen
 import com.adeelit.pdf.feature.imagesepdf.ImagesToPdfScreen
+import com.adeelit.pdf.feature.imagesepdf.ImagesToPdfViewModel
 import com.adeelit.pdf.feature.merge.MergeScreen
+import com.adeelit.pdf.feature.merge.MergeViewModel
 import com.adeelit.pdf.feature.ocr.OcrScreen
 import com.adeelit.pdf.feature.onboarding.WelcomeScreen
 import com.adeelit.pdf.feature.organize.OrganizeScreen
@@ -625,12 +628,20 @@ fun MainAppContent(
         composable<MergeRoute> { backStackEntry ->
             val route: MergeRoute = backStackEntry.toRoute()
             val initialUri = route.initialUri?.let { Uri.parse(it) }
+            val viewModel: MergeViewModel = hiltViewModel()
+
+            val multiplePdfLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.OpenMultipleDocuments()
+            ) { uris ->
+                if (uris.isNotEmpty()) {
+                    viewModel.addUris(uris)
+                }
+            }
 
             MergeScreen(
                 onBackClick = { navController.popBackStack() },
                 onSelectFilesClick = {
-                    pendingToolTarget = "merge"
-                    pdfPickerLauncher.launch("application/pdf")
+                    multiplePdfLauncher.launch(arrayOf("application/pdf"))
                 },
                 onShareOutput = { uri ->
                     ShareHelper.shareUri(context, uri)
@@ -641,7 +652,8 @@ fun MainAppContent(
                 onHomeClick = {
                     navController.popBackStack(HomeRoute, inclusive = false)
                 },
-                initialUri = initialUri
+                initialUri = initialUri,
+                viewModel = viewModel
             )
         }
 
@@ -692,11 +704,24 @@ fun MainAppContent(
         }
 
         composable<ImagesToPdfRoute> {
+            val viewModel: ImagesToPdfViewModel = hiltViewModel()
+
+            val multipleImageLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.PickMultipleVisualMedia(200)
+            ) { uris ->
+                if (uris.isNotEmpty()) {
+                    viewModel.addUris(uris)
+                }
+            }
+
             ImagesToPdfScreen(
                 onBackClick = { navController.popBackStack() },
                 onSelectImagesClick = {
-                    pendingToolTarget = "images_to_pdf"
-                    pdfPickerLauncher.launch("image/*")
+                    multipleImageLauncher.launch(
+                        PickVisualMediaRequest(
+                            ActivityResultContracts.PickVisualMedia.ImageOnly
+                        )
+                    )
                 },
                 onShareOutput = { uri ->
                     ShareHelper.shareUri(context, uri)
@@ -706,7 +731,8 @@ fun MainAppContent(
                 },
                 onHomeClick = {
                     navController.popBackStack(HomeRoute, inclusive = false)
-                }
+                },
+                viewModel = viewModel
             )
         }
 
@@ -962,16 +988,6 @@ fun MainPagerScreen(
                     onToolClick = onToolClick,
                     onOpenPdfClick = onOpenPdfClick,
                     onScanClick = onScanClick,
-                    onOpenFile = onOpenFile,
-                    onSeeAllRecentClick = {
-                        bottomNavController.navigate("files_tab") {
-                            popUpTo(bottomNavController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
                     onAboutClick = onAboutClick,
                     onSignInClick = onSignInClick
                 )

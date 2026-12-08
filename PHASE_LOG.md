@@ -119,19 +119,18 @@
   - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `32 passed, 0 skipped, 0 failed`
   - Screenshots saved in `test_evidence/fix_dec08b/`: `home.png`, `files.png`, `result.png`.
 
-## Final Push: Reviewer Final List (Build fd2d7f2)
+## Final Push Reviewer Fixes (Build cc9b2c5 + latest)
 - **Status**: Completed & Verified
 - **Changed Files & Fixes**:
-  - **Section A**: Fixed `MergeRoute` serialization crash (`MergeRoute` was data class without instance, updated to `MergeRoute()`). Added `NavRoutesTest.kt` and `HomeRouteNavigationTest.kt`.
-  - **Section B**: Verified all 14 tools work correctly from Home, Files, and Viewer. Fixed `pendingToolTarget` state loss using `rememberSaveable`.
-  - **Section C**: Unified `ResultScreen` across all tools with Share, Compress, and Rename action buttons.
-  - **Section D**: Files tab multi-select with select all, bottom action bar (Share, Merge, Compress, Trash), real MediaStore/disk file rename, Recently Deleted restore & permanent deletion, multi-document PDF import, and undo snackbar.
-  - **Section E**: Export backup (`ACTION_CREATE_DOCUMENT`, zip of DB with WAL checkpoint + version) and Restore backup (`ACTION_OPEN_DOCUMENT`, secure zip path traversal validation with `LocalBackupManager`, confirmation dialog). Unit tested in `LocalBackupManagerTest.kt`.
-  - **Section F**: Cloud restore on new phone, handling "Not on this phone" items with "Locate file" and "Remove from list".
-  - **Section G**: Remote Config `allowed_email_domains` end-to-end and disabled user error mapping ("Your account was disabled. Contact support.").
-  - **Section H**: Release build optimization, R8, AAB bundle generation.
-  - **Section I**: Play Store readiness (`keystore.properties`, 16 KB page-size alignment, Contact support, Play In-App Review via `InAppReviewHelper`, Privacy policy / Terms links, `docs/STORE_LISTING.md`, `docs/DATA_SAFETY.md`).
-  - **Section J**: Cleaned up code, updated documentation and `FINAL_REPORT.md`.
+  - **Item 1 (Merge Multi-Document Picker)**: Replaced single-file `GetContent()` with `OpenMultipleDocuments()` in `MainActivity.kt` for `MergeRoute`, passing all selected URIs into `MergeViewModel.addUris()` so picking 1 or multiple files shows the list with page count/size, reorder, remove, and Merge button without opening Viewer.
+  - **Item 2 (Images to PDF Multiple Visual Media Picker)**: Replaced single-image `GetContent()` with `PickMultipleVisualMedia(200)` in `MainActivity.kt` for `ImagesToPdfRoute`, passing all selected images into `ImagesToPdfViewModel.addUris()`.
+  - **Item 3 (Remove Recent Files from Tools/Home Tab)**: Completely removed Recent Files section (`HomeScreen.kt`, `HomeViewModel` recentFiles, `RecentFileCard`). Tools tab now shows search, category chips, Scan Document + Open PDF cards, and All PDF Tools.
+  - **Item 4 (Evidence & Build Verification)**: Captured `tools_tab_no_recent.png` in `test_evidence/final_gemini/`. Documented system picker capture limitations in `EVIDENCE_README.md`.
+  - **Build & Test Outputs**:
+    - Debug Build: `./gradlew :app:assembleDebug` -> `BUILD SUCCESSFUL`
+    - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`
+    - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `36 passed, 0 skipped, 0 failed`
+
 
 
 
