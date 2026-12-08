@@ -1,18 +1,26 @@
 package com.adeelit.pdf.core.designsystem.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -24,7 +32,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.adeelit.pdf.R
 import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.domain.model.JobOutput
@@ -77,19 +89,19 @@ fun ResultScreen(
                 onClick = onOpenClick
             )
 
-            // ONE row of 3 icon+label actions: Share · Compress · Rename
+            // ONE row of 3 equal-width action buttons: Share · Compress · Rename (icon ABOVE one-line 12sp label, 64dp tall)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
             ) {
-                SecondaryButton(
+                ResultActionButton(
                     text = "Share",
                     icon = Icons.Default.Share,
                     onClick = onShareClick,
                     modifier = Modifier.weight(1f)
                 )
 
-                SecondaryButton(
+                ResultActionButton(
                     text = "Compress",
                     icon = Icons.Default.Compress,
                     onClick = {
@@ -102,7 +114,7 @@ fun ResultScreen(
                     modifier = Modifier.weight(1f)
                 )
 
-                SecondaryButton(
+                ResultActionButton(
                     text = "Rename",
                     icon = Icons.Default.Edit,
                     onClick = { showRenameDialog = true },
@@ -147,5 +159,42 @@ fun ResultScreen(
                 )
             }
         )
+    }
+}
+
+@Composable
+private fun ResultActionButton(
+    text: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.height(64.dp),
+        shape = RoundedCornerShape(Dimens.RadiusLarge),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Visible
+            )
+        }
     }
 }

@@ -105,4 +105,19 @@
   - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`
   - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `31 passed, 0 skipped, 0 failed`
 
+## Fix Dec 08b (Reviewer Items 1-5, Home Section Header & Gaps, Result Card Header & Vertical Action Buttons, Files Chips Fade, Viewer Multi-page Scroll Test)
+- **Status**: Completed & Verified
+- **Changed Files & Fixes**:
+  - **Item 1 (Home Section Header & Empty Gaps)**: Replaced outer `Row` + `TextButton` around `SectionHeader` in `HomeScreen.kt` with `SectionHeader(title = "Recent Files", actionText = "See all", onActionClick = onSeeAllRecentClick)`. Removed outer Row/Column wrappers. Updated `SectionHeader.kt` padding to `top = 16.dp, bottom = 0.dp` with compact 32 dp action button height. Set `LazyVerticalGrid` vertical gap to 8 dp, ensuring exact 24 dp spacing between sections and 8 dp spacing from headers to content.
+  - **Item 2 (Result Screen Action Buttons)**: Redesigned the 3 action buttons row in `ResultScreen.kt` with 64 dp tall equal-width buttons (`weight(1f)`) placing icon ABOVE label at `12sp` font size (`no ellipsis`, `maxLines = 1`, `softWrap = false`). Fits "Share", "Compress", and "Rename" completely on 1080px screens and at font scale 1.3.
+  - **Item 3 (Result Card Header)**: Replaced `"File Processed Successfully"` with `"Saved"` in `ResultCard.kt` while preserving `"Saved in Documents/Adeel PDF/"`.
+  - **Item 4 (Files Tab Category Chips Edge Fade)**: Wrapped chips row in `FilesScreen.kt` in a `Box` with `end = 24.dp` content padding inside `horizontalScroll` and added a `Brush.horizontalGradient` edge fade overlay on the right edge.
+  - **Item 5 (Viewer Multi-Page Scroll Test)**: Extracted `ViewerReadyContent` composable in `ViewerScreen.kt` and created `ViewerScrollTest.kt` (Compose UI test) and `ViewerScrollUnitTest.kt` (Unit test) proving the bottom action bar hides on scroll down and returns on scroll up in a multi-page document.
+- **Build & Test Outputs**:
+  - Debug Build: `./gradlew :app:assembleDebug` -> `BUILD SUCCESSFUL`
+  - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`
+  - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `32 passed, 0 skipped, 0 failed`
+  - Screenshots saved in `test_evidence/fix_dec08b/`: `home.png`, `files.png`, `result.png`.
+
+
 

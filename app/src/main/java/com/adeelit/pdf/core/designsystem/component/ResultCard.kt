@@ -84,7 +84,7 @@ fun ResultCard(
 
                 Column {
                     Text(
-                        text = "File Processed Successfully",
+                        text = "Saved",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )

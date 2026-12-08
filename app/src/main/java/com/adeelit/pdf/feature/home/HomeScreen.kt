@@ -209,7 +209,7 @@ fun HomeScreen(
                     columns = GridCells.Fixed(2),
                     contentPadding = PaddingValues(Dimens.SpaceLg),
                     horizontalArrangement = Arrangement.spacedBy(Dimens.GapCards),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.GapCards),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     // Quick Action Hero Cards
@@ -322,35 +322,26 @@ fun HomeScreen(
                             }
                         }
 
-                        // Recent Files Row with Real Thumbnails & "See all" (max 10 cards)
+                        // Recent Files Header & List
                         if (uiState.recentFiles.isNotEmpty()) {
                             item(span = { GridItemSpan(2) }) {
-                                Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        SectionHeader(title = "Recent Files")
-                                        TextButton(onClick = onSeeAllRecentClick) {
-                                            Text(
-                                                text = "See all",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-                                    }
+                                SectionHeader(
+                                    title = "Recent Files",
+                                    actionText = "See all",
+                                    onActionClick = onSeeAllRecentClick
+                                )
+                            }
 
-                                    LazyRow(
-                                        horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        items(uiState.recentFiles.take(10), key = { it.id }) { file ->
-                                            RecentFileCard(
-                                                file = file,
-                                                onClick = { onOpenFile(Uri.parse(file.fileUri)) }
-                                            )
-                                        }
+                            item(span = { GridItemSpan(2) }) {
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    items(uiState.recentFiles.take(10), key = { it.id }) { file ->
+                                        RecentFileCard(
+                                            file = file,
+                                            onClick = { onOpenFile(Uri.parse(file.fileUri)) }
+                                        )
                                     }
                                 }
                             }

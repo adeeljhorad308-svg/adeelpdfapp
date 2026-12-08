@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -106,27 +107,8 @@ fun ViewerScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
-    var showRenameDialog by remember { mutableStateOf(false) }
-    var showDeleteDialog by remember { mutableStateOf(false) }
-
     LaunchedEffect(initialUri) {
         viewModel.loadPdf(initialUri)
-    }
-
-    // Handle scroll to hide/show action bar
-    var previousIndex by remember { mutableIntStateOf(0) }
-    var previousScrollOffset by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) {
-        val currentIndex = listState.firstVisibleItemIndex
-        val currentOffset = listState.firstVisibleItemScrollOffset
-        if (currentIndex > previousIndex || (currentIndex == previousIndex && currentOffset > previousScrollOffset + 15)) {
-            viewModel.setBarsVisibility(false)
-        } else if (currentIndex < previousIndex || (currentIndex == previousIndex && currentOffset < previousScrollOffset - 15)) {
-            viewModel.setBarsVisibility(true)
-        }
-        previousIndex = currentIndex
-        previousScrollOffset = currentOffset
     }
 
     when (val state = uiState) {
@@ -157,392 +139,27 @@ fun ViewerScreen(
         }
 
         is ViewerUiState.Ready -> {
-            Scaffold(
-                topBar = {
-                    AnimatedVisibility(
-                        visible = state.barsVisible,
-                        enter = slideInVertically(initialOffsetY = { -it }),
-                        exit = slideOutVertically(targetOffsetY = { -it })
-                    ) {
-                        Column {
-                            AdeelTopBar(
-                                title = state.documentInfo.fileName,
-                                onBackClick = onBackClick,
-                                actions = {
-                                    IconButton(onClick = viewModel::toggleNightMode) {
-                                        Icon(
-                                            imageVector = Icons.Default.DarkMode,
-                                            contentDescription = "Toggle Night Mode",
-                                            tint = if (state.isNightMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                    IconButton(onClick = viewModel::toggleSearch) {
-                                        Icon(imageVector = Icons.Default.Search, contentDescription = "Search")
-                                    }
-                                    var menuExpanded by remember { mutableStateOf(false) }
-                                    Box {
-                                        IconButton(onClick = { menuExpanded = true }) {
-                                            Icon(imageVector = Icons.Default.MoreVert, contentDescription = "More options")
-                                        }
-                                        DropdownMenu(
-                                            expanded = menuExpanded,
-                                            onDismissRequest = { menuExpanded = false }
-                                        ) {
-                                            DropdownMenuItem(
-                                                text = { Text("Jump to page") },
-                                                onClick = {
-                                                    menuExpanded = false
-                                                    viewModel.showJumpToPageDialog(true)
-                                                }
-                                            )
-                                            DropdownMenuItem(
-                                                text = { Text("File info") },
-                                                onClick = {
-                                                    menuExpanded = false
-                                                    viewModel.showFileInfoDialog(true)
-                                                }
-                                            )
-                                            DropdownMenuItem(
-                                                text = { Text("Night mode") },
-                                                onClick = {
-                                                    menuExpanded = false
-                                                    viewModel.toggleNightMode()
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
-                            )
-
-                            if (state.isSearchActive) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Column(modifier = Modifier.padding(Dimens.SpaceSm)) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            OutlinedTextField(
-                                                value = state.searchQuery,
-                                                onValueChange = viewModel::onSearchQueryChanged,
-                                                placeholder = { Text("Search text in PDF...") },
-                                                singleLine = true,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            IconButton(onClick = { viewModel.previousSearchResult() }) {
-                                                Icon(imageVector = Icons.Default.ChevronLeft, contentDescription = "Previous match")
-                                            }
-                                            Text(
-                                                text = if (state.searchResults.isNotEmpty()) {
-                                                    "${state.currentMatchIndex + 1}/${state.searchResults.size}"
-                                                } else "0/0",
-                                                style = MaterialTheme.typography.labelMedium
-                                            )
-                                            IconButton(onClick = { viewModel.nextSearchResult() }) {
-                                                Icon(imageVector = Icons.Default.ChevronRight, contentDescription = "Next match")
-                                            }
-                                            IconButton(onClick = { viewModel.toggleSearch() }) {
-                                                Icon(imageVector = Icons.Default.Clear, contentDescription = "Close search")
-                                            }
-                                        }
-
-                                        if (state.isScannedPdf) {
-                                            Text(
-                                                text = "Scanned PDF detected. Use Extract Text (OCR) tool to search text.",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier
-                                                    .padding(top = Dimens.SpaceXs, start = Dimens.SpaceSm)
-                                                    .clickable {
-                                                        onToolSelected(ToolCatalog.OCR, state.documentInfo.uri)
-                                                    }
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                modifier = modifier.fillMaxSize()
-            ) { innerPadding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            viewModel.toggleBarsVisibility()
-                        }
-                ) {
-                    val configuration = LocalConfiguration.current
-                    val density = LocalDensity.current
-                    val screenWidthPx = with(density) { configuration.screenWidthDp.dp.roundToPx() }
-
-                    val getPageBitmapLambda: suspend (Int, Int) -> Bitmap? = remember(state.isNightMode) {
-                        { idx, width -> viewModel.getPageBitmap(idx, width, state.isNightMode) }
-                    }
-
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            top = Dimens.SpaceMd,
-                            bottom = 72.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                        )
-                    ) {
-                        items(state.totalPages, key = { pageIndex -> pageIndex }, contentType = { "pdf_page" }) { pageIndex ->
-                            PdfPageItem(
-                                pageIndex = pageIndex,
-                                screenWidthPx = screenWidthPx,
-                                isNightMode = state.isNightMode,
-                                getPageBitmap = getPageBitmapLambda
-                            )
-                        }
-                    }
-
-                    // Page Pill Indicator
-                    AnimatedVisibility(
-                        visible = state.barsVisible,
-                        enter = slideInVertically(initialOffsetY = { it }),
-                        exit = slideOutVertically(targetOffsetY = { it }),
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 68.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
-                            shadowElevation = 4.dp
-                        ) {
-                            Text(
-                                text = state.pagePillText,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm)
-                            )
-                        }
-                    }
-
-                    // Bottom Action Bar (56 dp, icon + label: Compress, Split, Rotate, Share, More)
-                    AnimatedVisibility(
-                        visible = state.barsVisible,
-                        enter = slideInVertically(initialOffsetY = { it }),
-                        exit = slideOutVertically(targetOffsetY = { it }),
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    ) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 6.dp,
-                            shadowElevation = 8.dp
-                        ) {
-                            val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(56.dp + bottomPadding)
-                                    .padding(bottom = bottomPadding)
-                                    .padding(horizontal = Dimens.SpaceSm),
-                                horizontalArrangement = Arrangement.SpaceAround,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                ViewerBottomBarItem(
-                                    icon = Icons.Default.Compress,
-                                    label = "Compress",
-                                    onClick = { onToolSelected(ToolCatalog.COMPRESS, state.documentInfo.uri) }
-                                )
-                                ViewerBottomBarItem(
-                                    icon = Icons.Default.Crop,
-                                    label = "Split",
-                                    onClick = { onToolSelected(ToolCatalog.SPLIT, state.documentInfo.uri) }
-                                )
-                                ViewerBottomBarItem(
-                                    icon = Icons.Default.RotateRight,
-                                    label = "Rotate",
-                                    onClick = { onToolSelected(ToolCatalog.ROTATE, state.documentInfo.uri) }
-                                )
-                                ViewerBottomBarItem(
-                                    icon = Icons.Default.Share,
-                                    label = "Share",
-                                    onClick = { ShareHelper.shareUri(context, state.documentInfo.uri) }
-                                )
-                                ViewerBottomBarItem(
-                                    icon = Icons.Default.MoreHoriz,
-                                    label = "More",
-                                    onClick = { viewModel.showToolsSheet(true) }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Jump to page dialog
-            if (state.showJumpToPageDialog) {
-                var pageInput by remember { mutableStateOf("${state.currentPageIndex + 1}") }
-                AdeelDialog(
-                    title = "Jump to Page",
-                    onDismissRequest = { viewModel.showJumpToPageDialog(false) },
-                    onConfirm = {
-                        pageInput.toIntOrNull()?.let { targetPage ->
-                            viewModel.jumpToPage(targetPage)
-                        }
-                    },
-                    confirmText = "Go",
-                    dismissText = stringResource(id = R.string.action_cancel),
-                    content = {
-                        OutlinedTextField(
-                            value = pageInput,
-                            onValueChange = { pageInput = it },
-                            label = { Text("Page number (1 - ${state.totalPages})") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                )
-            }
-
-            // File Info Dialog
-            if (state.showFileInfoDialog) {
-                AdeelDialog(
-                    title = "File Information",
-                    onDismissRequest = { viewModel.showFileInfoDialog(false) },
-                    onConfirm = { viewModel.showFileInfoDialog(false) },
-                    confirmText = "OK",
-                    dismissText = null,
-                    content = {
-                        Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
-                            Text("File Name: ${state.documentInfo.fileName}", style = MaterialTheme.typography.bodyMedium)
-                            Text("File Size: ${state.documentInfo.formattedFileSize}", style = MaterialTheme.typography.bodyMedium)
-                            Text("Total Pages: ${state.totalPages}", style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                )
-            }
-
-            // Rename Dialog
-            if (showRenameDialog) {
-                var newName by remember { mutableStateOf(state.documentInfo.fileName.substringBeforeLast('.')) }
-                AdeelDialog(
-                    title = "Rename File",
-                    onDismissRequest = { showRenameDialog = false },
-                    onConfirm = {
-                        if (newName.isNotBlank()) {
-                            val fullNewName = if (newName.endsWith(".pdf", ignoreCase = true)) newName else "$newName.pdf"
-                            viewModel.renamePdf(fullNewName)
-                            showRenameDialog = false
-                        }
-                    },
-                    confirmText = "Rename",
-                    dismissText = stringResource(id = R.string.action_cancel),
-                    content = {
-                        OutlinedTextField(
-                            value = newName,
-                            onValueChange = { newName = it },
-                            label = { Text("File Name") },
-                            suffix = { Text(".pdf") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                )
-            }
-
-            // Delete Dialog
-            if (showDeleteDialog) {
-                ConfirmDialog(
-                    title = "Move to Recently Deleted?",
-                    message = "\"${state.documentInfo.fileName}\" will be moved to Recently Deleted. You can restore it within 30 days.",
-                    confirmText = "Move to Trash",
-                    onConfirm = {
-                        showDeleteDialog = false
-                        viewModel.deleteToTrash { onBackClick() }
-                    },
-                    onDismiss = { showDeleteDialog = false }
-                )
-            }
-
-            // Bottom Tools Sheet (ALL tools that accept this file)
-            if (state.showToolsSheet) {
-                AdeelBottomSheet(
-                    onDismissRequest = { viewModel.showToolsSheet(false) },
-                    title = "Tools for this document"
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
-                    ) {
-                        val allDocumentTools = listOf(
-                            ToolCatalog.ORGANIZE,
-                            ToolCatalog.PROTECT,
-                            ToolCatalog.UNLOCK,
-                            ToolCatalog.OCR,
-                            ToolCatalog.PDF_TO_IMAGES,
-                            ToolCatalog.PAGE_NUMBERS,
-                            ToolCatalog.WATERMARK,
-                            ToolCatalog.SIGN,
-                            ToolCatalog.MERGE
-                        )
-
-                        allDocumentTools.forEach { tool ->
-                            ToolTile(
-                                name = if (tool.id == "merge") "Merge with other files" else stringResource(id = tool.nameResId),
-                                description = stringResource(id = tool.descriptionResId),
-                                icon = tool.icon,
-                                isAvailable = tool.isAvailable,
-                                onClick = {
-                                    viewModel.showToolsSheet(false)
-                                    onToolSelected(tool, state.documentInfo.uri)
-                                }
-                            )
-                        }
-
-                        // Additional file actions inside More sheet
-                        ToolTile(
-                            name = "Print Document",
-                            description = "Send file to printer or save as PDF",
-                            icon = Icons.Default.Print,
-                            isAvailable = true,
-                            onClick = {
-                                viewModel.showToolsSheet(false)
-                                PrintHelper.printPdf(context, state.documentInfo.uri, state.documentInfo.fileName)
-                            }
-                        )
-
-                        ToolTile(
-                            name = "Rename File",
-                            description = "Change the document file name",
-                            icon = Icons.Default.Edit,
-                            isAvailable = true,
-                            onClick = {
-                                viewModel.showToolsSheet(false)
-                                showRenameDialog = true
-                            }
-                        )
-
-                        ToolTile(
-                            name = "Delete File",
-                            description = "Move file to Recently Deleted",
-                            icon = Icons.Default.Delete,
-                            isAvailable = true,
-                            onClick = {
-                                viewModel.showToolsSheet(false)
-                                showDeleteDialog = true
-                            }
-                        )
-
-                        Spacer(modifier = Modifier.height(Dimens.SpaceLg))
-                    }
-                }
-            }
+            ViewerReadyContent(
+                state = state,
+                onBackClick = onBackClick,
+                onToolSelected = onToolSelected,
+                onSetBarsVisibility = viewModel::setBarsVisibility,
+                onToggleNightMode = viewModel::toggleNightMode,
+                onToggleSearch = viewModel::toggleSearch,
+                onSearchQueryChanged = viewModel::onSearchQueryChanged,
+                onPreviousSearchResult = viewModel::previousSearchResult,
+                onNextSearchResult = viewModel::nextSearchResult,
+                onShowJumpToPageDialog = viewModel::showJumpToPageDialog,
+                onJumpToPage = viewModel::jumpToPage,
+                onShowFileInfoDialog = viewModel::showFileInfoDialog,
+                onShowToolsSheet = viewModel::showToolsSheet,
+                onRenamePdf = viewModel::renamePdf,
+                onDeleteToTrash = { onDeleted -> viewModel.deleteToTrash(onDeleted) },
+                onToggleBarsVisibility = viewModel::toggleBarsVisibility,
+                getPageBitmap = { idx, width -> viewModel.getPageBitmap(idx, width, state.isNightMode) },
+                modifier = modifier,
+                listState = listState
+            )
         }
 
         is ViewerUiState.Error -> {
@@ -559,6 +176,438 @@ fun ViewerScreen(
                         onRetryClick = onBackClick
                     )
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ViewerReadyContent(
+    state: ViewerUiState.Ready,
+    onBackClick: () -> Unit,
+    onToolSelected: (ToolItem, Uri) -> Unit,
+    onSetBarsVisibility: (Boolean) -> Unit,
+    onToggleNightMode: () -> Unit,
+    onToggleSearch: () -> Unit,
+    onSearchQueryChanged: (String) -> Unit,
+    onPreviousSearchResult: () -> Unit,
+    onNextSearchResult: () -> Unit,
+    onShowJumpToPageDialog: (Boolean) -> Unit,
+    onJumpToPage: (Int) -> Unit,
+    onShowFileInfoDialog: (Boolean) -> Unit,
+    onShowToolsSheet: (Boolean) -> Unit,
+    onRenamePdf: (String) -> Unit,
+    onDeleteToTrash: (() -> Unit) -> Unit,
+    onToggleBarsVisibility: () -> Unit,
+    getPageBitmap: (suspend (pageIndex: Int, widthPx: Int) -> Bitmap?)? = null,
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState()
+) {
+    val context = LocalContext.current
+    var showRenameDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    // Handle scroll to hide/show action bar
+    var previousIndex by remember { mutableIntStateOf(0) }
+    var previousScrollOffset by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) {
+        val currentIndex = listState.firstVisibleItemIndex
+        val currentOffset = listState.firstVisibleItemScrollOffset
+        if (currentIndex > previousIndex || (currentIndex == previousIndex && currentOffset > previousScrollOffset + 15)) {
+            onSetBarsVisibility(false)
+        } else if (currentIndex < previousIndex || (currentIndex == previousIndex && currentOffset < previousScrollOffset - 15)) {
+            onSetBarsVisibility(true)
+        }
+        previousIndex = currentIndex
+        previousScrollOffset = currentOffset
+    }
+
+    Scaffold(
+        topBar = {
+            AnimatedVisibility(
+                visible = state.barsVisible,
+                enter = slideInVertically(initialOffsetY = { -it }),
+                exit = slideOutVertically(targetOffsetY = { -it })
+            ) {
+                Column {
+                    AdeelTopBar(
+                        title = state.documentInfo.fileName,
+                        onBackClick = onBackClick,
+                        actions = {
+                            IconButton(onClick = onToggleNightMode) {
+                                Icon(
+                                    imageVector = Icons.Default.DarkMode,
+                                    contentDescription = "Toggle Night Mode",
+                                    tint = if (state.isNightMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            IconButton(onClick = onToggleSearch) {
+                                Icon(imageVector = Icons.Default.Search, contentDescription = "Search")
+                            }
+                            var menuExpanded by remember { mutableStateOf(false) }
+                            Box {
+                                IconButton(onClick = { menuExpanded = true }) {
+                                    Icon(imageVector = Icons.Default.MoreVert, contentDescription = "More options")
+                                }
+                                DropdownMenu(
+                                    expanded = menuExpanded,
+                                    onDismissRequest = { menuExpanded = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Jump to page") },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onShowJumpToPageDialog(true)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("File info") },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onShowFileInfoDialog(true)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Night mode") },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onToggleNightMode()
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    )
+
+                    if (state.isSearchActive) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(Dimens.SpaceSm)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    OutlinedTextField(
+                                        value = state.searchQuery,
+                                        onValueChange = onSearchQueryChanged,
+                                        placeholder = { Text("Search text in PDF...") },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(onClick = onPreviousSearchResult) {
+                                        Icon(imageVector = Icons.Default.ChevronLeft, contentDescription = "Previous match")
+                                    }
+                                    Text(
+                                        text = if (state.searchResults.isNotEmpty()) {
+                                            "${state.currentMatchIndex + 1}/${state.searchResults.size}"
+                                        } else "0/0",
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                    IconButton(onClick = onNextSearchResult) {
+                                        Icon(imageVector = Icons.Default.ChevronRight, contentDescription = "Next match")
+                                    }
+                                    IconButton(onClick = onToggleSearch) {
+                                        Icon(imageVector = Icons.Default.Clear, contentDescription = "Close search")
+                                    }
+                                }
+
+                                if (state.isScannedPdf) {
+                                    Text(
+                                        text = "Scanned PDF detected. Use Extract Text (OCR) tool to search text.",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .padding(top = Dimens.SpaceXs, start = Dimens.SpaceSm)
+                                            .clickable {
+                                                onToolSelected(ToolCatalog.OCR, state.documentInfo.uri)
+                                            }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        modifier = modifier.fillMaxSize()
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    onToggleBarsVisibility()
+                }
+        ) {
+            val configuration = LocalConfiguration.current
+            val density = LocalDensity.current
+            val screenWidthPx = with(density) { configuration.screenWidthDp.dp.roundToPx() }
+
+            val getPageBitmapLambda: (suspend (Int, Int) -> Bitmap?)? = remember(state.isNightMode, getPageBitmap) {
+                if (getPageBitmap != null) {
+                    { idx, width -> getPageBitmap(idx, width) }
+                } else null
+            }
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    top = Dimens.SpaceMd,
+                    bottom = 72.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                )
+            ) {
+                items(state.totalPages, key = { pageIndex -> pageIndex }, contentType = { "pdf_page" }) { pageIndex ->
+                    PdfPageItem(
+                        pageIndex = pageIndex,
+                        screenWidthPx = screenWidthPx,
+                        isNightMode = state.isNightMode,
+                        getPageBitmap = getPageBitmapLambda
+                    )
+                }
+            }
+
+            // Page Pill Indicator
+            AnimatedVisibility(
+                visible = state.barsVisible,
+                enter = slideInVertically(initialOffsetY = { it }),
+                exit = slideOutVertically(targetOffsetY = { it }),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 68.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
+                    shadowElevation = 4.dp
+                ) {
+                    Text(
+                        text = state.pagePillText,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm)
+                    )
+                }
+            }
+
+            // Bottom Action Bar (56 dp, icon + label: Compress, Split, Rotate, Share, More)
+            AnimatedVisibility(
+                visible = state.barsVisible,
+                enter = slideInVertically(initialOffsetY = { it }),
+                exit = slideOutVertically(targetOffsetY = { it }),
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 6.dp,
+                    shadowElevation = 8.dp
+                ) {
+                    val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp + bottomPadding)
+                            .padding(bottom = bottomPadding)
+                            .padding(horizontal = Dimens.SpaceSm),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ViewerBottomBarItem(
+                            icon = Icons.Default.Compress,
+                            label = "Compress",
+                            onClick = { onToolSelected(ToolCatalog.COMPRESS, state.documentInfo.uri) }
+                        )
+                        ViewerBottomBarItem(
+                            icon = Icons.Default.Crop,
+                            label = "Split",
+                            onClick = { onToolSelected(ToolCatalog.SPLIT, state.documentInfo.uri) }
+                        )
+                        ViewerBottomBarItem(
+                            icon = Icons.Default.RotateRight,
+                            label = "Rotate",
+                            onClick = { onToolSelected(ToolCatalog.ROTATE, state.documentInfo.uri) }
+                        )
+                        ViewerBottomBarItem(
+                            icon = Icons.Default.Share,
+                            label = "Share",
+                            onClick = { ShareHelper.shareUri(context, state.documentInfo.uri) }
+                        )
+                        ViewerBottomBarItem(
+                            icon = Icons.Default.MoreHoriz,
+                            label = "More",
+                            onClick = { onShowToolsSheet(true) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // Jump to page dialog
+    if (state.showJumpToPageDialog) {
+        var pageInput by remember { mutableStateOf("${state.currentPageIndex + 1}") }
+        AdeelDialog(
+            title = "Jump to Page",
+            onDismissRequest = { onShowJumpToPageDialog(false) },
+            onConfirm = {
+                pageInput.toIntOrNull()?.let { targetPage ->
+                    onJumpToPage(targetPage)
+                }
+            },
+            confirmText = "Go",
+            dismissText = stringResource(id = R.string.action_cancel),
+            content = {
+                OutlinedTextField(
+                    value = pageInput,
+                    onValueChange = { pageInput = it },
+                    label = { Text("Page number (1 - ${state.totalPages})") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        )
+    }
+
+    // File Info Dialog
+    if (state.showFileInfoDialog) {
+        AdeelDialog(
+            title = "File Information",
+            onDismissRequest = { onShowFileInfoDialog(false) },
+            onConfirm = { onShowFileInfoDialog(false) },
+            confirmText = "OK",
+            dismissText = null,
+            content = {
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
+                    Text("File Name: ${state.documentInfo.fileName}", style = MaterialTheme.typography.bodyMedium)
+                    Text("File Size: ${state.documentInfo.formattedFileSize}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Total Pages: ${state.totalPages}", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        )
+    }
+
+    // Rename Dialog
+    if (showRenameDialog) {
+        var newName by remember { mutableStateOf(state.documentInfo.fileName.substringBeforeLast('.')) }
+        AdeelDialog(
+            title = "Rename File",
+            onDismissRequest = { showRenameDialog = false },
+            onConfirm = {
+                if (newName.isNotBlank()) {
+                    val fullNewName = if (newName.endsWith(".pdf", ignoreCase = true)) newName else "$newName.pdf"
+                    onRenamePdf(fullNewName)
+                    showRenameDialog = false
+                }
+            },
+            confirmText = "Rename",
+            dismissText = stringResource(id = R.string.action_cancel),
+            content = {
+                OutlinedTextField(
+                    value = newName,
+                    onValueChange = { newName = it },
+                    label = { Text("File Name") },
+                    suffix = { Text(".pdf") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        )
+    }
+
+    // Delete Dialog
+    if (showDeleteDialog) {
+        ConfirmDialog(
+            title = "Move to Recently Deleted?",
+            message = "\"${state.documentInfo.fileName}\" will be moved to Recently Deleted. You can restore it within 30 days.",
+            confirmText = "Move to Trash",
+            onConfirm = {
+                showDeleteDialog = false
+                onDeleteToTrash { onBackClick() }
+            },
+            onDismiss = { showDeleteDialog = false }
+        )
+    }
+
+    // Bottom Tools Sheet (ALL tools that accept this file)
+    if (state.showToolsSheet) {
+        AdeelBottomSheet(
+            onDismissRequest = { onShowToolsSheet(false) },
+            title = "Tools for this document"
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
+            ) {
+                val allDocumentTools = listOf(
+                    ToolCatalog.ORGANIZE,
+                    ToolCatalog.PROTECT,
+                    ToolCatalog.UNLOCK,
+                    ToolCatalog.OCR,
+                    ToolCatalog.PDF_TO_IMAGES,
+                    ToolCatalog.PAGE_NUMBERS,
+                    ToolCatalog.WATERMARK,
+                    ToolCatalog.SIGN,
+                    ToolCatalog.MERGE
+                )
+
+                allDocumentTools.forEach { tool ->
+                    ToolTile(
+                        name = if (tool.id == "merge") "Merge with other files" else stringResource(id = tool.nameResId),
+                        description = stringResource(id = tool.descriptionResId),
+                        icon = tool.icon,
+                        isAvailable = tool.isAvailable,
+                        onClick = {
+                            onShowToolsSheet(false)
+                            onToolSelected(tool, state.documentInfo.uri)
+                        }
+                    )
+                }
+
+                ToolTile(
+                    name = "Print Document",
+                    description = "Send file to printer or save as PDF",
+                    icon = Icons.Default.Print,
+                    isAvailable = true,
+                    onClick = {
+                        onShowToolsSheet(false)
+                        PrintHelper.printPdf(context, state.documentInfo.uri, state.documentInfo.fileName)
+                    }
+                )
+
+                ToolTile(
+                    name = "Rename File",
+                    description = "Change the document file name",
+                    icon = Icons.Default.Edit,
+                    isAvailable = true,
+                    onClick = {
+                        onShowToolsSheet(false)
+                        showRenameDialog = true
+                    }
+                )
+
+                ToolTile(
+                    name = "Delete File",
+                    description = "Move file to Recently Deleted",
+                    icon = Icons.Default.Delete,
+                    isAvailable = true,
+                    onClick = {
+                        onShowToolsSheet(false)
+                        showDeleteDialog = true
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(Dimens.SpaceLg))
             }
         }
     }
@@ -597,15 +646,18 @@ private fun PdfPageItem(
     pageIndex: Int,
     screenWidthPx: Int,
     isNightMode: Boolean,
-    getPageBitmap: suspend (pageIndex: Int, widthPx: Int) -> Bitmap?
+    getPageBitmap: (suspend (pageIndex: Int, widthPx: Int) -> Bitmap?)? = null
 ) {
     val bitmapState = produceState<Bitmap?>(initialValue = null, key1 = pageIndex, key2 = screenWidthPx, key3 = isNightMode) {
-        value = getPageBitmap(pageIndex, screenWidthPx)
+        if (getPageBitmap != null) {
+            value = getPageBitmap(pageIndex, screenWidthPx)
+        }
     }
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .height(350.dp)
             .padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceXs),
         shape = RoundedCornerShape(Dimens.RadiusSmall),
         colors = CardDefaults.cardColors(
@@ -632,7 +684,7 @@ private fun PdfPageItem(
                         .background(if (isNightMode) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(Dimens.IconLarge))
+                    Text("Page ${pageIndex + 1}", style = MaterialTheme.typography.titleMedium)
                 }
             }
         }

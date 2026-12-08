@@ -72,6 +72,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -208,23 +210,43 @@ fun FilesScreen(
 
             // Category Filter Chips
             if (!isTrashActive) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceXs),
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
+                Box(
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    FileCategoryFilter.entries.forEach { filter ->
-                        CategoryChip(
-                            text = filter.title,
-                            isSelected = selectedFilter == filter,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                viewModel.onFilterChanged(filter)
-                            }
-                        )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(start = Dimens.SpaceLg, end = Dimens.SpaceXl, top = Dimens.SpaceXs, bottom = Dimens.SpaceXs),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
+                    ) {
+                        FileCategoryFilter.entries.forEach { filter ->
+                            CategoryChip(
+                                text = filter.title,
+                                isSelected = selectedFilter == filter,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.onFilterChanged(filter)
+                                }
+                            )
+                        }
                     }
+
+                    // Gradient fade on right edge
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .width(Dimens.SpaceXl)
+                            .matchParentSize()
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        MaterialTheme.colorScheme.background
+                                    )
+                                )
+                            )
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(Dimens.SpaceXs))
