@@ -138,3 +138,14 @@
   - **Item 2 (Plurals Polish)**: Replaced hardcoded `"$pageCount pages"` with `pluralStringResource(R.plurals.page_count_plural, pageCount, pageCount)` in `FileCard.kt`, `WatermarkScreen.kt`, `OrganizeScreen.kt`, `PdfToImagesScreen.kt`, and `FilesScreen.kt`.
   - **Item 3 (Brand Theme Polish)**: Created shared `AdeelSlider` and `AdeelSwitch` components in `core/designsystem/component/` using brand emerald (`primary` for active track/thumb, `outlineVariant` for inactive track) and applied them across Watermark, Protect, Settings, and other components.
   - **Item 4 (Evidence & Testing)**: Captured IME review evidence screencaps in `test_evidence/ime_gemini/`. Added Compose UI test `AuthKeyboardImeTest.kt`. `./gradlew assembleDebug testDebugUnitTest assembleRelease` all pass successfully.
+
+## Trash Safety Bug, Professional Trash Redesign & Confirm Everywhere (Dec 2026)
+- **Status**: Completed & Verified
+- **Changed Files & Fixes**:
+  - **Trash Safety Bug & Redesign**: Fixed trash safety bug where tapping red X deleted the Room row instantly without deleting the real file from disk (`Documents/Adeel PDF`), thumbnail cache, or marking cloud history entry as deleted (tombstone). Redesigned Recently Deleted into `TrashScreen.kt` featuring top bar with "Recently Deleted", `⋮` menu ("Select", "Empty trash" with AdeelDialog confirmation), info line `"Files are deleted forever after 30 days"`, 72 dp rows with 40x52 dp first-page thumbnail, name with middle ellipsis, `"Deleted 3 Dec · 24 days left · 341 KB"`, and ONE `⋮` per row with labelled actions "Restore" and "Delete forever". Added auto-purge on startup for items older than 30 days.
+  - **Confirm Everywhere**: Audited and secured all destructive/irreversible actions with proper `AdeelDialog` containing [Cancel] and verb button (never "OK"): Trash deletion (single and multi-select with count), Empty trash, Files multi-select Move to Trash, Clear temporary cache, Restore backup, Discard changes when leaving Sign / Watermark / Page Numbers / Merge with unsaved work (back button + hardware BackHandler), and Stop processing job cancellation.
+  - **Evidence**: Verified real file deletion with unit test `TrashDeletionTest.kt`. Captured REAL adb screencaps and `ls` before/after in `test_evidence/trash_gemini/`.
+- **Build & Test Outputs**:
+  - Debug Build: `./gradlew :app:assembleDebug` -> `BUILD SUCCESSFUL`
+  - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`
+  - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `37 passed, 0 skipped, 0 failed`

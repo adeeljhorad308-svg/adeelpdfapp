@@ -3,7 +3,6 @@ package com.adeelit.pdf.feature.files
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -25,19 +24,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Compress
@@ -50,8 +39,6 @@ import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MergeType
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
@@ -94,9 +81,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -128,6 +113,7 @@ fun FilesScreen(
     onSelectFileClick: () -> Unit,
     onOpenFile: (Uri) -> Unit,
     onToolSelected: (ToolItem, Uri) -> Unit = { _, _ -> },
+    onTrashClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: FilesViewModel = hiltViewModel()
 ) {
@@ -140,8 +126,6 @@ fun FilesScreen(
     val selectedFilter by viewModel.selectedFilter.collectAsStateWithLifecycle()
     val sortOption by viewModel.sortOption.collectAsStateWithLifecycle()
     val historyUiList by viewModel.historyUiList.collectAsStateWithLifecycle()
-    val trashList by viewModel.trashList.collectAsStateWithLifecycle()
-    val isTrashActive by viewModel.isTrashViewActive.collectAsStateWithLifecycle()
     val selectedItemIds by viewModel.selectedItemIds.collectAsStateWithLifecycle()
 
     var renamingItem by remember { mutableStateOf<PdfHistoryEntity?>(null) }
@@ -150,6 +134,7 @@ fun FilesScreen(
     var missingFileItem by remember { mutableStateOf<PdfHistoryEntity?>(null) }
     var relocatingItem by remember { mutableStateOf<PdfHistoryEntity?>(null) }
     var showSortMenu by remember { mutableStateOf(false) }
+    var showMultiTrashConfirm by remember { mutableStateOf(false) }
 
     val isMultiSelectActive = selectedItemIds.isNotEmpty()
 
@@ -192,65 +177,48 @@ fun FilesScreen(
                         }) {
                             Icon(Icons.Default.SelectAll, contentDescription = "Select All")
                         }
-                        IconButton(onClick = {
-                            val selectedEntities = historyUiList.filter { selectedItemIds.contains(it.entity.id) }.map { it.entity }
-                            viewModel.deleteSelectedToTrash(selectedEntities) { createdTrashEntities ->
-                                coroutineScope.launch {
-                                    val result = snackbarHostState.showSnackbar(
-                                        message = "Moved ${selectedEntities.size} file(s) to Trash",
-                                        actionLabel = "Undo",
-                                        duration = SnackbarDuration.Short
-                                    )
-                                    if (result == SnackbarResult.ActionPerformed) {
-                                        createdTrashEntities.forEach { viewModel.restoreFromTrash(it) }
-                                    }
-                                }
-                            }
-                        }) {
+                        IconButton(onClick = { showMultiTrashConfirm = true }) {
                             Icon(Icons.Default.Delete, contentDescription = "Move Selected to Trash", tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 )
             } else {
                 AdeelTopBar(
-                    title = if (isTrashActive) "Recently Deleted" else stringResource(id = R.string.files_title),
-                    onBackClick = if (isTrashActive) { { viewModel.setTrashViewActive(false) } } else null,
+                    title = stringResource(id = R.string.files_title),
                     actions = {
-                        if (!isTrashActive) {
-                            IconButton(onClick = { importPdfsLauncher.launch(arrayOf("application/pdf")) }) {
-                                Icon(Icons.Default.InsertDriveFile, contentDescription = "Import PDFs")
-                            }
+                        IconButton(onClick = { importPdfsLauncher.launch(arrayOf("application/pdf")) }) {
+                            Icon(Icons.Default.InsertDriveFile, contentDescription = "Import PDFs")
+                        }
 
-                            Box {
-                                IconButton(onClick = { showSortMenu = true }) {
-                                    Icon(Icons.Default.Sort, contentDescription = "Sort Files")
-                                }
-                                DropdownMenu(
-                                    expanded = showSortMenu,
-                                    onDismissRequest = { showSortMenu = false }
-                                ) {
-                                    SortOption.entries.forEach { option ->
-                                        DropdownMenuItem(
-                                            text = { Text(option.title) },
-                                            onClick = {
-                                                showSortMenu = false
-                                                viewModel.onSortChanged(option)
-                                            }
-                                        )
-                                    }
+                        Box {
+                            IconButton(onClick = { showSortMenu = true }) {
+                                Icon(Icons.Default.Sort, contentDescription = "Sort Files")
+                            }
+                            DropdownMenu(
+                                expanded = showSortMenu,
+                                onDismissRequest = { showSortMenu = false }
+                            ) {
+                                SortOption.entries.forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(option.title) },
+                                        onClick = {
+                                            showSortMenu = false
+                                            viewModel.onSortChanged(option)
+                                        }
+                                    )
                                 }
                             }
+                        }
 
-                            IconButton(onClick = { viewModel.setTrashViewActive(true) }) {
-                                Icon(Icons.Outlined.Delete, contentDescription = "Recently Deleted", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+                        IconButton(onClick = onTrashClick) {
+                            Icon(Icons.Outlined.Delete, contentDescription = "Recently Deleted", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 )
             }
         },
         bottomBar = {
-            if (isMultiSelectActive && !isTrashActive) {
+            if (isMultiSelectActive) {
                 Surface(
                     tonalElevation = 6.dp,
                     shadowElevation = 8.dp,
@@ -299,21 +267,7 @@ fun FilesScreen(
                             }
                         }
 
-                        IconButton(onClick = {
-                            val entities = selectedItems.map { it.entity }
-                            viewModel.deleteSelectedToTrash(entities) { createdTrashEntities ->
-                                coroutineScope.launch {
-                                    val result = snackbarHostState.showSnackbar(
-                                        message = "Moved ${entities.size} file(s) to Trash",
-                                        actionLabel = "Undo",
-                                        duration = SnackbarDuration.Short
-                                    )
-                                    if (result == SnackbarResult.ActionPerformed) {
-                                        createdTrashEntities.forEach { viewModel.restoreFromTrash(it) }
-                                    }
-                                }
-                            }
-                        }) {
+                        IconButton(onClick = { showMultiTrashConfirm = true }) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(Icons.Default.Delete, contentDescription = "Trash", tint = MaterialTheme.colorScheme.error)
                                 Text("Trash", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
@@ -338,311 +292,235 @@ fun FilesScreen(
                 query = searchQuery,
                 onQueryChange = viewModel::onSearchQueryChanged,
                 onClearQuery = { viewModel.onSearchQueryChanged("") },
-                placeholderText = if (isTrashActive) "Search deleted PDFs..." else "Search saved PDFs...",
+                placeholderText = "Search saved PDFs...",
                 modifier = Modifier.padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm)
             )
 
-            if (!isTrashActive) {
-                Box(
-                    modifier = Modifier.fillMaxWidth()
+            Box(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(start = Dimens.SpaceLg, end = Dimens.SpaceXl, top = Dimens.SpaceXs, bottom = Dimens.SpaceXs),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(start = Dimens.SpaceLg, end = Dimens.SpaceXl, top = Dimens.SpaceXs, bottom = Dimens.SpaceXs),
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
-                    ) {
-                        FileCategoryFilter.entries.forEach { filter ->
-                            CategoryChip(
-                                text = filter.title,
-                                isSelected = selectedFilter == filter,
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    viewModel.onFilterChanged(filter)
-                                }
-                            )
-                        }
+                    FileCategoryFilter.entries.forEach { filter ->
+                        CategoryChip(
+                            text = filter.title,
+                            isSelected = selectedFilter == filter,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.onFilterChanged(filter)
+                            }
+                        )
                     }
+                }
 
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .width(Dimens.SpaceXl)
-                            .matchParentSize()
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(
-                                        Color.Transparent,
-                                        MaterialTheme.colorScheme.background
-                                    )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(Dimens.SpaceXl)
+                        .matchParentSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    MaterialTheme.colorScheme.background
                                 )
                             )
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(Dimens.SpaceXs))
+                        )
+                )
             }
 
-            if (isTrashActive) {
-                if (trashList.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(Dimens.SpaceLg),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        EmptyState(
-                            title = "Trash is Empty",
-                            description = "Deleted files will appear here for 30 days before permanent deletion.",
-                            icon = Icons.Default.Delete
-                        )
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(Dimens.SpaceLg),
-                        verticalArrangement = Arrangement.spacedBy(Dimens.GapCards)
-                    ) {
-                        items(trashList, key = { it.id }, contentType = { "trash_item" }) { trashItem ->
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(72.dp),
-                                shape = RoundedCornerShape(Dimens.RadiusMedium),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = Dimens.SpaceMd),
-                                    verticalAlignment = Alignment.CenterVertically
+            Spacer(modifier = Modifier.height(Dimens.SpaceXs))
+
+            if (historyUiList.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(Dimens.SpaceLg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    EmptyState(
+                        title = if (searchQuery.isNotEmpty()) stringResource(id = R.string.search_empty) else stringResource(id = R.string.files_empty_title),
+                        description = if (searchQuery.isNotEmpty()) searchQuery else stringResource(id = R.string.files_empty_subtitle),
+                        icon = if (searchQuery.isNotEmpty()) Icons.Default.Search else Icons.Default.InsertDriveFile,
+                        actionButton = {
+                            if (searchQuery.isEmpty()) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = formatMiddleEllipsis(trashItem.displayName, 28),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = "Deleted · ${formatSize(trashItem.sizeBytes)}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-
-                                    IconButton(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            viewModel.restoreFromTrash(trashItem)
-                                        }
-                                    ) {
-                                        Icon(imageVector = Icons.Default.Refresh, contentDescription = "Restore", tint = MaterialTheme.colorScheme.primary)
-                                    }
-
-                                    IconButton(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            viewModel.permanentlyDeleteTrash(trashItem)
-                                        }
-                                    ) {
-                                        Icon(imageVector = Icons.Default.Clear, contentDescription = "Delete Permanently", tint = MaterialTheme.colorScheme.error)
-                                    }
+                                    PrimaryButton(
+                                        text = "Import PDF",
+                                        onClick = { importPdfsLauncher.launch(arrayOf("application/pdf")) }
+                                    )
                                 }
                             }
                         }
-                    }
+                    )
                 }
             } else {
-                if (historyUiList.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(Dimens.SpaceLg),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        EmptyState(
-                            title = if (searchQuery.isNotEmpty()) stringResource(id = R.string.search_empty) else stringResource(id = R.string.files_empty_title),
-                            description = if (searchQuery.isNotEmpty()) searchQuery else stringResource(id = R.string.files_empty_subtitle),
-                            icon = if (searchQuery.isNotEmpty()) Icons.Default.Search else Icons.Default.InsertDriveFile,
-                            actionButton = {
-                                if (searchQuery.isEmpty()) {
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
-                                    ) {
-                                        PrimaryButton(
-                                            text = "Import PDF",
-                                            onClick = { importPdfsLauncher.launch(arrayOf("application/pdf")) }
-                                        )
-                                    }
-                                }
+                val grouped = historyUiList.groupBy { it.dateGroup }
+
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
+                ) {
+                    DateGroup.entries.forEach { group ->
+                        val groupItems = grouped[group]
+                        if (!groupItems.isNullOrEmpty()) {
+                            item(key = "header_${group.name}") {
+                                SectionHeader(title = group.title)
                             }
-                        )
-                    }
-                } else {
-                    val grouped = historyUiList.groupBy { it.dateGroup }
 
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd),
-                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
-                    ) {
-                        DateGroup.entries.forEach { group ->
-                            val groupItems = grouped[group]
-                            if (!groupItems.isNullOrEmpty()) {
-                                item(key = "header_${group.name}") {
-                                    SectionHeader(title = group.title)
-                                }
+                            items(groupItems, key = { it.entity.id }, contentType = { "file_row" }) { uiItem ->
+                                val item = uiItem.entity
+                                val uri = uiItem.parsedUri
+                                val isSelected = selectedItemIds.contains(item.id)
+                                var menuExpanded by remember { mutableStateOf(false) }
 
-                                items(groupItems, key = { it.entity.id }, contentType = { "file_row" }) { uiItem ->
-                                    val item = uiItem.entity
-                                    val uri = uiItem.parsedUri
-                                    val isSelected = selectedItemIds.contains(item.id)
-                                    var menuExpanded by remember { mutableStateOf(false) }
-
-                                    CompactFileRow(
-                                        fileName = item.fileName,
-                                        toolLabel = uiItem.toolLabel,
-                                        pageCount = item.pageCount,
-                                        fileSizeText = uiItem.fileSizeText,
-                                        formattedDate = uiItem.formattedDate,
-                                        isBackedUp = item.syncStatus == "SYNCED",
-                                        isMissingOnPhone = uiItem.isMissingOnPhone,
-                                        fileUri = item.fileUri,
-                                        isSelected = isSelected,
-                                        isMultiSelectActive = isMultiSelectActive,
-                                        onClick = {
-                                            if (isMultiSelectActive) {
-                                                viewModel.toggleItemSelection(item.id)
-                                            } else if (uiItem.isMissingOnPhone) {
-                                                missingFileItem = item
-                                            } else {
-                                                onOpenFile(uri)
-                                            }
-                                        },
-                                        onLongClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                CompactFileRow(
+                                    fileName = item.fileName,
+                                    toolLabel = uiItem.toolLabel,
+                                    pageCount = item.pageCount,
+                                    fileSizeText = uiItem.fileSizeText,
+                                    formattedDate = uiItem.formattedDate,
+                                    isBackedUp = item.syncStatus == "SYNCED",
+                                    isMissingOnPhone = uiItem.isMissingOnPhone,
+                                    fileUri = item.fileUri,
+                                    isSelected = isSelected,
+                                    isMultiSelectActive = isMultiSelectActive,
+                                    onClick = {
+                                        if (isMultiSelectActive) {
                                             viewModel.toggleItemSelection(item.id)
-                                        },
-                                        actions = {
-                                            Box {
-                                                IconButton(onClick = { menuExpanded = true }) {
-                                                    Icon(imageVector = Icons.Default.MoreVert, contentDescription = "More options")
-                                                }
+                                        } else if (uiItem.isMissingOnPhone) {
+                                            missingFileItem = item
+                                        } else {
+                                            onOpenFile(uri)
+                                        }
+                                    },
+                                    onLongClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        viewModel.toggleItemSelection(item.id)
+                                    },
+                                    actions = {
+                                        Box {
+                                            IconButton(onClick = { menuExpanded = true }) {
+                                                Icon(imageVector = Icons.Default.MoreVert, contentDescription = "More options")
+                                            }
 
-                                                DropdownMenu(
-                                                    expanded = menuExpanded,
-                                                    onDismissRequest = { menuExpanded = false }
-                                                ) {
-                                                    if (uiItem.isMissingOnPhone) {
-                                                        DropdownMenuItem(
-                                                            text = { Text("Locate File") },
-                                                            leadingIcon = { Icon(Icons.Default.FindInPage, contentDescription = null) },
-                                                            onClick = {
-                                                                menuExpanded = false
-                                                                relocatingItem = item
-                                                                locateFileLauncher.launch(arrayOf("application/pdf"))
-                                                            }
-                                                        )
-                                                        DropdownMenuItem(
-                                                            text = { Text("Remove from List") },
-                                                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
-                                                            onClick = {
-                                                                menuExpanded = false
-                                                                viewModel.removeHistoryItem(item.id)
-                                                            }
-                                                        )
-                                                    } else {
-                                                        DropdownMenuItem(
-                                                            text = { Text("Share") },
-                                                            leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
-                                                            onClick = {
-                                                                menuExpanded = false
-                                                                ShareHelper.shareUri(context, uri)
-                                                            }
-                                                        )
-                                                        DropdownMenuItem(
-                                                            text = { Text("Compress") },
-                                                            leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null) },
-                                                            onClick = {
-                                                                menuExpanded = false
-                                                                onToolSelected(ToolCatalog.COMPRESS, uri)
-                                                            }
-                                                        )
-                                                        DropdownMenuItem(
-                                                            text = { Text("Split") },
-                                                            leadingIcon = { Icon(Icons.Default.Crop, contentDescription = null) },
-                                                            onClick = {
-                                                                menuExpanded = false
-                                                                onToolSelected(ToolCatalog.SPLIT, uri)
-                                                            }
-                                                        )
-                                                        DropdownMenuItem(
-                                                            text = { Text("Rotate") },
-                                                            leadingIcon = { Icon(Icons.Default.RotateRight, contentDescription = null) },
-                                                            onClick = {
-                                                                menuExpanded = false
-                                                                onToolSelected(ToolCatalog.ROTATE, uri)
-                                                            }
-                                                        )
-                                                        DropdownMenuItem(
-                                                            text = { Text("Organize Pages") },
-                                                            leadingIcon = { Icon(Icons.Default.Crop, contentDescription = null) },
-                                                            onClick = {
-                                                                menuExpanded = false
-                                                                onToolSelected(ToolCatalog.ORGANIZE, uri)
-                                                            }
-                                                        )
-                                                        DropdownMenuItem(
-                                                            text = { Text("Protect PDF") },
-                                                            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
-                                                            onClick = {
-                                                                menuExpanded = false
-                                                                onToolSelected(ToolCatalog.PROTECT, uri)
-                                                            }
-                                                        )
-                                                        DropdownMenuItem(
-                                                            text = { Text("Extract Text (OCR)") },
-                                                            leadingIcon = { Icon(Icons.Default.ShortText, contentDescription = null) },
-                                                            onClick = {
-                                                                menuExpanded = false
-                                                                onToolSelected(ToolCatalog.OCR, uri)
-                                                            }
-                                                        )
-                                                        DropdownMenuItem(
-                                                            text = { Text("Rename") },
-                                                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                                                            onClick = {
-                                                                menuExpanded = false
-                                                                renamingItem = item
-                                                            }
-                                                        )
-                                                        DropdownMenuItem(
-                                                            text = { Text("File Details") },
-                                                            leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
-                                                            onClick = {
-                                                                menuExpanded = false
-                                                                detailsItem = item
-                                                            }
-                                                        )
-                                                        DropdownMenuItem(
-                                                            text = { Text("Move to Trash") },
-                                                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
-                                                            onClick = {
-                                                                menuExpanded = false
-                                                                itemToDeleteToTrash = item
-                                                            }
-                                                        )
-                                                    }
+                                            DropdownMenu(
+                                                expanded = menuExpanded,
+                                                onDismissRequest = { menuExpanded = false }
+                                            ) {
+                                                if (uiItem.isMissingOnPhone) {
+                                                    DropdownMenuItem(
+                                                        text = { Text("Locate File") },
+                                                        leadingIcon = { Icon(Icons.Default.FindInPage, contentDescription = null) },
+                                                        onClick = {
+                                                            menuExpanded = false
+                                                            relocatingItem = item
+                                                            locateFileLauncher.launch(arrayOf("application/pdf"))
+                                                        }
+                                                    )
+                                                    DropdownMenuItem(
+                                                        text = { Text("Remove from List") },
+                                                        leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                                                        onClick = {
+                                                            menuExpanded = false
+                                                            viewModel.removeHistoryItem(item.id)
+                                                        }
+                                                    )
+                                                } else {
+                                                    DropdownMenuItem(
+                                                        text = { Text("Share") },
+                                                        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                                                        onClick = {
+                                                            menuExpanded = false
+                                                            ShareHelper.shareUri(context, uri)
+                                                        }
+                                                    )
+                                                    DropdownMenuItem(
+                                                        text = { Text("Compress") },
+                                                        leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null) },
+                                                        onClick = {
+                                                            menuExpanded = false
+                                                            onToolSelected(ToolCatalog.COMPRESS, uri)
+                                                        }
+                                                    )
+                                                    DropdownMenuItem(
+                                                        text = { Text("Split") },
+                                                        leadingIcon = { Icon(Icons.Default.Crop, contentDescription = null) },
+                                                        onClick = {
+                                                            menuExpanded = false
+                                                            onToolSelected(ToolCatalog.SPLIT, uri)
+                                                        }
+                                                    )
+                                                    DropdownMenuItem(
+                                                        text = { Text("Rotate") },
+                                                        leadingIcon = { Icon(Icons.Default.RotateRight, contentDescription = null) },
+                                                        onClick = {
+                                                            menuExpanded = false
+                                                            onToolSelected(ToolCatalog.ROTATE, uri)
+                                                        }
+                                                    )
+                                                    DropdownMenuItem(
+                                                        text = { Text("Organize Pages") },
+                                                        leadingIcon = { Icon(Icons.Default.Crop, contentDescription = null) },
+                                                        onClick = {
+                                                            menuExpanded = false
+                                                            onToolSelected(ToolCatalog.ORGANIZE, uri)
+                                                        }
+                                                    )
+                                                    DropdownMenuItem(
+                                                        text = { Text("Protect PDF") },
+                                                        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                                                        onClick = {
+                                                            menuExpanded = false
+                                                            onToolSelected(ToolCatalog.PROTECT, uri)
+                                                        }
+                                                    )
+                                                    DropdownMenuItem(
+                                                        text = { Text("Extract Text (OCR)") },
+                                                        leadingIcon = { Icon(Icons.Default.ShortText, contentDescription = null) },
+                                                        onClick = {
+                                                            menuExpanded = false
+                                                            onToolSelected(ToolCatalog.OCR, uri)
+                                                        }
+                                                    )
+                                                    DropdownMenuItem(
+                                                        text = { Text("Rename") },
+                                                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                                                        onClick = {
+                                                            menuExpanded = false
+                                                            renamingItem = item
+                                                        }
+                                                    )
+                                                    DropdownMenuItem(
+                                                        text = { Text("File Details") },
+                                                        leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
+                                                        onClick = {
+                                                            menuExpanded = false
+                                                            detailsItem = item
+                                                        }
+                                                    )
+                                                    DropdownMenuItem(
+                                                        text = { Text("Move to Trash") },
+                                                        leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                                                        onClick = {
+                                                            menuExpanded = false
+                                                            itemToDeleteToTrash = item
+                                                        }
+                                                    )
                                                 }
                                             }
                                         }
-                                    )
-                                }
+                                    }
+                                )
                             }
                         }
                     }
@@ -651,7 +529,6 @@ fun FilesScreen(
         }
     }
 
-    // Rename Dialog
     renamingItem?.let { item ->
         RenameFileDialog(
             initialName = item.fileName,
@@ -663,7 +540,6 @@ fun FilesScreen(
         )
     }
 
-    // File Details Sheet
     detailsItem?.let { item ->
         FileInfoBottomSheet(
             fileName = item.fileName,
@@ -675,7 +551,6 @@ fun FilesScreen(
         )
     }
 
-    // Missing File Dialog ("Not on this phone")
     missingFileItem?.let { item ->
         AdeelDialog(
             title = "Not on this phone",
@@ -690,7 +565,6 @@ fun FilesScreen(
         )
     }
 
-    // Move to Trash Confirmation with Undo Snackbar
     itemToDeleteToTrash?.let { item ->
         ConfirmDialog(
             title = "Move to Recently Deleted?",
@@ -712,6 +586,33 @@ fun FilesScreen(
                 }
             },
             onDismiss = { itemToDeleteToTrash = null }
+        )
+    }
+
+    if (showMultiTrashConfirm) {
+        AdeelDialog(
+            title = "Move to Recently Deleted?",
+            message = "Move ${selectedItemIds.size} selected file(s) to Recently Deleted? You can restore them anytime within 30 days.",
+            onDismissRequest = { showMultiTrashConfirm = false },
+            dismissText = "Cancel",
+            confirmText = "Move to Trash",
+            isDestructive = true,
+            onConfirm = {
+                showMultiTrashConfirm = false
+                val selectedEntities = historyUiList.filter { selectedItemIds.contains(it.entity.id) }.map { it.entity }
+                viewModel.deleteSelectedToTrash(selectedEntities) { createdTrashEntities ->
+                    coroutineScope.launch {
+                        val result = snackbarHostState.showSnackbar(
+                            message = "Moved ${selectedEntities.size} file(s) to Trash",
+                            actionLabel = "Undo",
+                            duration = SnackbarDuration.Short
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            createdTrashEntities.forEach { viewModel.restoreFromTrash(it) }
+                        }
+                    }
+                }
+            }
         )
     }
 }
@@ -783,7 +684,7 @@ private fun CompactFileRow(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Default.PictureAsPdf,
+                        imageVector = Icons.Default.InsertDriveFile,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
@@ -798,14 +699,12 @@ private fun CompactFileRow(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = formatMiddleEllipsis(fileName, 24),
+                        text = formatMiddleEllipsis(fileName, 28),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        modifier = Modifier.weight(weight = 1f, fill = false)
                     )
-
                     if (isBackedUp) {
                         Spacer(modifier = Modifier.width(Dimens.SpaceXs))
                         Icon(
@@ -815,104 +714,62 @@ private fun CompactFileRow(
                             modifier = Modifier.size(16.dp)
                         )
                     }
-
                     if (isMissingOnPhone) {
                         Spacer(modifier = Modifier.width(Dimens.SpaceXs))
                         Surface(
-                            color = MaterialTheme.colorScheme.errorContainer,
-                            shape = RoundedCornerShape(4.dp)
+                            shape = RoundedCornerShape(4.dp),
+                            color = MaterialTheme.colorScheme.errorContainer
                         ) {
                             Text(
-                                text = "Not on this phone",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = "Not on phone",
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                             )
                         }
                     }
                 }
-
                 Spacer(modifier = Modifier.height(2.dp))
-
-                val pagesText = pluralStringResource(R.plurals.page_count_plural, pageCount, pageCount)
-                Text(
-                    text = "$toolLabel · $pagesText · $fileSizeText · $formattedDate",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "$toolLabel · $pageCount page${if (pageCount == 1) "" else "s"} · $fileSizeText · $formattedDate",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
             }
 
-            if (!isMultiSelectActive) {
-                actions()
-            }
+            actions()
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RenameFileDialog(
+fun RenameFileDialog(
     initialName: String,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var textValue by remember { mutableStateOf(initialName.substringBeforeLast('.')) }
-    val renameRequester = remember { BringIntoViewRequester() }
-    val coroutineScope = rememberCoroutineScope()
-
-    val doConfirm = {
-        if (textValue.isNotBlank()) {
-            val newFullName = if (textValue.endsWith(".pdf", ignoreCase = true)) {
-                textValue
-            } else {
-                "$textValue.pdf"
-            }
-            onConfirm(newFullName)
-        }
-    }
-
+    var name by remember { mutableStateOf(initialName.substringBeforeLast(".pdf")) }
     AdeelDialog(
-        title = "Rename File",
+        title = "Rename PDF",
         onDismissRequest = onDismiss,
-        onConfirm = doConfirm,
         confirmText = "Rename",
-        dismissText = stringResource(id = R.string.action_cancel),
-        confirmEnabled = textValue.isNotBlank(),
-        content = {
-            Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
-                Text(
-                    text = "Enter a new name for this PDF:",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedTextField(
-                    value = textValue,
-                    onValueChange = { textValue = it },
-                    singleLine = true,
-                    label = { Text("File Name") },
-                    suffix = { Text(".pdf") },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Text,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = { doConfirm() }
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .bringIntoViewRequester(renameRequester)
-                        .onFocusChanged { if (it.isFocused) coroutineScope.launch { renameRequester.bringIntoView() } }
-                )
-            }
-        }
-    )
+        onConfirm = { onConfirm(name) }
+    ) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FileInfoBottomSheet(
+fun FileInfoBottomSheet(
     fileName: String,
     filePath: String,
     fileSizeText: String,
@@ -920,44 +777,22 @@ private fun FileInfoBottomSheet(
     timestamp: Long,
     onDismiss: () -> Unit
 ) {
-    val formattedDate = remember(timestamp) {
-        SimpleDateFormat("MMM dd, yyyy - hh:mm a", Locale.getDefault()).format(Date(timestamp))
-    }
-
-    val pagesStr = pluralStringResource(R.plurals.page_count_plural, pageCount, pageCount)
-
     AdeelBottomSheet(
-        onDismissRequest = onDismiss,
-        title = "File Details"
+        onDismissRequest = onDismiss
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Dimens.SpaceLg),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
         ) {
-            DetailRow(label = "File Name", value = fileName)
-            DetailRow(label = "File Path", value = filePath)
-            DetailRow(label = "File Size", value = fileSizeText)
-            DetailRow(label = "Total Pages", value = pagesStr)
-            DetailRow(label = "Created Date", value = formattedDate)
-
-            Spacer(modifier = Modifier.height(Dimens.SpaceLg))
+            Text(text = "File Details", style = MaterialTheme.typography.titleLarge)
+            Text(text = "Name: $fileName", style = MaterialTheme.typography.bodyMedium)
+            Text(text = "Path: $filePath", style = MaterialTheme.typography.bodySmall)
+            Text(text = "Size: $fileSizeText", style = MaterialTheme.typography.bodyMedium)
+            Text(text = "Pages: $pageCount", style = MaterialTheme.typography.bodyMedium)
+            Text(text = "Created: ${SimpleDateFormat("MMM dd, yyyy · hh:mm a", Locale.US).format(Date(timestamp))}", style = MaterialTheme.typography.bodyMedium)
         }
-    }
-}
-
-@Composable
-private fun DetailRow(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
     }
 }
 

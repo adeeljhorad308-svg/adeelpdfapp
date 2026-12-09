@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,6 +37,7 @@ fun SettingsScreen(
     onAboutClick: () -> Unit,
     onPrivacyClick: () -> Unit,
     onSignInClick: () -> Unit,
+    onRecentlyDeletedClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
@@ -351,6 +353,14 @@ fun SettingsScreen(
                             AppTheme.DARK -> stringResource(id = R.string.settings_theme_dark)
                         },
                         onClick = viewModel::showThemeDialog,
+                        showChevron = true
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    SettingsRow(
+                        icon = Icons.Outlined.Delete,
+                        title = "Recently Deleted",
+                        subtitle = "View and restore deleted files",
+                        onClick = onRecentlyDeletedClick,
                         showChevron = true
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)

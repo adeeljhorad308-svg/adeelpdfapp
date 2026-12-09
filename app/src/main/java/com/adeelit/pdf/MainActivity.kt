@@ -67,6 +67,7 @@ import com.adeelit.pdf.feature.about.AboutScreen
 import com.adeelit.pdf.feature.auth.AuthScreen
 import com.adeelit.pdf.feature.compress.CompressScreen
 import com.adeelit.pdf.feature.files.FilesScreen
+import com.adeelit.pdf.feature.files.TrashScreen
 import com.adeelit.pdf.feature.home.HomeScreen
 import com.adeelit.pdf.feature.imagesepdf.ImagesToPdfScreen
 import com.adeelit.pdf.feature.imagesepdf.ImagesToPdfViewModel
@@ -534,6 +535,9 @@ fun MainAppContent(
                 },
                 onSignInClick = {
                     navController.navigate(AuthRoute)
+                },
+                onTrashClick = {
+                    navController.navigate(TrashRoute)
                 }
             )
         }
@@ -913,6 +917,13 @@ fun MainAppContent(
                 onBackClick = { navController.popBackStack() }
             )
         }
+
+        composable<TrashRoute> {
+            TrashScreen(
+                onBackClick = { navController.popBackStack() },
+                onOpenFile = { uri -> navController.navigate(ViewerRoute(uriString = uri.toString())) }
+            )
+        }
     }
 }
 
@@ -925,7 +936,8 @@ fun MainPagerScreen(
     onToolWithUriSelected: (ToolItem, Uri) -> Unit = { _, _ -> },
     onAboutClick: () -> Unit,
     onPrivacyClick: () -> Unit,
-    onSignInClick: () -> Unit = {}
+    onSignInClick: () -> Unit = {},
+    onTrashClick: () -> Unit = {}
 ) {
     val bottomNavController = rememberNavController()
     val haptic = LocalHapticFeedback.current
@@ -996,14 +1008,16 @@ fun MainPagerScreen(
                 FilesScreen(
                     onSelectFileClick = onOpenPdfClick,
                     onOpenFile = onOpenFile,
-                    onToolSelected = onToolWithUriSelected
+                    onToolSelected = onToolWithUriSelected,
+                    onTrashClick = onTrashClick
                 )
             }
             composable("settings_tab") {
                 SettingsScreen(
                     onAboutClick = onAboutClick,
                     onPrivacyClick = onPrivacyClick,
-                    onSignInClick = onSignInClick
+                    onSignInClick = onSignInClick,
+                    onRecentlyDeletedClick = onTrashClick
                 )
             }
         }

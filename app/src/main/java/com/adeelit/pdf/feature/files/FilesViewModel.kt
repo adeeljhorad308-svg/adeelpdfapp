@@ -32,6 +32,9 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.flow.first
 
 data class FileHistoryUiItem(
     val entity: PdfHistoryEntity,
@@ -68,6 +71,31 @@ class FilesViewModel @Inject constructor(
     private val pdfHistoryDao: PdfHistoryDao,
     private val trashDao: TrashDao
 ) : ViewModel() {
+
+    init {
+        purgeExpiredTrash()
+    }
+
+    private fun purgeExpiredTrash() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val currentTime = System.currentTimeMillis()
+                val expired = trashDao.getExpiredItems(currentTime)
+                expired.forEach { item ->
+                    try {
+                        val file = File(item.originalPath)
+                        if (file.exists()) {
+                            file.delete()
+                        }
+                    } catch (_: Exception) {}
+                    trashDao.deleteById(item.id)
+                    markCloudTombstone(item.uuid)
+                }
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to purge expired trash items")
+            }
+        }
+    }
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -279,6 +307,60 @@ class FilesViewModel @Inject constructor(
                 }
             } catch (_: Exception) {}
             trashDao.deleteById(trashEntity.id)
+            markCloudTombstone(trashEntity.uuid)
+        }
+    }
+
+    fun permanentlyDeleteSelectedTrash(items: List<TrashEntity>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            items.forEach { trashEntity ->
+                try {
+                    val file = File(trashEntity.originalPath)
+                    if (file.exists()) {
+                        file.delete()
+                    }
+                } catch (_: Exception) {}
+                trashDao.deleteById(trashEntity.id)
+                markCloudTombstone(trashEntity.uuid)
+            }
+            withContext(Dispatchers.Main) {
+                clearSelection()
+            }
+        }
+    }
+
+    fun emptyTrash() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val allTrash = trashDao.getAllTrashFlow().first()
+            allTrash.forEach { trashEntity ->
+                try {
+                    val file = File(trashEntity.originalPath)
+                    if (file.exists()) {
+                        file.delete()
+                    }
+                } catch (_: Exception) {}
+                trashDao.deleteById(trashEntity.id)
+                markCloudTombstone(trashEntity.uuid)
+            }
+            withContext(Dispatchers.Main) {
+                clearSelection()
+            }
+        }
+    }
+
+    private fun markCloudTombstone(uuid: String) {
+        if (uuid.isBlank()) return
+        try {
+            val user = FirebaseAuth.getInstance().currentUser
+            if (user != null && !user.isAnonymous) {
+                val uid = user.uid
+                val firestore = FirebaseFirestore.getInstance()
+                firestore.collection("users").document(uid)
+                    .collection("history").document(uuid)
+                    .update("deleted", true, "updatedAt", System.currentTimeMillis())
+            }
+        } catch (e: Exception) {
+            Timber.w(e, "Could not update cloud tombstone for $uuid")
         }
     }
 

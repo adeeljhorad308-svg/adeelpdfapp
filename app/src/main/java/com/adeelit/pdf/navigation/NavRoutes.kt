@@ -21,6 +21,9 @@ object AuthRoute
 object AboutRoute
 
 @Serializable
+object TrashRoute
+
+@Serializable
 data class RotateRoute(val initialUri: String? = null)
 
 @Serializable
