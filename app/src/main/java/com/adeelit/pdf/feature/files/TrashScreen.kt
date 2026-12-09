@@ -84,6 +84,7 @@ fun TrashScreen(
     modifier: Modifier = Modifier,
     viewModel: FilesViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -115,9 +116,9 @@ fun TrashScreen(
                                     id = it.uuid.ifEmpty { it.id.toString() },
                                     fileName = it.displayName,
                                     filePath = it.originalPath,
-                                    fileUri = it.originalPath,
+                                    fileUri = it.fileUri,
                                     toolTypeCode = "trash",
-                                    pageCount = 1,
+                                    pageCount = it.pageCount,
                                     fileSize = it.sizeBytes
                                 )
                             })
@@ -162,9 +163,9 @@ fun TrashScreen(
                                                     id = it.uuid.ifEmpty { it.id.toString() },
                                                     fileName = it.displayName,
                                                     filePath = it.originalPath,
-                                                    fileUri = it.originalPath,
+                                                    fileUri = it.fileUri,
                                                     toolTypeCode = "trash",
-                                                    pageCount = 1,
+                                                    pageCount = it.pageCount,
                                                     fileSize = it.sizeBytes
                                                 )
                                             })
@@ -211,7 +212,7 @@ fun TrashScreen(
                                     duration = SnackbarDuration.Short
                                 )
                                 if (result == SnackbarResult.ActionPerformed && selected.isNotEmpty()) {
-                                    onOpenFile(Uri.parse(selected.first().originalPath))
+                                    onOpenFile(Uri.parse(selected.first().fileUri.ifEmpty { selected.first().originalPath }))
                                 }
                             }
                         }) {
@@ -282,7 +283,7 @@ fun TrashScreen(
                                 if (isMultiSelectActive) {
                                     viewModel.toggleItemSelection(itemId)
                                 } else {
-                                    onOpenFile(Uri.parse(trashItem.originalPath))
+                                    onOpenFile(Uri.parse(trashItem.fileUri.ifEmpty { trashItem.originalPath }))
                                 }
                             },
                             onLongClick = {
@@ -300,7 +301,7 @@ fun TrashScreen(
                                         duration = SnackbarDuration.Short
                                     )
                                     if (result == SnackbarResult.ActionPerformed) {
-                                        onOpenFile(Uri.parse(trashItem.originalPath))
+                                        onOpenFile(Uri.parse(trashItem.fileUri.ifEmpty { trashItem.originalPath }))
                                     }
                                 }
                             },
@@ -323,10 +324,20 @@ fun TrashScreen(
             isDestructive = true,
             onConfirm = {
                 itemToDeleteForever = null
-                viewModel.permanentlyDeleteTrash(item)
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar("Deleted forever")
-                }
+                viewModel.permanentlyDeleteTrash(
+                    context = context,
+                    trashEntity = item,
+                    onSuccess = {
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar("Deleted forever")
+                        }
+                    },
+                    onError = { msg ->
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(msg)
+                        }
+                    }
+                )
             }
         )
     }
@@ -340,11 +351,19 @@ fun TrashScreen(
             isDestructive = true,
             onConfirm = {
                 showEmptyTrashConfirm = false
-                val count = trashList.size
-                viewModel.emptyTrash()
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar("Emptied trash ($count files deleted)")
-                }
+                viewModel.emptyTrash(
+                    context = context,
+                    onSuccess = { count ->
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar("Emptied trash ($count files deleted)")
+                        }
+                    },
+                    onError = { msg ->
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(msg)
+                        }
+                    }
+                )
             }
         )
     }
@@ -360,10 +379,20 @@ fun TrashScreen(
             onConfirm = {
                 showMultiDeleteConfirm = false
                 val selected = trashList.filter { selectedItemIds.contains(it.uuid.ifEmpty { it.id.toString() }) || selectedItemIds.contains(it.id.toString()) }
-                viewModel.permanentlyDeleteSelectedTrash(selected)
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar("Deleted $selectedCount file(s) forever")
-                }
+                viewModel.permanentlyDeleteSelectedTrash(
+                    context = context,
+                    items = selected,
+                    onSuccess = { count ->
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar("Deleted $count file(s) forever")
+                        }
+                    },
+                    onError = { msg ->
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(msg)
+                        }
+                    }
+                )
             }
         )
     }
@@ -382,8 +411,7 @@ private fun TrashItemRow(
 ) {
     val context = LocalContext.current
     val thumbnailBitmap by produceState<Bitmap?>(initialValue = null, key1 = trashItem.originalPath) {
-        value = PdfThumbnailHelper.getThumbnail(context,
-            trashItem.originalPath, pageIndex = 0, targetWidthDp = 40)
+        value = PdfThumbnailHelper.getThumbnail(context, trashItem.originalPath, pageIndex = 0, targetWidthDp = 40)
     }
 
     var showRowMenu by remember { mutableStateOf(false) }

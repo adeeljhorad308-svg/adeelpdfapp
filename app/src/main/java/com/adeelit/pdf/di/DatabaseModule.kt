@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.adeelit.pdf.data.local.AdeelPdfDatabase
 import com.adeelit.pdf.data.local.MIGRATION_3_4
 import com.adeelit.pdf.data.local.MIGRATION_4_5
+import com.adeelit.pdf.data.local.MIGRATION_5_6
 import com.adeelit.pdf.data.local.dao.PdfHistoryDao
 import com.adeelit.pdf.data.local.dao.TrashDao
 import dagger.Module
@@ -25,7 +26,7 @@ object DatabaseModule {
             context,
             AdeelPdfDatabase::class.java,
             "adeel_pdf_database"
-        ).addMigrations(MIGRATION_3_4, MIGRATION_4_5).build()
+        ).addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build()
     }
 
     @Provides

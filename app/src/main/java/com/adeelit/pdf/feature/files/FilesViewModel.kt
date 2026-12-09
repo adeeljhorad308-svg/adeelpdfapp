@@ -1,12 +1,13 @@
 package com.adeelit.pdf.feature.files
 
+import android.app.Application
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.provider.OpenableColumns
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.adeelit.pdf.data.local.dao.PdfHistoryDao
 import com.adeelit.pdf.data.local.dao.TrashDao
@@ -68,9 +69,10 @@ enum class SortOption(val title: String) {
 
 @HiltViewModel
 class FilesViewModel @Inject constructor(
+    application: Application,
     private val pdfHistoryDao: PdfHistoryDao,
     private val trashDao: TrashDao
-) : ViewModel() {
+) : AndroidViewModel(application) {
 
     init {
         purgeExpiredTrash()
@@ -79,20 +81,20 @@ class FilesViewModel @Inject constructor(
     private fun purgeExpiredTrash() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                val context = getApplication<Application>()
                 val currentTime = System.currentTimeMillis()
                 val expired = trashDao.getExpiredItems(currentTime)
                 expired.forEach { item ->
-                    try {
-                        val file = File(item.originalPath)
-                        if (file.exists()) {
-                            file.delete()
-                        }
-                    } catch (_: Exception) {}
-                    trashDao.deleteById(item.id)
-                    markCloudTombstone(item.uuid)
+                    val success = deleteRealFile(context, item)
+                    if (success) {
+                        trashDao.deleteById(item.id)
+                        markCloudTombstone(item.uuid)
+                    } else {
+                        Timber.e("Auto-purge failed to delete real file for ${item.displayName}")
+                    }
                 }
             } catch (e: Exception) {
-                Timber.w(e, "Failed to purge expired trash items")
+                Timber.e(e, "Failed to purge expired trash items")
             }
         }
     }
@@ -251,9 +253,11 @@ class FilesViewModel @Inject constructor(
     fun deleteToTrash(item: PdfHistoryEntity, onUndoAvailable: (TrashEntity) -> Unit) {
         viewModelScope.launch {
             val trashEntity = TrashEntity(
-                uuid = UUID.randomUUID().toString(),
+                uuid = item.id,
                 displayName = item.fileName,
                 originalPath = item.filePath,
+                fileUri = item.fileUri,
+                pageCount = item.pageCount,
                 sizeBytes = item.fileSize
             )
             trashDao.insertTrash(trashEntity)
@@ -267,9 +271,11 @@ class FilesViewModel @Inject constructor(
             val createdTrashEntities = mutableListOf<TrashEntity>()
             items.forEach { item ->
                 val trashEntity = TrashEntity(
-                    uuid = UUID.randomUUID().toString(),
+                    uuid = item.id,
                     displayName = item.fileName,
                     originalPath = item.filePath,
+                    fileUri = item.fileUri,
+                    pageCount = item.pageCount,
                     sizeBytes = item.fileSize
                 )
                 trashDao.insertTrash(trashEntity)
@@ -285,11 +291,12 @@ class FilesViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             pdfHistoryDao.insertHistory(
                 PdfHistoryEntity(
+                    id = trashEntity.uuid.ifEmpty { UUID.randomUUID().toString() },
                     fileName = trashEntity.displayName,
                     filePath = trashEntity.originalPath,
-                    fileUri = trashEntity.originalPath,
+                    fileUri = trashEntity.fileUri.ifEmpty { trashEntity.originalPath },
                     toolTypeCode = "restored",
-                    pageCount = 1,
+                    pageCount = trashEntity.pageCount,
                     fileSize = trashEntity.sizeBytes,
                     timestamp = System.currentTimeMillis()
                 )
@@ -298,52 +305,123 @@ class FilesViewModel @Inject constructor(
         }
     }
 
-    fun permanentlyDeleteTrash(trashEntity: TrashEntity) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
+    private suspend fun deleteRealFile(context: Context, trashEntity: TrashEntity): Boolean = withContext(Dispatchers.IO) {
+        try {
+            var deleted = false
+            val uriString = trashEntity.fileUri.ifEmpty { trashEntity.originalPath }
+            if (uriString.startsWith("content://")) {
+                try {
+                    val uri = Uri.parse(uriString)
+                    val rows = context.contentResolver.delete(uri, null, null)
+                    if (rows > 0) {
+                        deleted = true
+                    }
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to delete content URI: $uriString")
+                }
+            }
+
+            if (!deleted) {
                 val file = File(trashEntity.originalPath)
                 if (file.exists()) {
-                    file.delete()
+                    deleted = file.delete()
                 }
-            } catch (_: Exception) {}
-            trashDao.deleteById(trashEntity.id)
-            markCloudTombstone(trashEntity.uuid)
+            }
+
+            if (!deleted && trashEntity.originalPath.contains("Adeel PDF")) {
+                try {
+                    val selection = "${MediaStore.MediaColumns.DATA} LIKE ?"
+                    val args = arrayOf("%${trashEntity.displayName}")
+                    context.contentResolver.delete(
+                        MediaStore.Files.getContentUri("external"),
+                        selection,
+                        args
+                    )
+                    deleted = true
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to delete via MediaStore query for ${trashEntity.displayName}")
+                }
+            }
+
+            val checkFile = File(trashEntity.originalPath)
+            if (checkFile.exists()) {
+                checkFile.delete()
+            }
+
+            !checkFile.exists()
+        } catch (e: Exception) {
+            Timber.e(e, "Error deleting real file for ${trashEntity.displayName}")
+            false
         }
     }
 
-    fun permanentlyDeleteSelectedTrash(items: List<TrashEntity>) {
+    fun permanentlyDeleteTrash(context: Context, trashEntity: TrashEntity, onSuccess: () -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
-            items.forEach { trashEntity ->
-                try {
-                    val file = File(trashEntity.originalPath)
-                    if (file.exists()) {
-                        file.delete()
-                    }
-                } catch (_: Exception) {}
+            val success = deleteRealFile(context, trashEntity)
+            if (success) {
                 trashDao.deleteById(trashEntity.id)
                 markCloudTombstone(trashEntity.uuid)
+                withContext(Dispatchers.Main) {
+                    onSuccess()
+                }
+            } else {
+                Timber.e("Couldn't delete the real file for ${trashEntity.displayName}")
+                withContext(Dispatchers.Main) {
+                    onError("Couldn't delete the file")
+                }
+            }
+        }
+    }
+
+    fun permanentlyDeleteSelectedTrash(context: Context, items: List<TrashEntity>, onSuccess: (Int) -> Unit, onError: (String) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            var deletedCount = 0
+            var hasError = false
+            items.forEach { trashEntity ->
+                val success = deleteRealFile(context, trashEntity)
+                if (success) {
+                    trashDao.deleteById(trashEntity.id)
+                    markCloudTombstone(trashEntity.uuid)
+                    deletedCount++
+                } else {
+                    hasError = true
+                    Timber.e("Couldn't delete the real file for ${trashEntity.displayName}")
+                }
             }
             withContext(Dispatchers.Main) {
                 clearSelection()
+                if (hasError && deletedCount == 0) {
+                    onError("Couldn't delete the file(s)")
+                } else {
+                    onSuccess(deletedCount)
+                }
             }
         }
     }
 
-    fun emptyTrash() {
+    fun emptyTrash(context: Context, onSuccess: (Int) -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             val allTrash = trashDao.getAllTrashFlow().first()
+            var deletedCount = 0
+            var hasError = false
             allTrash.forEach { trashEntity ->
-                try {
-                    val file = File(trashEntity.originalPath)
-                    if (file.exists()) {
-                        file.delete()
-                    }
-                } catch (_: Exception) {}
-                trashDao.deleteById(trashEntity.id)
-                markCloudTombstone(trashEntity.uuid)
+                val success = deleteRealFile(context, trashEntity)
+                if (success) {
+                    trashDao.deleteById(trashEntity.id)
+                    markCloudTombstone(trashEntity.uuid)
+                    deletedCount++
+                } else {
+                    hasError = true
+                    Timber.e("Couldn't delete the real file for ${trashEntity.displayName}")
+                }
             }
             withContext(Dispatchers.Main) {
                 clearSelection()
+                if (hasError && deletedCount == 0) {
+                    onError("Couldn't delete the files")
+                } else {
+                    onSuccess(deletedCount)
+                }
             }
         }
     }

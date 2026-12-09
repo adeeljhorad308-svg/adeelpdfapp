@@ -142,9 +142,10 @@
 ## Trash Safety Bug, Professional Trash Redesign & Confirm Everywhere (Dec 2026)
 - **Status**: Completed & Verified
 - **Changed Files & Fixes**:
-  - **Trash Safety Bug & Redesign**: Fixed trash safety bug where tapping red X deleted the Room row instantly without deleting the real file from disk (`Documents/Adeel PDF`), thumbnail cache, or marking cloud history entry as deleted (tombstone). Redesigned Recently Deleted into `TrashScreen.kt` featuring top bar with "Recently Deleted", `⋮` menu ("Select", "Empty trash" with AdeelDialog confirmation), info line `"Files are deleted forever after 30 days"`, 72 dp rows with 40x52 dp first-page thumbnail, name with middle ellipsis, `"Deleted 3 Dec · 24 days left · 341 KB"`, and ONE `⋮` per row with labelled actions "Restore" and "Delete forever". Added auto-purge on startup for items older than 30 days.
-  - **Confirm Everywhere**: Audited and secured all destructive/irreversible actions with proper `AdeelDialog` containing [Cancel] and verb button (never "OK"): Trash deletion (single and multi-select with count), Empty trash, Files multi-select Move to Trash, Clear temporary cache, Restore backup, Discard changes when leaving Sign / Watermark / Page Numbers / Merge with unsaved work (back button + hardware BackHandler), and Stop processing job cancellation.
-  - **Evidence**: Verified real file deletion with unit test `TrashDeletionTest.kt`. Captured REAL adb screencaps and `ls` before/after in `test_evidence/trash_gemini/`.
+  - **Trash Real File Deletion & URI Fix**: Updated `TrashEntity` and Room migration (v5 to v6) to store `fileUri` and `pageCount`. Fixed permanent deletion (`permanentlyDeleteTrash`, `permanentlyDeleteSelectedTrash`, `emptyTrash`, 30-day auto-purge) to delete the real file via `ContentResolver` (`contentResolver.delete(uri, null, null)`), MediaStore, and File path fallback. If real file deletion fails, it logs with `Timber` and surfaces `"Couldn't delete the file"`, preventing removal of the trash row.
+  - **Restore & Page Count**: Restoring from trash now correctly keeps the real URI (`fileUri`) and real page count (`pageCount`), removing the hardcoded `pageCount = 1`.
+  - **Professional Trash Redesign & Confirm Everywhere**: Redesigned Recently Deleted into `TrashScreen.kt` with top bar, `⋮` menu, info line, 72 dp rows, 40x52 dp thumbnails, and labelled actions. Secured all destructive actions with `AdeelDialog`.
+  - **Evidence**: Verified with unit test `TrashDeletionTest.kt`. Captured REAL adb screencaps and `ls` outputs in `test_evidence/trash_gemini2/`.
 - **Build & Test Outputs**:
   - Debug Build: `./gradlew :app:assembleDebug` -> `BUILD SUCCESSFUL`
   - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`
