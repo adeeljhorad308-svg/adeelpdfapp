@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -138,6 +141,8 @@ fun OrganizeScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                        .imePadding()
+                        .navigationBarsPadding()
                         .padding(Dimens.SpaceLg),
                     verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
@@ -148,8 +153,10 @@ fun OrganizeScreen(
                         onClick = onSelectFileClick
                     )
 
+                    val count = state.pageOrder.size
+                    val pagesStr = pluralStringResource(R.plurals.page_count_plural, count, count)
                     Text(
-                        text = "Page Order (${state.pageOrder.size} pages)",
+                        text = "Page Order ($pagesStr)",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )

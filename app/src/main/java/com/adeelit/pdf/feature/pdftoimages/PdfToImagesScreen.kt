@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.res.pluralStringResource
+import com.adeelit.pdf.R
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.MaterialTheme
@@ -81,6 +85,8 @@ fun PdfToImagesScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                        .imePadding()
+                        .navigationBarsPadding()
                         .padding(Dimens.SpaceLg),
                     verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
@@ -97,8 +103,10 @@ fun PdfToImagesScreen(
                         onClick = {}
                     )
 
+                    val pageCount = state.documentInfo.pageCount
+                    val pagesStr = pluralStringResource(R.plurals.page_count_plural, pageCount, pageCount)
                     PrimaryButton(
-                        text = "Extract ${state.documentInfo.pageCount} Pages as JPG",
+                        text = "Extract $pagesStr as JPG",
                         onClick = { viewModel.startConversion() }
                     )
                 }

@@ -9,10 +9,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Compress
@@ -34,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,6 +76,8 @@ fun ResultScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .imePadding()
+                .navigationBarsPadding()
                 .padding(Dimens.SpaceLg)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -89,7 +97,6 @@ fun ResultScreen(
                 onClick = onOpenClick
             )
 
-            // ONE row of 3 equal-width action buttons: Share · Compress · Rename (icon ABOVE one-line 12sp label, 64dp tall)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
@@ -134,18 +141,19 @@ fun ResultScreen(
 
     if (showRenameDialog) {
         var newNameInput by remember { mutableStateOf(jobOutput.outputFileName.substringBeforeLast('.')) }
+        val doRename = {
+            if (newNameInput.isNotBlank()) {
+                val fullNewName = if (newNameInput.endsWith(".pdf", ignoreCase = true)) newNameInput else "$newNameInput.pdf"
+                if (onRenameConfirm != null) {
+                    onRenameConfirm(fullNewName)
+                }
+                showRenameDialog = false
+            }
+        }
         AdeelDialog(
             title = "Rename PDF",
             onDismissRequest = { showRenameDialog = false },
-            onConfirm = {
-                if (newNameInput.isNotBlank()) {
-                    val fullNewName = if (newNameInput.endsWith(".pdf", ignoreCase = true)) newNameInput else "$newNameInput.pdf"
-                    if (onRenameConfirm != null) {
-                        onRenameConfirm(fullNewName)
-                    }
-                    showRenameDialog = false
-                }
-            },
+            onConfirm = { doRename() },
             confirmText = "Rename",
             dismissText = stringResource(id = R.string.action_cancel),
             content = {
@@ -155,6 +163,8 @@ fun ResultScreen(
                     label = { Text("File Name") },
                     singleLine = true,
                     suffix = { Text(".pdf") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { doRename() }),
                     modifier = Modifier.fillMaxWidth()
                 )
             }

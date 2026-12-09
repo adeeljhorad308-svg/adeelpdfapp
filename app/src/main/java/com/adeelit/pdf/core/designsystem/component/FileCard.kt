@@ -26,9 +26,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.adeelit.pdf.R
 import com.adeelit.pdf.core.designsystem.theme.AdeelPdfTheme
 import com.adeelit.pdf.core.designsystem.theme.Dimens
 
@@ -90,7 +92,8 @@ fun FileCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val detailsText = if (pageCount > 0) {
-                        "$pageCount pages · $fileSizeText"
+                        val pagesStr = pluralStringResource(R.plurals.page_count_plural, pageCount, pageCount)
+                        "$pagesStr · $fileSizeText"
                     } else {
                         fileSizeText
                     }

@@ -2,6 +2,7 @@ package com.adeelit.pdf.feature.split
 
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,8 +10,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -20,10 +26,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,7 +50,9 @@ import com.adeelit.pdf.core.designsystem.component.ResultScreen
 import com.adeelit.pdf.core.designsystem.component.SectionHeader
 import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.core.pdf.params.SplitMode
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SplitScreen(
     onBackClick: () -> Unit,
@@ -131,6 +143,9 @@ fun SplitScreen(
                 )
             }
 
+            val fieldRequester = remember { BringIntoViewRequester() }
+            val coroutineScope = rememberCoroutineScope()
+
             Scaffold(
                 topBar = {
                     AdeelTopBar(
@@ -144,6 +159,8 @@ fun SplitScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                        .imePadding()
+                        .navigationBarsPadding()
                         .padding(Dimens.SpaceLg)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
@@ -175,16 +192,25 @@ fun SplitScreen(
                             label = { Text("Page Ranges") },
                             placeholder = { Text("e.g. 1-3, 5, 7-10") },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { viewModel.startSplit() }),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .bringIntoViewRequester(fieldRequester)
+                                .onFocusChanged { if (it.isFocused) coroutineScope.launch { fieldRequester.bringIntoView() } }
                         )
                     } else {
                         OutlinedTextField(
                             value = state.pagesPerSplit.toString(),
                             onValueChange = { val n = it.toIntOrNull() ?: 1; viewModel.setPagesPerSplit(n) },
                             label = { Text("Pages per file (N)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { viewModel.startSplit() }),
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .bringIntoViewRequester(fieldRequester)
+                                .onFocusChanged { if (it.isFocused) coroutineScope.launch { fieldRequester.bringIntoView() } }
                         )
                     }
 

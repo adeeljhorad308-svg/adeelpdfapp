@@ -407,16 +407,9 @@ fun SettingsScreen(
                         title = "App Lock",
                         subtitle = "Biometric prompt on app open",
                         trailingContent = {
-                            Switch(
+                            AdeelSwitch(
                                 checked = uiState.appLockEnabled,
-                                onCheckedChange = { viewModel.setAppLockEnabled(it) },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = MaterialTheme.colorScheme.primary,
-                                    checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
-                                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    uncheckedBorderColor = MaterialTheme.colorScheme.outline
-                                )
+                                onCheckedChange = { viewModel.setAppLockEnabled(it) }
                             )
                         }
                     )

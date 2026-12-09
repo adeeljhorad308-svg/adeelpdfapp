@@ -1,14 +1,22 @@
 package com.adeelit.pdf.feature.pagenumbers
 
 import android.net.Uri
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material3.FilterChip
@@ -19,9 +27,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,7 +47,9 @@ import com.adeelit.pdf.core.designsystem.component.ResultScreen
 import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.core.pdf.params.PageNumberFormat
 import com.adeelit.pdf.core.pdf.params.PageNumberPosition
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PageNumbersScreen(
     onBackClick: () -> Unit,
@@ -81,6 +95,9 @@ fun PageNumbersScreen(
         }
 
         is PageNumbersUiState.FileSelected -> {
+            val startNumberRequester = remember { BringIntoViewRequester() }
+            val coroutineScope = rememberCoroutineScope()
+
             Scaffold(
                 topBar = { AdeelTopBar(title = "Page Numbers", onBackClick = onBackClick) },
                 modifier = Modifier.fillMaxSize()
@@ -89,6 +106,9 @@ fun PageNumbersScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                        .imePadding()
+                        .navigationBarsPadding()
+                        .verticalScroll(rememberScrollState())
                         .padding(Dimens.SpaceLg),
                     verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
@@ -159,9 +179,13 @@ fun PageNumbersScreen(
                             input.toIntOrNull()?.let { viewModel.updateStartNumber(it) }
                         },
                         label = { Text("Start Number") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { viewModel.startJob() }),
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewRequester(startNumberRequester)
+                            .onFocusChanged { if (it.isFocused) coroutineScope.launch { startNumberRequester.bringIntoView() } }
                     )
 
                     PrimaryButton(

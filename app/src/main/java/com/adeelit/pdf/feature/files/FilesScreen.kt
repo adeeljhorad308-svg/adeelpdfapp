@@ -19,13 +19,23 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
@@ -322,6 +332,7 @@ fun FilesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .imePadding()
         ) {
             SearchField(
                 query = searchQuery,
@@ -840,6 +851,7 @@ private fun CompactFileRow(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RenameFileDialog(
     initialName: String,
@@ -847,20 +859,24 @@ private fun RenameFileDialog(
     onDismiss: () -> Unit
 ) {
     var textValue by remember { mutableStateOf(initialName.substringBeforeLast('.')) }
+    val renameRequester = remember { BringIntoViewRequester() }
+    val coroutineScope = rememberCoroutineScope()
+
+    val doConfirm = {
+        if (textValue.isNotBlank()) {
+            val newFullName = if (textValue.endsWith(".pdf", ignoreCase = true)) {
+                textValue
+            } else {
+                "$textValue.pdf"
+            }
+            onConfirm(newFullName)
+        }
+    }
 
     AdeelDialog(
         title = "Rename File",
         onDismissRequest = onDismiss,
-        onConfirm = {
-            if (textValue.isNotBlank()) {
-                val newFullName = if (textValue.endsWith(".pdf", ignoreCase = true)) {
-                    textValue
-                } else {
-                    "$textValue.pdf"
-                }
-                onConfirm(newFullName)
-            }
-        },
+        onConfirm = doConfirm,
         confirmText = "Rename",
         dismissText = stringResource(id = R.string.action_cancel),
         confirmEnabled = textValue.isNotBlank(),
@@ -877,7 +893,17 @@ private fun RenameFileDialog(
                     singleLine = true,
                     label = { Text("File Name") },
                     suffix = { Text(".pdf") },
-                    modifier = Modifier.fillMaxWidth()
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { doConfirm() }
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bringIntoViewRequester(renameRequester)
+                        .onFocusChanged { if (it.isFocused) coroutineScope.launch { renameRequester.bringIntoView() } }
                 )
             }
         }
@@ -898,6 +924,8 @@ private fun FileInfoBottomSheet(
         SimpleDateFormat("MMM dd, yyyy - hh:mm a", Locale.getDefault()).format(Date(timestamp))
     }
 
+    val pagesStr = pluralStringResource(R.plurals.page_count_plural, pageCount, pageCount)
+
     AdeelBottomSheet(
         onDismissRequest = onDismiss,
         title = "File Details"
@@ -909,7 +937,7 @@ private fun FileInfoBottomSheet(
             DetailRow(label = "File Name", value = fileName)
             DetailRow(label = "File Path", value = filePath)
             DetailRow(label = "File Size", value = fileSizeText)
-            DetailRow(label = "Total Pages", value = "$pageCount Pages")
+            DetailRow(label = "Total Pages", value = pagesStr)
             DetailRow(label = "Created Date", value = formattedDate)
 
             Spacer(modifier = Modifier.height(Dimens.SpaceLg))

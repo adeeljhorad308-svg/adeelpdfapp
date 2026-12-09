@@ -1,7 +1,13 @@
 package com.adeelit.pdf.feature.auth
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -9,8 +15,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -20,13 +30,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
-import com.adeelit.pdf.core.designsystem.component.SecondaryButton
 import com.adeelit.pdf.core.designsystem.theme.Dimens
+import kotlinx.coroutines.launch
 
 enum class AuthScreenMode {
     LOGIN, SIGN_UP, FORGOT_PASSWORD, VERIFICATION_SENT
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AuthScreen(
     onBackClick: () -> Unit,
@@ -36,6 +47,10 @@ fun AuthScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val coroutineScope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
+
     var mode by remember { mutableStateOf(AuthScreenMode.LOGIN) }
 
     var name by remember { mutableStateOf("") }
@@ -43,6 +58,11 @@ fun AuthScreen(
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+
+    val nameRequester = remember { BringIntoViewRequester() }
+    val emailRequester = remember { BringIntoViewRequester() }
+    val passwordRequester = remember { BringIntoViewRequester() }
+    val confirmPasswordRequester = remember { BringIntoViewRequester() }
 
     LaunchedEffect(uiState) {
         if (uiState is AuthUiState.Success) {
@@ -55,7 +75,12 @@ fun AuthScreen(
     Scaffold(
         topBar = {
             AdeelTopBar(
-                title = "Sign in",
+                title = when (mode) {
+                    AuthScreenMode.LOGIN -> "Sign in"
+                    AuthScreenMode.SIGN_UP -> "Create Account"
+                    AuthScreenMode.FORGOT_PASSWORD -> "Forgot Password"
+                    AuthScreenMode.VERIFICATION_SENT -> "Verification Sent"
+                },
                 onBackClick = onBackClick
             )
         },
@@ -65,8 +90,10 @@ fun AuthScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .imePadding()
+                .navigationBarsPadding()
+                .verticalScroll(scrollState)
                 .padding(Dimens.SpaceXl),
-            verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Top branding
@@ -137,7 +164,12 @@ fun AuthScreen(
                             onValueChange = { name = it },
                             label = { Text("Full Name") },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
+                            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .bringIntoViewRequester(nameRequester)
+                                .onFocusChanged { if (it.isFocused) coroutineScope.launch { nameRequester.bringIntoView() } }
                         )
                         Spacer(modifier = Modifier.height(Dimens.SpaceMd))
                     }
@@ -147,9 +179,23 @@ fun AuthScreen(
                         onValueChange = { email = it },
                         label = { Text("University email") },
                         supportingText = { Text("e.g. 70144738@student.uol.edu.pk") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = if (mode == AuthScreenMode.FORGOT_PASSWORD) ImeAction.Done else ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                            onDone = {
+                                if (mode == AuthScreenMode.FORGOT_PASSWORD && email.isNotBlank()) {
+                                    viewModel.sendPasswordReset(email.trim())
+                                }
+                            }
+                        ),
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewRequester(emailRequester)
+                            .onFocusChanged { if (it.isFocused) coroutineScope.launch { emailRequester.bringIntoView() } }
                     )
                     Spacer(modifier = Modifier.height(Dimens.SpaceMd))
 
@@ -160,7 +206,18 @@ fun AuthScreen(
                             label = { Text("Password") },
                             singleLine = true,
                             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Password,
+                                imeAction = if (mode == AuthScreenMode.SIGN_UP) ImeAction.Next else ImeAction.Done
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                                onDone = {
+                                    if (mode == AuthScreenMode.LOGIN && email.isNotBlank() && password.isNotBlank()) {
+                                        viewModel.signIn(email.trim(), password)
+                                    }
+                                }
+                            ),
                             trailingIcon = {
                                 IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                     Icon(
@@ -169,7 +226,10 @@ fun AuthScreen(
                                     )
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .bringIntoViewRequester(passwordRequester)
+                                .onFocusChanged { if (it.isFocused) coroutineScope.launch { passwordRequester.bringIntoView() } }
                         )
                         Spacer(modifier = Modifier.height(Dimens.SpaceMd))
                     }
@@ -181,8 +241,18 @@ fun AuthScreen(
                             label = { Text("Confirm Password") },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            modifier = Modifier.fillMaxWidth()
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(
+                                onDone = {
+                                    if (mode == AuthScreenMode.SIGN_UP && email.isNotBlank() && password.isNotBlank() && password == confirmPassword) {
+                                        viewModel.signUp(name.trim(), email.trim(), password)
+                                    }
+                                }
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .bringIntoViewRequester(confirmPasswordRequester)
+                                .onFocusChanged { if (it.isFocused) coroutineScope.launch { confirmPasswordRequester.bringIntoView() } }
                         )
                         Spacer(modifier = Modifier.height(Dimens.SpaceMd))
                     }

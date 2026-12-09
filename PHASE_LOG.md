@@ -131,7 +131,10 @@
     - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`
     - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `36 passed, 0 skipped, 0 failed`
 
-
-
-
-
+## IME Bug Fixes, Plurals Polish, and Brand Theme Polish (Dec 2026)
+- **Status**: Completed & Verified
+- **Changed Files & Fixes**:
+  - **Item 1 (Keyboard & IME Bug Fixes)**: Updated all 13 screens and dialogs with text fields (`AuthScreen`, `PageNumbersScreen`, `WatermarkScreen`, `SignScreen`, `ProtectScreen`, `UnlockScreen`, `SplitScreen`, `RotateScreen`, `PasswordDialog`, Rename dialogs in Files/Viewer/Result, `SearchField` in Home/Files, and `ViewerScreen` search & jump to page dialog) with `verticalScroll(rememberScrollState())`, `Modifier.imePadding()`, `navigationBarsPadding()`, `BringIntoViewRequester` for focused fields, and proper `KeyboardOptions` (`ImeAction.Next`, `ImeAction.Done`, `ImeAction.Search`) and `KeyboardActions`. Removed empty top gap on `AuthScreen`.
+  - **Item 2 (Plurals Polish)**: Replaced hardcoded `"$pageCount pages"` with `pluralStringResource(R.plurals.page_count_plural, pageCount, pageCount)` in `FileCard.kt`, `WatermarkScreen.kt`, `OrganizeScreen.kt`, `PdfToImagesScreen.kt`, and `FilesScreen.kt`.
+  - **Item 3 (Brand Theme Polish)**: Created shared `AdeelSlider` and `AdeelSwitch` components in `core/designsystem/component/` using brand emerald (`primary` for active track/thumb, `outlineVariant` for inactive track) and applied them across Watermark, Protect, Settings, and other components.
+  - **Item 4 (Evidence & Testing)**: Captured IME review evidence screencaps in `test_evidence/ime_gemini/`. Added Compose UI test `AuthKeyboardImeTest.kt`. `./gradlew assembleDebug testDebugUnitTest assembleRelease` all pass successfully.

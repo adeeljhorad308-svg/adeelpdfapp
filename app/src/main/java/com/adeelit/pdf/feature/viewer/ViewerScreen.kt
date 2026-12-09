@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,6 +31,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -75,7 +78,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -296,6 +301,8 @@ internal fun ViewerReadyContent(
                                         onValueChange = onSearchQueryChanged,
                                         placeholder = { Text("Search text in PDF...") },
                                         singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Search),
+                                        keyboardActions = KeyboardActions(onSearch = { onNextSearchResult() }),
                                         modifier = Modifier.weight(1f)
                                     )
                                     IconButton(onClick = onPreviousSearchResult) {
@@ -454,14 +461,15 @@ internal fun ViewerReadyContent(
     // Jump to page dialog
     if (state.showJumpToPageDialog) {
         var pageInput by remember { mutableStateOf("${state.currentPageIndex + 1}") }
+        val doJump = {
+            pageInput.toIntOrNull()?.let { targetPage ->
+                onJumpToPage(targetPage)
+            }
+        }
         AdeelDialog(
             title = "Jump to Page",
             onDismissRequest = { onShowJumpToPageDialog(false) },
-            onConfirm = {
-                pageInput.toIntOrNull()?.let { targetPage ->
-                    onJumpToPage(targetPage)
-                }
-            },
+            onConfirm = { doJump() },
             confirmText = "Go",
             dismissText = stringResource(id = R.string.action_cancel),
             content = {
@@ -469,7 +477,8 @@ internal fun ViewerReadyContent(
                     value = pageInput,
                     onValueChange = { pageInput = it },
                     label = { Text("Page number (1 - ${state.totalPages})") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { doJump() }),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -479,6 +488,7 @@ internal fun ViewerReadyContent(
 
     // File Info Dialog
     if (state.showFileInfoDialog) {
+        val totalPagesStr = pluralStringResource(R.plurals.page_count_plural, state.totalPages, state.totalPages)
         AdeelDialog(
             title = "File Information",
             onDismissRequest = { onShowFileInfoDialog(false) },
@@ -489,7 +499,7 @@ internal fun ViewerReadyContent(
                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
                     Text("File Name: ${state.documentInfo.fileName}", style = MaterialTheme.typography.bodyMedium)
                     Text("File Size: ${state.documentInfo.formattedFileSize}", style = MaterialTheme.typography.bodyMedium)
-                    Text("Total Pages: ${state.totalPages}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Total Pages: $totalPagesStr", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         )
@@ -498,16 +508,17 @@ internal fun ViewerReadyContent(
     // Rename Dialog
     if (showRenameDialog) {
         var newName by remember { mutableStateOf(state.documentInfo.fileName.substringBeforeLast('.')) }
+        val doRename = {
+            if (newName.isNotBlank()) {
+                val fullNewName = if (newName.endsWith(".pdf", ignoreCase = true)) newName else "$newName.pdf"
+                onRenamePdf(fullNewName)
+                showRenameDialog = false
+            }
+        }
         AdeelDialog(
             title = "Rename File",
             onDismissRequest = { showRenameDialog = false },
-            onConfirm = {
-                if (newName.isNotBlank()) {
-                    val fullNewName = if (newName.endsWith(".pdf", ignoreCase = true)) newName else "$newName.pdf"
-                    onRenamePdf(fullNewName)
-                    showRenameDialog = false
-                }
-            },
+            onConfirm = { doRename() },
             confirmText = "Rename",
             dismissText = stringResource(id = R.string.action_cancel),
             content = {
@@ -516,6 +527,8 @@ internal fun ViewerReadyContent(
                     onValueChange = { newName = it },
                     label = { Text("File Name") },
                     suffix = { Text(".pdf") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { doRename() }),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

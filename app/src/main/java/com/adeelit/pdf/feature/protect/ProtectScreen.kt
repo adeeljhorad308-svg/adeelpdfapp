@@ -10,24 +10,32 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
+import com.adeelit.pdf.core.designsystem.component.AdeelSwitch
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.EmptyState
 import com.adeelit.pdf.core.designsystem.component.ErrorState
@@ -51,6 +59,7 @@ fun ProtectScreen(
     initialUri: Uri? = null
 ) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(initialUri) {
@@ -143,6 +152,8 @@ fun ProtectScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                        .imePadding()
+                        .navigationBarsPadding()
                         .padding(Dimens.SpaceLg)
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
@@ -159,13 +170,21 @@ fun ProtectScreen(
                     PasswordField(
                         value = state.password,
                         onValueChange = { viewModel.setPassword(it) },
-                        label = "Password"
+                        label = "Password",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+                        keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) })
                     )
 
                     PasswordField(
                         value = state.confirmPassword,
                         onValueChange = { viewModel.setConfirmPassword(it) },
-                        label = "Confirm Password"
+                        label = "Confirm Password",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = {
+                            if (state.password.isNotBlank() && state.password == state.confirmPassword) {
+                                viewModel.startProtection()
+                            }
+                        })
                     )
 
                     SectionHeader(title = "Permissions")
@@ -176,7 +195,7 @@ fun ProtectScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(text = "Allow Printing", style = MaterialTheme.typography.bodyMedium)
-                        Switch(
+                        AdeelSwitch(
                             checked = state.allowPrinting,
                             onCheckedChange = { viewModel.setAllowPrinting(it) }
                         )
@@ -188,7 +207,7 @@ fun ProtectScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(text = "Allow Content Extraction", style = MaterialTheme.typography.bodyMedium)
-                        Switch(
+                        AdeelSwitch(
                             checked = state.allowExtraction,
                             onCheckedChange = { viewModel.setAllowExtraction(it) }
                         )
