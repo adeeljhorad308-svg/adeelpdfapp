@@ -48,6 +48,7 @@ class UnlockViewModel @Inject constructor(
                 val docInfo = fileRepository.inspectPdf(uri, password)
                 _uiState.value = UnlockUiState.Ready(
                     documentInfo = docInfo,
+                    password = password ?: "",
                     isPasswordRequired = false,
                     passwordError = null
                 )
@@ -64,6 +65,7 @@ class UnlockViewModel @Inject constructor(
                 }
                 _uiState.value = UnlockUiState.Ready(
                     documentInfo = docInfo,
+                    password = password ?: "",
                     isPasswordRequired = true,
                     passwordError = null
                 )
@@ -80,6 +82,7 @@ class UnlockViewModel @Inject constructor(
                 }
                 _uiState.value = UnlockUiState.Ready(
                     documentInfo = docInfo,
+                    password = password ?: "",
                     isPasswordRequired = true,
                     passwordError = "Incorrect password"
                 )

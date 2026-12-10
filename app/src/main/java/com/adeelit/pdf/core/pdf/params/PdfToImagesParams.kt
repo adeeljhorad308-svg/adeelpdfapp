@@ -8,5 +8,6 @@ data class PdfToImagesParams(
     val outputDir: File,
     val format: String = "jpg",
     val quality: Int = 85,
-    val password: String? = null
+    val password: String? = null,
+    val originalFileName: String = "document"
 )

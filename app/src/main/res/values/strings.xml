@@ -18,6 +18,11 @@
         <item quantity="other">%1$d pages</item>
     </plurals>
 
+    <plurals name="images_to_pdf_button_plural">
+        <item quantity="one">Convert 1 image to PDF</item>
+        <item quantity="other">Convert %d images to PDF</item>
+    </plurals>
+
     <!-- Home -->
     <string name="search_placeholder">Search tools (e.g. merge, compress, jorna, chota)...</string>
     <string name="quick_action_open">Open PDF</string>

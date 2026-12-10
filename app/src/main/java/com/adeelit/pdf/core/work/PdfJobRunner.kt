@@ -800,7 +800,8 @@ class PdfJobRunner @Inject constructor(
                 jobId = jobId,
                 inputFile = inputCopiedFile,
                 outputDir = outputSubDir,
-                password = password
+                password = password,
+                originalFileName = docInfo.fileName
             )
 
             pdfToImagesEngine.process(params) { percent, msg ->
@@ -1001,6 +1002,7 @@ class PdfJobRunner @Inject constructor(
         normY: Float,
         normWidth: Float,
         normHeight: Float,
+        repeatMode: String = "SINGLE",
         password: String? = null,
         onProgress: (percent: Int, message: String) -> Unit
     ): JobOutput = withContext(Dispatchers.IO) {
@@ -1025,7 +1027,8 @@ class PdfJobRunner @Inject constructor(
                 normX = normX,
                 normY = normY,
                 normWidth = normWidth,
-                normHeight = normHeight
+                normHeight = normHeight,
+                repeatMode = repeatMode
             )
 
             signEngine.process(params) { percent, msg ->

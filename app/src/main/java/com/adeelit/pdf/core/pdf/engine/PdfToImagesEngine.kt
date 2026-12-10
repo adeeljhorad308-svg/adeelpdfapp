@@ -2,9 +2,12 @@ package com.adeelit.pdf.core.pdf.engine
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.adeelit.pdf.core.files.FileNameGenerator
+import com.adeelit.pdf.core.files.OutputSaver
 import com.adeelit.pdf.core.pdf.params.PdfToImagesParams
 import com.adeelit.pdf.domain.model.AppError
 import com.adeelit.pdf.domain.model.ToolType
@@ -21,7 +24,8 @@ import javax.inject.Singleton
 
 @Singleton
 class PdfToImagesEngine @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val outputSaver: OutputSaver
 ) : PdfEngine<PdfToImagesParams> {
 
     override suspend fun process(
@@ -45,28 +49,30 @@ class PdfToImagesEngine @Inject constructor(
             val pageCount = renderer.pageCount
             if (pageCount <= 0) throw AppError.CorruptedFile
 
-            val originalFileName = params.inputFile.name
+            val originalName = params.originalFileName.ifBlank { params.inputFile.name }
+            val generatedFiles = mutableListOf<File>()
 
             for (i in 0 until pageCount) {
                 if (!coroutineScope { isActive }) throw AppError.Cancelled
 
                 val page = renderer.openPage(i)
-                val width = (page.width * 2).coerceAtLeast(600)
-                val height = (page.height * 2).coerceAtLeast(800)
+                val width = (page.width * 2).coerceAtLeast(800)
+                val height = (page.height * 2).coerceAtLeast(1000)
 
                 val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                val canvas = android.graphics.Canvas(bitmap)
-                canvas.drawColor(android.graphics.Color.WHITE)
+                val canvas = Canvas(bitmap)
+                canvas.drawColor(Color.WHITE)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 page.close()
 
-                val fileName = FileNameGenerator.generateName(originalFileName, ToolType.PDF_TO_IMAGES, pageNumber = i + 1)
+                val fileName = FileNameGenerator.generateName(originalName, ToolType.PDF_TO_IMAGES, pageNumber = i + 1)
                 val imageFile = File(params.outputDir, fileName)
 
                 FileOutputStream(imageFile).use { out ->
                     bitmap.compress(Bitmap.CompressFormat.JPEG, params.quality, out)
                 }
                 bitmap.recycle()
+                generatedFiles.add(imageFile)
 
                 val progress = ((i + 1) * 100) / pageCount
                 onProgress(progress, "Exported page ${i + 1} of $pageCount")
@@ -74,6 +80,9 @@ class PdfToImagesEngine @Inject constructor(
 
             renderer.close()
             pfd.close()
+
+            // Save all exported images to Pictures/Adeel PDF via MediaStore
+            outputSaver.saveToPictures(generatedFiles)
 
             params.outputDir
         } catch (e: AppError) {

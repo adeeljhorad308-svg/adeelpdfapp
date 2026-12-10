@@ -97,6 +97,12 @@ class SignViewModel @Inject constructor(
         }
     }
 
+    fun updateRepeatMode(mode: String) {
+        _uiState.update { state ->
+            if (state is SignUiState.FileSelected) state.copy(repeatMode = mode) else state
+        }
+    }
+
     fun startJob(password: String? = null) {
         val state = _uiState.value as? SignUiState.FileSelected ?: return
         val signature = state.savedSignatureBitmap ?: return
@@ -112,6 +118,7 @@ class SignViewModel @Inject constructor(
                     normY = state.normY,
                     normWidth = 0.35f,
                     normHeight = 0.15f,
+                    repeatMode = state.repeatMode,
                     password = password
                 ) { percent, msg ->
                     _uiState.value = SignUiState.Processing(percent, msg)

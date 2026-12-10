@@ -26,6 +26,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +46,7 @@ import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -151,15 +153,45 @@ fun SignScreen(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                         ) {
                             Box(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(Dimens.SpaceMd),
                                 contentAlignment = Alignment.Center
                             ) {
                                 state.savedSignatureBitmap?.let { sig ->
                                     Image(
                                         bitmap = sig.asImageBitmap(),
                                         contentDescription = "Saved Signature",
-                                        modifier = Modifier.size(160.dp, 80.dp)
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Fit
                                     )
+                                }
+                            }
+                        }
+
+                        Text(
+                            text = "Placement & Page Choice",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            listOf("This page", "All pages", "Last page").forEachIndexed { index, label ->
+                                val mode = when(index) { 1 -> "ALL"; 2 -> "LAST"; else -> "SINGLE" }
+                                val selected = when(index) { 1 -> state.repeatMode == "ALL"; 2 -> state.repeatMode == "LAST"; else -> state.repeatMode == "SINGLE" }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(vertical = 4.dp)
+                                ) {
+                                    RadioButton(
+                                        selected = selected,
+                                        onClick = { viewModel.updateRepeatMode(mode) }
+                                    )
+                                    Text(text = label, style = MaterialTheme.typography.bodyMedium)
                                 }
                             }
                         }
@@ -176,7 +208,7 @@ fun SignScreen(
                             }
 
                             PrimaryButton(
-                                text = "Apply Signature to PDF",
+                                text = "Apply signature",
                                 onClick = { viewModel.startJob() },
                                 modifier = Modifier.weight(1f)
                             )
@@ -231,6 +263,7 @@ fun SignScreen(
 private fun SignatureCanvas(
     onSignatureDrawn: (Bitmap) -> Unit
 ) {
+    val context = LocalContext.current
     val paths = remember { mutableStateListOf<Path>() }
     var currentPath by remember { mutableStateOf<Path?>(null) }
 
@@ -285,19 +318,46 @@ private fun SignatureCanvas(
                 text = "Save Signature",
                 onClick = {
                     if (paths.isNotEmpty()) {
-                        val bitmap = Bitmap.createBitmap(600, 300, Bitmap.Config.ARGB_8888)
+                        val bounds = android.graphics.RectF()
+                        var first = true
+                        val androidPaths = paths.map { p ->
+                            val ap = p.asAndroidPath()
+                            val pathBounds = android.graphics.RectF()
+                            ap.computeBounds(pathBounds, true)
+                            if (first) {
+                                bounds.set(pathBounds)
+                                first = false
+                            } else {
+                                bounds.union(pathBounds)
+                            }
+                            ap
+                        }
+
+                        val strokeWidth = 10f
+                        val padding = 8 * context.resources.displayMetrics.density
+                        val left = (bounds.left - strokeWidth - padding).coerceAtLeast(0f)
+                        val top = (bounds.top - strokeWidth - padding).coerceAtLeast(0f)
+                        val right = bounds.right + strokeWidth + padding
+                        val bottom = bounds.bottom + strokeWidth + padding
+
+                        val width = (right - left).toInt().coerceAtLeast(50)
+                        val height = (bottom - top).toInt().coerceAtLeast(50)
+
+                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                         val canvas = android.graphics.Canvas(bitmap)
                         canvas.drawColor(android.graphics.Color.TRANSPARENT)
+                        canvas.translate(-left, -top)
+
                         val paint = android.graphics.Paint().apply {
                             color = android.graphics.Color.BLACK
-                            strokeWidth = 10f
+                            this.strokeWidth = strokeWidth
                             style = android.graphics.Paint.Style.STROKE
                             isAntiAlias = true
                             strokeCap = android.graphics.Paint.Cap.ROUND
                             strokeJoin = android.graphics.Paint.Join.ROUND
                         }
-                        paths.forEach { composePath ->
-                            canvas.drawPath(composePath.asAndroidPath(), paint)
+                        androidPaths.forEach { ap ->
+                            canvas.drawPath(ap, paint)
                         }
                         onSignatureDrawn(bitmap)
                     }

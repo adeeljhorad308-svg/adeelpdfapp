@@ -13,6 +13,7 @@ sealed interface SignUiState {
         val targetPageIndex: Int = 0,
         val normX: Float = 0.5f,
         val normY: Float = 0.5f,
+        val repeatMode: String = "SINGLE",
         val isDrawingMode: Boolean = false
     ) : SignUiState
     data class Processing(val progressPercent: Int, val statusMessage: String) : SignUiState

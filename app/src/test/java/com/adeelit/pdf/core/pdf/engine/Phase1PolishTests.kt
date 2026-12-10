@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import androidx.test.core.app.ApplicationProvider
 import com.adeelit.pdf.core.files.FileNameGenerator
 import com.adeelit.pdf.core.pdf.params.SignParams
-import com.adeelit.pdf.core.pdf.params.SignRepeatMode
 import com.adeelit.pdf.domain.model.ToolType
 import com.google.common.truth.Truth.assertThat
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -66,7 +65,7 @@ class Phase1PolishTests {
             inputFile = inputFile,
             outputFile = outputFile,
             signatureBitmap = bitmap,
-            repeatMode = SignRepeatMode.ALL_PAGES
+            repeatMode = "ALL"
         )
 
         val result = engine.process(params) { _, _ -> }
@@ -77,17 +76,23 @@ class Phase1PolishTests {
     }
 
     @Test
-    fun signEngine_cropsSignatureWithZigZag() {
-        val bitmap = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888)
-        for (i in 0..50) {
-            bitmap.setPixel(50 + i, 50 + i, android.graphics.Color.BLACK)
-            bitmap.setPixel(50 + i, 150 - i, android.graphics.Color.BLACK)
+    fun signEngine_cropSignature_quadrantZigZag() {
+        val bitmap = Bitmap.createBitmap(1200, 1200, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        canvas.drawColor(android.graphics.Color.TRANSPARENT)
+        val paint = android.graphics.Paint().apply {
+            color = android.graphics.Color.BLACK
+            strokeWidth = 10f
+            style = android.graphics.Paint.Style.STROKE
         }
+        canvas.drawLine(120f, 1100f, 900f, 700f, paint)
+        canvas.drawLine(150f, 150f, 850f, 850f, paint)
+
         val engine = SignEngine(context)
         val cropped = engine.cropSignature(bitmap, paddingPx = 8)
-        assertThat(cropped).isNotNull()
-        assertThat(cropped.width).isLessThan(200)
-        assertThat(cropped.height).isLessThan(200)
+
+        assertThat(cropped.width).isGreaterThan(700)
+        assertThat(cropped.height).isGreaterThan(350)
     }
 
     @Test
