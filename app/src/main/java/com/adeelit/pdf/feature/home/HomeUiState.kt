@@ -8,5 +8,7 @@ data class HomeUiState(
     val filteredTools: List<ToolItem> = emptyList(),
     val isPrivacyBannerDismissed: Boolean = false,
     val userProfile: UserProfile = UserProfile(uid = "GUEST", displayName = "Guest User", email = null, photoUrl = null, isGuest = true),
-    val isDebugBuild: Boolean = true
+    val isDebugBuild: Boolean = true,
+    val showSignOutDialog: Boolean = false,
+    val showDeleteAccountDialog: Boolean = false
 )

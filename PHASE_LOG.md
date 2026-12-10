@@ -150,3 +150,15 @@
   - Debug Build: `./gradlew :app:assembleDebug` -> `BUILD SUCCESSFUL`
   - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`
   - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `37 passed, 0 skipped, 0 failed`
+
+## Home Avatar, Account Sheet, & Hero Cards Polish (Dec 2026)
+- **Status**: Completed & Verified
+- **Changed Files & Fixes**:
+  - **Home Avatar**: Created shared `AccountAvatar.kt` component supporting Coil `AsyncImage` for Google photos with circular 40dp styling & 1dp outline, initials fallback on mint circle, and guest person icon. Used across Home, Home Account Sheet, and Settings. Updates live on sign-in / sign-out.
+  - **Home Account Sheet**: Redesigned signed-in state to show 88dp profile photo, name, email, backup status line (`"Backed up · just now"`), and account actions ("Sign out" with confirmation dialog, "Delete account" with destructive re-auth dialog, and "Close"). Guests keep the single "Sign in" button.
+  - **Home Hero**: Restored "Scan Document" as the primary hero card: filled emerald container (`primary`) with white text and camera icon on a white 20% circle, while "Open PDF" stays the tonal mint secondary card (`primaryContainer`), same height (104dp).
+  - **Proof**: Captured real adb screencaps in `test_evidence/avatar_gemini/`.
+- **Build & Test Outputs**:
+  - Debug Build: `./gradlew :app:assembleDebug` -> `BUILD SUCCESSFUL`
+  - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`
+  - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `37 passed, 0 skipped, 0 failed`

@@ -252,30 +252,10 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (!uiState.userProfile.photoUrl.isNullOrEmpty()) {
-                                AsyncImage(
-                                    model = uiState.userProfile.photoUrl,
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                )
-                            } else {
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primaryContainer),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    val initials = uiState.userProfile.displayName?.take(2)?.uppercase() ?: "US"
-                                    Text(
-                                        text = if (uiState.userProfile.isGuest) "G" else initials,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            }
+                            AccountAvatar(
+                                userProfile = uiState.userProfile,
+                                size = 48.dp
+                            )
                             Spacer(modifier = Modifier.width(Dimens.SpaceMd))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(

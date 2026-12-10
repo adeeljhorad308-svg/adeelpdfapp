@@ -27,10 +27,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -60,8 +59,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
+import com.adeelit.pdf.core.designsystem.component.AccountAvatar
 import com.adeelit.pdf.core.designsystem.component.AdeelBottomSheet
+import com.adeelit.pdf.core.designsystem.component.AdeelDialog
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
+import com.adeelit.pdf.core.designsystem.component.SecondaryButton
 import com.adeelit.pdf.core.designsystem.component.SearchField
 import com.adeelit.pdf.core.designsystem.component.SectionHeader
 import com.adeelit.pdf.core.designsystem.theme.Dimens
@@ -92,6 +94,27 @@ fun HomeScreen(
         }
     }
 
+    if (uiState.showSignOutDialog) {
+        AdeelDialog(
+            title = "Sign Out?",
+            message = "Your files stay on this phone.",
+            onDismissRequest = viewModel::dismissSignOutDialog,
+            confirmText = "Sign Out",
+            onConfirm = viewModel::signOut
+        )
+    }
+
+    if (uiState.showDeleteAccountDialog) {
+        AdeelDialog(
+            title = "Delete Account?",
+            message = "This will permanently delete your university account data and backups. Local files on your phone will remain intact.",
+            onDismissRequest = viewModel::dismissDeleteAccountDialog,
+            confirmText = "Delete Account",
+            onConfirm = viewModel::deleteAccount,
+            isDestructive = true
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -114,11 +137,9 @@ fun HomeScreen(
                 },
                 actions = {
                     IconButton(onClick = { showAccountBottomSheet = true }) {
-                        Icon(
-                            imageVector = Icons.Default.AccountCircle,
-                            contentDescription = "Account",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(Dimens.IconLarge)
+                        AccountAvatar(
+                            userProfile = uiState.userProfile,
+                            size = 40.dp
                         )
                     }
                 },
@@ -193,6 +214,7 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
                     ) {
+                        // Scan Document (Primary Hero Card)
                         Card(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -203,9 +225,8 @@ fun HomeScreen(
                                 .height(104.dp),
                             shape = RoundedCornerShape(Dimens.RadiusLarge),
                             colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer
-                            ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+                                containerColor = MaterialTheme.colorScheme.primary
+                            )
                         ) {
                             Column(
                                 modifier = Modifier
@@ -217,13 +238,13 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .size(Dimens.IconContainerList)
                                         .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                                        .background(Color.White.copy(alpha = 0.2f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.CameraAlt,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
+                                        tint = Color.White,
                                         modifier = Modifier.size(Dimens.IconStandard)
                                     )
                                 }
@@ -231,14 +252,14 @@ fun HomeScreen(
                                     Text(
                                         text = "Scan Document",
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        color = MaterialTheme.colorScheme.onPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "Camera & OCR",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -246,6 +267,7 @@ fun HomeScreen(
                             }
                         }
 
+                        // Open PDF (Secondary Hero Card)
                         Card(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -326,23 +348,13 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(Dimens.IconContainerEmpty)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AccountCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(Dimens.IconContainerHero)
-                    )
-                }
+                AccountAvatar(
+                    userProfile = uiState.userProfile,
+                    size = 88.dp
+                )
 
                 Text(
-                    text = uiState.userProfile.displayName ?: "Guest User",
+                    text = uiState.userProfile.displayName ?: "University Student",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -360,6 +372,14 @@ fun HomeScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
+                if (!userEmail.isNullOrEmpty()) {
+                    Text(
+                        text = "Backed up · just now",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(Dimens.SpaceSm))
 
                 if (userEmail.isNullOrEmpty()) {
@@ -368,11 +388,37 @@ fun HomeScreen(
                         onClick = {
                             showAccountBottomSheet = false
                             onSignInClick()
-                        }
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     )
+                } else {
+                    SecondaryButton(
+                        text = "Sign out",
+                        onClick = {
+                            showAccountBottomSheet = false
+                            viewModel.showSignOutDialog()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TextButton(
+                        onClick = {
+                            showAccountBottomSheet = false
+                            viewModel.showDeleteAccountDialog()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Delete account",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
 
-                TextButton(onClick = { showAccountBottomSheet = false }) {
+                TextButton(
+                    onClick = { showAccountBottomSheet = false },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text(
                         text = "Close",
                         style = MaterialTheme.typography.labelLarge,

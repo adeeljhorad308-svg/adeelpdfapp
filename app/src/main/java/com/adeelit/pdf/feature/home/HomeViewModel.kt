@@ -24,18 +24,24 @@ class HomeViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
+    private val _showSignOutDialog = MutableStateFlow(false)
+    private val _showDeleteAccountDialog = MutableStateFlow(false)
 
     val uiState: StateFlow<HomeUiState> = combine(
         _searchQuery,
         preferencesRepository.isPrivacyBannerDismissed,
-        authRepository.currentUser
-    ) { query, isBannerDismissed, userProfile ->
+        authRepository.currentUser,
+        _showSignOutDialog,
+        _showDeleteAccountDialog
+    ) { query, isBannerDismissed, userProfile, showSignOut, showDelete ->
         HomeUiState(
             searchQuery = query,
             filteredTools = ToolCatalog.searchTools(query, isDebug = BuildConfig.DEBUG),
             isPrivacyBannerDismissed = isBannerDismissed,
             userProfile = userProfile ?: UserProfile(uid = "GUEST", displayName = "Guest User", email = null, photoUrl = null, isGuest = true),
-            isDebugBuild = BuildConfig.DEBUG
+            isDebugBuild = BuildConfig.DEBUG,
+            showSignOutDialog = showSignOut,
+            showDeleteAccountDialog = showDelete
         )
     }.stateIn(
         scope = viewModelScope,
@@ -54,6 +60,40 @@ class HomeViewModel @Inject constructor(
     fun dismissPrivacyBanner() {
         viewModelScope.launch {
             preferencesRepository.setPrivacyBannerDismissed(true)
+        }
+    }
+
+    fun showSignOutDialog() {
+        _showSignOutDialog.value = true
+    }
+
+    fun dismissSignOutDialog() {
+        _showSignOutDialog.value = false
+    }
+
+    fun showDeleteAccountDialog() {
+        _showDeleteAccountDialog.value = true
+    }
+
+    fun dismissDeleteAccountDialog() {
+        _showDeleteAccountDialog.value = false
+    }
+
+    fun signOut() {
+        viewModelScope.launch {
+            try {
+                authRepository.signOut()
+            } catch (_: Exception) {}
+            _showSignOutDialog.value = false
+        }
+    }
+
+    fun deleteAccount() {
+        viewModelScope.launch {
+            try {
+                authRepository.deleteAccount()
+            } catch (_: Exception) {}
+            _showDeleteAccountDialog.value = false
         }
     }
 }
