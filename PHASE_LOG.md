@@ -162,3 +162,17 @@
   - Debug Build: `./gradlew :app:assembleDebug` -> `BUILD SUCCESSFUL`
   - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`
   - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `37 passed, 0 skipped, 0 failed`
+
+## Files Tab "Not on Phone" Bug Fix & Locate/Remove Polish (Dec 2026)
+- **Status**: Completed & Verified
+- **Root Cause & Fixes**:
+  - **File Availability Checker**: Extracted existence checks into `@Singleton` `FileAvailabilityChecker` (`core/files`). Correctly checks `content://` URIs via `ContentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)`, absolute paths (`/storage/...`, `/sdcard/...`), and MediaStore relative paths (`Documents/Adeel PDF/...`) resolved against `Environment.getExternalStorageDirectory()`. Never treats relative paths as internal Files.
+  - **Async Non-Blocking & TTL Caching**: Computed availability on `Dispatchers.IO` with a 5-second TTL cache (`ConcurrentHashMap`). Defaulted to "exists" while pending or unknown, setting `isMissingOnPhone = true` only when positively determined missing. Re-checks on screen resume (`ON_RESUME`) and after Locate/Remove/Restore/Delete/Rename operations.
+  - **Hard-Fixed Real File Deletion (`deleteRealFile`)**: Removed unsafe `LIKE "%displayName"` fallback query. Required content delete `rows > 0` or verified file absence via `FileAvailabilityChecker`. Returns `false` and surfaces `"Couldn't delete the file"` when file remains on disk/MediaStore, keeping the Trash row.
+  - **File Rename & Relocate Polish**: `renameFile` updates MediaStore URI display name or absolute file path. `relocateFile` validates `%PDF-` header from `ContentResolver` stream, updates `fileUri`, `filePath`, `fileSize`, `pageCount` of the existing `PdfHistoryEntity` (preventing duplicates), and refreshes availability.
+  - **Locate & Remove Confirmation**: Tapping missing item or selecting "Remove from List" presents an `AdeelDialog` confirmation (*"Remove from list? This only removes the entry, no file on your phone is touched."*) with an Undo snackbar option.
+- **Build & Test Outputs**:
+  - Debug Build: `./gradlew :app:assembleDebug` -> `BUILD SUCCESSFUL`
+  - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`
+  - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `44 passed, 0 skipped, 0 failed`
+- **Proof**: Unit tests in `FileAvailabilityCheckerTest.kt` and `TrashDeletionTest.kt`. Real adb evidence saved in `test_evidence/notonphone_gemini/`.

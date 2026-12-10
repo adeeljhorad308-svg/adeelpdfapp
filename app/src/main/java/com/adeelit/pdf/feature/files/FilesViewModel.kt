@@ -9,10 +9,13 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.adeelit.pdf.core.files.FileAvailabilityChecker
 import com.adeelit.pdf.data.local.dao.PdfHistoryDao
 import com.adeelit.pdf.data.local.dao.TrashDao
 import com.adeelit.pdf.data.local.entity.PdfHistoryEntity
 import com.adeelit.pdf.data.local.entity.TrashEntity
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -33,9 +37,6 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.flow.first
 
 data class FileHistoryUiItem(
     val entity: PdfHistoryEntity,
@@ -71,11 +72,36 @@ enum class SortOption(val title: String) {
 class FilesViewModel @Inject constructor(
     application: Application,
     private val pdfHistoryDao: PdfHistoryDao,
-    private val trashDao: TrashDao
+    private val trashDao: TrashDao,
+    private val fileAvailabilityChecker: FileAvailabilityChecker
 ) : AndroidViewModel(application) {
 
     init {
         purgeExpiredTrash()
+        observeHistoryAvailability()
+    }
+
+    private fun observeHistoryAvailability() {
+        viewModelScope.launch {
+            pdfHistoryDao.getAllHistoryFlow().collect { history ->
+                refreshAvailability(history)
+            }
+        }
+    }
+
+    fun onResume() {
+        fileAvailabilityChecker.invalidate()
+        refreshAvailability()
+    }
+
+    fun refreshAvailability(historyList: List<PdfHistoryEntity>? = null) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val items = historyList ?: pdfHistoryDao.getAllHistoryFlow().first()
+            val newMap = items.associate { item ->
+                item.id to fileAvailabilityChecker.checkExists(item.id, item.filePath, item.fileUri)
+            }
+            _availabilityMap.value = newMap
+        }
     }
 
     private fun purgeExpiredTrash() {
@@ -114,12 +140,15 @@ class FilesViewModel @Inject constructor(
     private val _selectedItemIds = MutableStateFlow<Set<String>>(emptySet())
     val selectedItemIds: StateFlow<Set<String>> = _selectedItemIds.asStateFlow()
 
+    private val _availabilityMap = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+
     val historyUiList: StateFlow<List<FileHistoryUiItem>> = combine(
         pdfHistoryDao.getAllHistoryFlow(),
         _searchQuery,
         _selectedFilter,
-        _sortOption
-    ) { history, query, filter, sort ->
+        _sortOption,
+        _availabilityMap
+    ) { history, query, filter, sort, availabilityMap ->
         var list = history
 
         if (filter != FileCategoryFilter.ALL) {
@@ -143,7 +172,7 @@ class FilesViewModel @Inject constructor(
         }
 
         list.map { item ->
-            val fileExists = checkFileExists(item.filePath, item.fileUri)
+            val isExists = availabilityMap[item.id] ?: true
             FileHistoryUiItem(
                 entity = item,
                 parsedUri = Uri.parse(item.fileUri),
@@ -151,7 +180,7 @@ class FilesViewModel @Inject constructor(
                 formattedDate = formatShortDate(item.timestamp),
                 toolLabel = getToolLabel(item.toolTypeCode),
                 dateGroup = getDateGroup(item.timestamp),
-                isMissingOnPhone = !fileExists
+                isMissingOnPhone = !isExists
             )
         }
     }
@@ -216,28 +245,40 @@ class FilesViewModel @Inject constructor(
             } else {
                 "$newNameWithExt.pdf"
             }
-            val file = File(item.filePath)
             var newPath = item.filePath
             var newUri = item.fileUri
 
-            if (file.exists()) {
-                val parent = file.parentFile
-                if (parent != null) {
-                    val newFile = File(parent, sanitizedName)
-                    if (file.renameTo(newFile)) {
-                        newPath = newFile.absolutePath
-                        newUri = Uri.fromFile(newFile).toString()
-                    }
-                }
-            } else if (item.fileUri.startsWith("content://")) {
+            if (item.fileUri.startsWith("content://")) {
                 try {
                     val contentUri = Uri.parse(item.fileUri)
                     val values = ContentValues().apply {
                         put(MediaStore.MediaColumns.DISPLAY_NAME, sanitizedName)
                     }
-                    context.contentResolver.update(contentUri, values, null, null)
+                    val updatedRows = context.contentResolver.update(contentUri, values, null, null)
+                    if (updatedRows > 0) {
+                        if (!newPath.startsWith("/")) {
+                            val lastSlash = newPath.lastIndexOf('/')
+                            if (lastSlash != -1) {
+                                newPath = newPath.substring(0, lastSlash + 1) + sanitizedName
+                            } else {
+                                newPath = sanitizedName
+                            }
+                        }
+                    }
                 } catch (e: Exception) {
                     Timber.w(e, "Could not rename content URI directly")
+                }
+            } else if (item.filePath.startsWith("/")) {
+                val file = File(item.filePath)
+                if (file.exists()) {
+                    val parent = file.parentFile
+                    if (parent != null) {
+                        val newFile = File(parent, sanitizedName)
+                        if (file.renameTo(newFile)) {
+                            newPath = newFile.absolutePath
+                            newUri = Uri.fromFile(newFile).toString()
+                        }
+                    }
                 }
             }
 
@@ -247,6 +288,8 @@ class FilesViewModel @Inject constructor(
                 newPath = newPath,
                 newUri = newUri
             )
+            fileAvailabilityChecker.invalidate(item.id)
+            refreshAvailability()
         }
     }
 
@@ -262,6 +305,8 @@ class FilesViewModel @Inject constructor(
             )
             trashDao.insertTrash(trashEntity)
             pdfHistoryDao.deleteById(item.id)
+            fileAvailabilityChecker.invalidate(item.id)
+            refreshAvailability()
             onUndoAvailable(trashEntity)
         }
     }
@@ -280,75 +325,59 @@ class FilesViewModel @Inject constructor(
                 )
                 trashDao.insertTrash(trashEntity)
                 pdfHistoryDao.deleteById(item.id)
+                fileAvailabilityChecker.invalidate(item.id)
                 createdTrashEntities.add(trashEntity)
             }
             clearSelection()
+            refreshAvailability()
             onUndoAvailable(createdTrashEntities)
         }
     }
 
     fun restoreFromTrash(trashEntity: TrashEntity) {
         viewModelScope.launch(Dispatchers.IO) {
-            pdfHistoryDao.insertHistory(
-                PdfHistoryEntity(
-                    id = trashEntity.uuid.ifEmpty { UUID.randomUUID().toString() },
-                    fileName = trashEntity.displayName,
-                    filePath = trashEntity.originalPath,
-                    fileUri = trashEntity.fileUri.ifEmpty { trashEntity.originalPath },
-                    toolTypeCode = "restored",
-                    pageCount = trashEntity.pageCount,
-                    fileSize = trashEntity.sizeBytes,
-                    timestamp = System.currentTimeMillis()
-                )
+            val historyItem = PdfHistoryEntity(
+                id = trashEntity.uuid.ifEmpty { UUID.randomUUID().toString() },
+                fileName = trashEntity.displayName,
+                filePath = trashEntity.originalPath,
+                fileUri = trashEntity.fileUri.ifEmpty { trashEntity.originalPath },
+                toolTypeCode = "restored",
+                pageCount = trashEntity.pageCount,
+                fileSize = trashEntity.sizeBytes,
+                timestamp = System.currentTimeMillis()
             )
+            pdfHistoryDao.insertHistory(historyItem)
             trashDao.deleteById(trashEntity.id)
+            fileAvailabilityChecker.invalidate(historyItem.id)
+            refreshAvailability()
         }
     }
 
     private suspend fun deleteRealFile(context: Context, trashEntity: TrashEntity): Boolean = withContext(Dispatchers.IO) {
         try {
-            var deleted = false
-            val uriString = trashEntity.fileUri.ifEmpty { trashEntity.originalPath }
+            var contentDeleteSuccess = false
+            val uriString = trashEntity.fileUri.takeIf { it.isNotBlank() } ?: trashEntity.originalPath
             if (uriString.startsWith("content://")) {
                 try {
                     val uri = Uri.parse(uriString)
                     val rows = context.contentResolver.delete(uri, null, null)
                     if (rows > 0) {
-                        deleted = true
+                        contentDeleteSuccess = true
                     }
                 } catch (e: Exception) {
                     Timber.e(e, "Failed to delete content URI: $uriString")
                 }
             }
 
-            if (!deleted) {
+            if (!contentDeleteSuccess && trashEntity.originalPath.startsWith("/")) {
                 val file = File(trashEntity.originalPath)
                 if (file.exists()) {
-                    deleted = file.delete()
+                    file.delete()
                 }
             }
 
-            if (!deleted && trashEntity.originalPath.contains("Adeel PDF")) {
-                try {
-                    val selection = "${MediaStore.MediaColumns.DATA} LIKE ?"
-                    val args = arrayOf("%${trashEntity.displayName}")
-                    context.contentResolver.delete(
-                        MediaStore.Files.getContentUri("external"),
-                        selection,
-                        args
-                    )
-                    deleted = true
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to delete via MediaStore query for ${trashEntity.displayName}")
-                }
-            }
-
-            val checkFile = File(trashEntity.originalPath)
-            if (checkFile.exists()) {
-                checkFile.delete()
-            }
-
-            !checkFile.exists()
+            val stillExists = fileAvailabilityChecker.computeExists(trashEntity.originalPath, trashEntity.fileUri)
+            !stillExists
         } catch (e: Exception) {
             Timber.e(e, "Error deleting real file for ${trashEntity.displayName}")
             false
@@ -445,18 +474,89 @@ class FilesViewModel @Inject constructor(
     fun removeHistoryItem(id: String) {
         viewModelScope.launch {
             pdfHistoryDao.deleteById(id)
+            fileAvailabilityChecker.invalidate(id)
+            refreshAvailability()
         }
     }
 
-    fun relocateFile(entity: PdfHistoryEntity, newUri: Uri, context: Context) {
+    fun restoreHistoryItem(entity: PdfHistoryEntity) {
         viewModelScope.launch(Dispatchers.IO) {
-            val resolvedPath = newUri.path ?: entity.filePath
-            pdfHistoryDao.updateFileNameAndPath(
-                id = entity.id,
-                newName = entity.fileName,
-                newPath = resolvedPath,
-                newUri = newUri.toString()
-            )
+            pdfHistoryDao.insertHistory(entity)
+            fileAvailabilityChecker.invalidate(entity.id)
+            refreshAvailability()
+        }
+    }
+
+    fun relocateFile(entity: PdfHistoryEntity, newUri: Uri, context: Context, onResult: (Boolean, String?) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val isPdf = isValidPdfHeader(context, newUri)
+                if (!isPdf) {
+                    withContext(Dispatchers.Main) {
+                        onResult(false, "Selected file is not a valid PDF")
+                    }
+                    return@launch
+                }
+
+                var size = entity.fileSize
+                var name = entity.fileName
+                context.contentResolver.query(newUri, null, null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                        if (nameIdx != -1) {
+                            cursor.getString(nameIdx)?.takeIf { it.isNotBlank() }?.let { name = it }
+                        }
+                        if (sizeIdx != -1) {
+                            val s = cursor.getLong(sizeIdx)
+                            if (s > 0) size = s
+                        }
+                    }
+                }
+
+                var pageCount = entity.pageCount
+                try {
+                    context.contentResolver.openFileDescriptor(newUri, "r")?.use { pfd ->
+                        val renderer = android.graphics.pdf.PdfRenderer(pfd)
+                        pageCount = renderer.pageCount
+                        renderer.close()
+                    }
+                } catch (_: Exception) {}
+
+                val resolvedPath = newUri.path ?: entity.filePath
+                pdfHistoryDao.updateFileDetails(
+                    id = entity.id,
+                    newName = name,
+                    newPath = resolvedPath,
+                    newUri = newUri.toString(),
+                    fileSize = size,
+                    pageCount = pageCount
+                )
+                fileAvailabilityChecker.invalidate(entity.id)
+                refreshAvailability()
+                withContext(Dispatchers.Main) {
+                    onResult(true, null)
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "Error relocating file")
+                withContext(Dispatchers.Main) {
+                    onResult(false, "Failed to locate file")
+                }
+            }
+        }
+    }
+
+    private fun isValidPdfHeader(context: Context, uri: Uri): Boolean {
+        return try {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                val buffer = ByteArray(1024)
+                val bytesRead = stream.read(buffer)
+                if (bytesRead < 5) return false
+                val header = String(buffer, 0, bytesRead, Charsets.US_ASCII)
+                header.contains("%PDF-")
+            } ?: false
+        } catch (e: Exception) {
+            false
         }
     }
 
@@ -515,6 +615,7 @@ class FilesViewModel @Inject constructor(
                     Timber.e(e, "Failed to import PDF: $uri")
                 }
             }
+            refreshAvailability()
             withContext(Dispatchers.Main) {
                 onComplete(count)
             }
@@ -522,17 +623,6 @@ class FilesViewModel @Inject constructor(
     }
 
     companion object {
-        private fun checkFileExists(path: String, uriString: String): Boolean {
-            return try {
-                val f = File(path)
-                if (f.exists()) return true
-                if (path.startsWith("Documents/Adeel PDF/")) return false
-                true
-            } catch (_: Exception) {
-                true
-            }
-        }
-
         private fun formatSize(bytes: Long): String {
             if (bytes <= 0) return "0 B"
             val kb = bytes / 1024.0

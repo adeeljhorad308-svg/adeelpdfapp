@@ -31,6 +31,9 @@ interface PdfHistoryDao {
     @Query("UPDATE pdf_history SET fileName = :newName, filePath = :newPath, fileUri = :newUri WHERE id = :id")
     suspend fun updateFileNameAndPath(id: String, newName: String, newPath: String, newUri: String)
 
+    @Query("UPDATE pdf_history SET fileName = :newName, filePath = :newPath, fileUri = :newUri, fileSize = :fileSize, pageCount = :pageCount WHERE id = :id")
+    suspend fun updateFileDetails(id: String, newName: String, newPath: String, newUri: String, fileSize: Long, pageCount: Int)
+
     @Query("DELETE FROM pdf_history WHERE id = :id")
     suspend fun deleteById(id: String)
 

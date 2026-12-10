@@ -128,9 +128,23 @@ fun FilesScreen(
     val historyUiList by viewModel.historyUiList.collectAsStateWithLifecycle()
     val selectedItemIds by viewModel.selectedItemIds.collectAsStateWithLifecycle()
 
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                viewModel.onResume()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     var renamingItem by remember { mutableStateOf<PdfHistoryEntity?>(null) }
     var detailsItem by remember { mutableStateOf<PdfHistoryEntity?>(null) }
     var itemToDeleteToTrash by remember { mutableStateOf<PdfHistoryEntity?>(null) }
+    var itemToRemoveFromList by remember { mutableStateOf<PdfHistoryEntity?>(null) }
     var missingFileItem by remember { mutableStateOf<PdfHistoryEntity?>(null) }
     var relocatingItem by remember { mutableStateOf<PdfHistoryEntity?>(null) }
     var showSortMenu by remember { mutableStateOf(false) }
@@ -155,7 +169,15 @@ fun FilesScreen(
     ) { uri ->
         val item = relocatingItem
         if (uri != null && item != null) {
-            viewModel.relocateFile(item, uri, context)
+            viewModel.relocateFile(item, uri, context) { success, errorMsg ->
+                coroutineScope.launch {
+                    if (success) {
+                        snackbarHostState.showSnackbar("File located successfully")
+                    } else {
+                        snackbarHostState.showSnackbar(errorMsg ?: "Failed to locate file")
+                    }
+                }
+            }
             relocatingItem = null
             missingFileItem = null
         }
@@ -432,7 +454,7 @@ fun FilesScreen(
                                                         leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
-                                                            viewModel.removeHistoryItem(item.id)
+                                                            itemToRemoveFromList = item
                                                         }
                                                     )
                                                 } else {
@@ -555,12 +577,45 @@ fun FilesScreen(
         AdeelDialog(
             title = "Not on this phone",
             message = "\"${item.fileName}\" is in your cloud backup history but not saved on this device.",
-            onDismissRequest = { missingFileItem = null },
+            onDismissRequest = {
+                val target = missingFileItem
+                missingFileItem = null
+                itemToRemoveFromList = target
+            },
             confirmText = "Locate File",
             dismissText = "Remove from List",
             onConfirm = {
                 relocatingItem = item
+                missingFileItem = null
                 locateFileLauncher.launch(arrayOf("application/pdf"))
+            }
+        )
+    }
+
+    itemToRemoveFromList?.let { item ->
+        AdeelDialog(
+            title = "Remove from list?",
+            message = "This only removes the entry, no file on your phone is touched.",
+            onDismissRequest = { itemToRemoveFromList = null },
+            confirmText = "Remove",
+            dismissText = "Cancel",
+            isDestructive = true,
+            onConfirm = {
+                val target = itemToRemoveFromList
+                itemToRemoveFromList = null
+                if (target != null) {
+                    viewModel.removeHistoryItem(target.id)
+                    coroutineScope.launch {
+                        val result = snackbarHostState.showSnackbar(
+                            message = "Removed from list",
+                            actionLabel = "Undo",
+                            duration = SnackbarDuration.Short
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            viewModel.restoreHistoryItem(target)
+                        }
+                    }
+                }
             }
         )
     }
