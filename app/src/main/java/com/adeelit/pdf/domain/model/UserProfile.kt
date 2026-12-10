@@ -5,5 +5,6 @@ data class UserProfile(
     val displayName: String?,
     val email: String?,
     val photoUrl: String?,
-    val isGuest: Boolean = false
+    val isGuest: Boolean = false,
+    val provider: String? = null
 )

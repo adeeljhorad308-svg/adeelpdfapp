@@ -65,10 +65,11 @@ class CloudSyncRepositoryImpl @Inject constructor(
         try {
             // 1. Sync User Profile Metadata
             val userRef = firestore.collection("users").document(uid)
+            val realProvider = AuthRepositoryImpl.getRealProvider(user)
             val profileData = hashMapOf(
                 "displayName" to (user.displayName ?: "Adeel PDF User"),
                 "email" to email,
-                "provider" to (user.providerId ?: "google"),
+                "provider" to realProvider,
                 "isAnonymous" to false,
                 "lastActiveAt" to System.currentTimeMillis()
             )
@@ -87,7 +88,24 @@ class CloudSyncRepositoryImpl @Inject constructor(
                     "locale" to Locale.getDefault().toString(),
                     "lastSeenAt" to System.currentTimeMillis()
                 )
-                userRef.collection("devices").document(installationId).set(deviceData, SetOptions.merge()).await()
+                val devicesCollection = userRef.collection("devices")
+                devicesCollection.document(installationId).set(deviceData, SetOptions.merge()).await()
+
+                // Delete oldest devices so at most 5 remain
+                val devicesSnapshot = devicesCollection.get().await()
+                if (devicesSnapshot.size() > 5) {
+                    val docsSorted = devicesSnapshot.documents.sortedBy { doc ->
+                        doc.getLong("lastSeenAt") ?: 0L
+                    }
+                    val docsToDelete = docsSorted.take(devicesSnapshot.size() - 5)
+                    for (doc in docsToDelete) {
+                        try {
+                            devicesCollection.document(doc.id).delete().await()
+                        } catch (e: Exception) {
+                            Timber.w(e, "Could not delete old device doc ${doc.id}")
+                        }
+                    }
+                }
             } catch (e: Exception) {
                 Timber.w(e, "Could not sync device installation metadata")
             }

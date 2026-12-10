@@ -1,5 +1,6 @@
 package com.adeelit.pdf.feature.auth
 
+import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -30,7 +31,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
+import com.adeelit.pdf.core.designsystem.component.SecondaryButton
 import com.adeelit.pdf.core.designsystem.theme.Dimens
+import com.adeelit.pdf.data.repository.AllowedDomainsProvider
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 enum class AuthScreenMode {
@@ -59,16 +63,31 @@ fun AuthScreen(
     var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
 
+    var resendCooldown by remember { mutableStateOf(60) }
+
     val nameRequester = remember { BringIntoViewRequester() }
     val emailRequester = remember { BringIntoViewRequester() }
     val passwordRequester = remember { BringIntoViewRequester() }
     val confirmPasswordRequester = remember { BringIntoViewRequester() }
+
+    val isEmailAllowed = remember(email) { email.isBlank() || AllowedDomainsProvider.isDomainAllowed(email) }
+    val inlineEmailError = if (email.isNotBlank() && !isEmailAllowed) {
+        "Use your university email (…@student.uol.edu.pk)"
+    } else null
 
     LaunchedEffect(uiState) {
         if (uiState is AuthUiState.Success) {
             onSuccess()
         } else if (uiState is AuthUiState.VerificationSent) {
             mode = AuthScreenMode.VERIFICATION_SENT
+            resendCooldown = 60
+        }
+    }
+
+    LaunchedEffect(resendCooldown, mode) {
+        if (mode == AuthScreenMode.VERIFICATION_SENT && resendCooldown > 0) {
+            delay(1000L)
+            resendCooldown--
         }
     }
 
@@ -79,7 +98,7 @@ fun AuthScreen(
                     AuthScreenMode.LOGIN -> "Sign in"
                     AuthScreenMode.SIGN_UP -> "Create Account"
                     AuthScreenMode.FORGOT_PASSWORD -> "Forgot Password"
-                    AuthScreenMode.VERIFICATION_SENT -> "Verification Sent"
+                    AuthScreenMode.VERIFICATION_SENT -> "Check your inbox"
                 },
                 onBackClick = onBackClick
             )
@@ -129,18 +148,47 @@ fun AuthScreen(
             when (mode) {
                 AuthScreenMode.VERIFICATION_SENT -> {
                     Text(
-                        text = "A verification email has been sent to your university email address ($email). Please check your inbox and verify your account.",
+                        text = "We sent a verification link to $email. Please check your inbox and click the link to verify your account.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(Dimens.SpaceXl))
-                    PrimaryButton(
-                        text = "Back to Sign in",
-                        onClick = {
-                            mode = AuthScreenMode.LOGIN
-                            viewModel.resetState()
-                        }
-                    )
+
+                    if (uiState is AuthUiState.Loading) {
+                        CircularProgressIndicator(modifier = Modifier.size(48.dp))
+                    } else {
+                        PrimaryButton(
+                            text = "I verified, continue",
+                            onClick = {
+                                viewModel.checkEmailVerification()
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(Dimens.SpaceMd))
+
+                        SecondaryButton(
+                            text = if (resendCooldown > 0) "Resend (${resendCooldown}s)" else "Resend verification email",
+                            onClick = {
+                                if (resendCooldown == 0) {
+                                    viewModel.resendVerificationEmail {
+                                        resendCooldown = 60
+                                        Toast.makeText(context, "Verification email resent", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
+                            enabled = resendCooldown == 0,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(Dimens.SpaceLg))
+
+                    TextButton(onClick = {
+                        mode = AuthScreenMode.LOGIN
+                        viewModel.resetState()
+                    }) {
+                        Text("Back to Sign in")
+                    }
                 }
                 else -> {
                     if (mode == AuthScreenMode.LOGIN) {
@@ -178,7 +226,8 @@ fun AuthScreen(
                         value = email,
                         onValueChange = { email = it },
                         label = { Text("University email") },
-                        supportingText = { Text("e.g. 70144738@student.uol.edu.pk") },
+                        isError = inlineEmailError != null,
+                        supportingText = { Text(inlineEmailError ?: "e.g. 70144738@student.uol.edu.pk") },
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Email,
                             imeAction = if (mode == AuthScreenMode.FORGOT_PASSWORD) ImeAction.Done else ImeAction.Next
@@ -187,7 +236,9 @@ fun AuthScreen(
                             onNext = { focusManager.moveFocus(FocusDirection.Down) },
                             onDone = {
                                 if (mode == AuthScreenMode.FORGOT_PASSWORD && email.isNotBlank()) {
-                                    viewModel.sendPasswordReset(email.trim())
+                                    if (AllowedDomainsProvider.isDomainAllowed(email.trim())) {
+                                        viewModel.sendPasswordReset(email.trim())
+                                    }
                                 }
                             }
                         ),
@@ -214,7 +265,10 @@ fun AuthScreen(
                                 onNext = { focusManager.moveFocus(FocusDirection.Down) },
                                 onDone = {
                                     if (mode == AuthScreenMode.LOGIN && email.isNotBlank() && password.isNotBlank()) {
-                                        viewModel.signIn(email.trim(), password)
+                                        val enteredPass = password
+                                        password = ""
+                                        confirmPassword = ""
+                                        viewModel.signIn(email.trim(), enteredPass)
                                     }
                                 }
                             ),
@@ -244,8 +298,11 @@ fun AuthScreen(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(
                                 onDone = {
-                                    if (mode == AuthScreenMode.SIGN_UP && email.isNotBlank() && password.isNotBlank() && password == confirmPassword) {
-                                        viewModel.signUp(name.trim(), email.trim(), password)
+                                    if (mode == AuthScreenMode.SIGN_UP && email.isNotBlank() && password.isNotBlank()) {
+                                        val enteredPass = password
+                                        password = ""
+                                        confirmPassword = ""
+                                        viewModel.signUp(name.trim(), email.trim(), enteredPass)
                                     }
                                 }
                             ),
@@ -269,9 +326,17 @@ fun AuthScreen(
                             },
                             onClick = {
                                 when (mode) {
-                                    AuthScreenMode.LOGIN -> viewModel.signIn(email.trim(), password)
+                                    AuthScreenMode.LOGIN -> {
+                                        val enteredPass = password
+                                        password = ""
+                                        confirmPassword = ""
+                                        viewModel.signIn(email.trim(), enteredPass)
+                                    }
                                     AuthScreenMode.SIGN_UP -> {
-                                        viewModel.signUp(name.trim(), email.trim(), password)
+                                        val enteredPass = password
+                                        password = ""
+                                        confirmPassword = ""
+                                        viewModel.signUp(name.trim(), email.trim(), enteredPass)
                                     }
                                     AuthScreenMode.FORGOT_PASSWORD -> viewModel.sendPasswordReset(email.trim())
                                     else -> {}
@@ -287,14 +352,23 @@ fun AuthScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         if (mode == AuthScreenMode.LOGIN) {
-                            TextButton(onClick = { mode = AuthScreenMode.FORGOT_PASSWORD }) {
+                            TextButton(onClick = {
+                                mode = AuthScreenMode.FORGOT_PASSWORD
+                                viewModel.resetState()
+                            }) {
                                 Text("Forgot password?")
                             }
-                            TextButton(onClick = { mode = AuthScreenMode.SIGN_UP }) {
+                            TextButton(onClick = {
+                                mode = AuthScreenMode.SIGN_UP
+                                viewModel.resetState()
+                            }) {
                                 Text("Create account")
                             }
                         } else {
-                            TextButton(onClick = { mode = AuthScreenMode.LOGIN }) {
+                            TextButton(onClick = {
+                                mode = AuthScreenMode.LOGIN
+                                viewModel.resetState()
+                            }) {
                                 Text("Back to Sign in")
                             }
                         }

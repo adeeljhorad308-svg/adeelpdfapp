@@ -55,12 +55,14 @@ class AuthRepositoryImpl @Inject constructor(
             scope.launch {
                 val allowed = email != null && allowedDomainsProvider.isEmailAllowed(email)
                 if (allowed) {
+                    val realProvider = getRealProvider(firebaseUser)
                     _currentUser.value = UserProfile(
                         uid = firebaseUser.uid,
                         displayName = firebaseUser.displayName ?: "University Student",
                         email = email,
                         photoUrl = firebaseUser.photoUrl?.toString(),
-                        isGuest = false
+                        isGuest = false,
+                        provider = realProvider
                     )
                 } else {
                     try {
@@ -75,7 +77,8 @@ class AuthRepositoryImpl @Inject constructor(
                 displayName = "Guest User",
                 email = null,
                 photoUrl = null,
-                isGuest = true
+                isGuest = true,
+                provider = null
             )
         }
     }
@@ -88,12 +91,13 @@ class AuthRepositoryImpl @Inject constructor(
                 auth.signOut()
                 signInAnonymously()
             } catch (_: Exception) {}
-            return Result.failure(Exception("Please use your university account"))
+            return Result.failure(Exception("Use your university email (…@student.uol.edu.pk)"))
         }
 
         val uid = user.uid
         val displayName = user.displayName ?: fallbackName ?: "University Student"
         val photoUrl = user.photoUrl?.toString() ?: fallbackPhoto ?: ""
+        val realProvider = getRealProvider(user)
 
         try {
             val userRef = FirebaseFirestore.getInstance().collection("users").document(uid)
@@ -102,7 +106,10 @@ class AuthRepositoryImpl @Inject constructor(
                 "displayName" to displayName,
                 "email" to email,
                 "photoUrl" to photoUrl,
-                "lastLogin" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                "provider" to realProvider,
+                "isAnonymous" to false,
+                "lastLogin" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
+                "lastActiveAt" to System.currentTimeMillis()
             )
             userRef.set(userData, SetOptions.merge()).await()
         } catch (e: Exception) {
@@ -114,7 +121,8 @@ class AuthRepositoryImpl @Inject constructor(
             displayName = displayName,
             email = email,
             photoUrl = photoUrl.ifEmpty { null },
-            isGuest = false
+            isGuest = false,
+            provider = realProvider
         )
         _currentUser.value = profile
         return Result.success(profile)
@@ -129,7 +137,8 @@ class AuthRepositoryImpl @Inject constructor(
                     displayName = "Guest User",
                     email = null,
                     photoUrl = null,
-                    isGuest = true
+                    isGuest = true,
+                    provider = null
                 )
                 _currentUser.value = profile
                 return Result.success(profile)
@@ -141,7 +150,8 @@ class AuthRepositoryImpl @Inject constructor(
                 displayName = "Guest User",
                 email = null,
                 photoUrl = null,
-                isGuest = true
+                isGuest = true,
+                provider = null
             )
             _currentUser.value = profile
             Result.success(profile)
@@ -158,7 +168,7 @@ class AuthRepositoryImpl @Inject constructor(
     suspend fun signInWithGoogleCredential(credential: GoogleIdTokenCredential): Result<UserProfile> {
         val email = credential.id
         if (email.isBlank() || !allowedDomainsProvider.isEmailAllowed(email)) {
-            return Result.failure(Exception("Please use your university account"))
+            return Result.failure(Exception("Use your university email (…@student.uol.edu.pk)"))
         }
 
         return try {
@@ -211,7 +221,7 @@ class AuthRepositoryImpl @Inject constructor(
         pass: String
     ): Result<UserProfile> {
         if (!allowedDomainsProvider.isEmailAllowed(email)) {
-            return Result.failure(Exception("Please use your university account"))
+            return Result.failure(Exception("Use your university email (…@student.uol.edu.pk)"))
         }
         return try {
             val credential = EmailAuthProvider.getCredential(email, pass)
@@ -235,8 +245,17 @@ class AuthRepositoryImpl @Inject constructor(
                     .setDisplayName(name)
                     .build()
                 user.updateProfile(profileUpdate).await()
-                user.sendEmailVerification()
-                return validateAndSyncUser(user, name)
+                user.sendEmailVerification().await()
+                return Result.success(
+                    UserProfile(
+                        uid = user.uid,
+                        displayName = name,
+                        email = email,
+                        photoUrl = null,
+                        isGuest = false,
+                        provider = "password"
+                    )
+                )
             } else {
                 Result.failure(Exception("Email sign up returned null"))
             }
@@ -253,11 +272,16 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun signInWithEmail(email: String, pass: String): Result<UserProfile> {
         if (!allowedDomainsProvider.isEmailAllowed(email)) {
-            return Result.failure(Exception("Please use your university account"))
+            return Result.failure(Exception("Use your university email (…@student.uol.edu.pk)"))
         }
         return try {
             val result = auth.signInWithEmailAndPassword(email, pass).await()
-            return validateAndSyncUser(result.user)
+            val user = result.user ?: return Result.failure(Exception("Sign in returned null user"))
+            if (!user.isEmailVerified) {
+                try { user.sendEmailVerification().await() } catch (_: Exception) {}
+                return Result.failure(Exception("EMAIL_NOT_VERIFIED"))
+            }
+            return validateAndSyncUser(user)
         } catch (e: FirebaseAuthInvalidUserException) {
             Timber.e(e, "Account disabled")
             auth.signOut()
@@ -269,9 +293,33 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
+    suspend fun checkEmailVerified(): Result<UserProfile> {
+        return try {
+            val user = auth.currentUser ?: return Result.failure(Exception("No user logged in"))
+            user.reload().await()
+            if (user.isEmailVerified) {
+                validateAndSyncUser(user)
+            } else {
+                Result.failure(Exception("Email not verified yet. Please check your inbox or tap Resend."))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun resendVerificationEmail(): Result<Unit> {
+        return try {
+            val user = auth.currentUser ?: return Result.failure(Exception("No user logged in"))
+            user.sendEmailVerification().await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
         if (!allowedDomainsProvider.isEmailAllowed(email)) {
-            return Result.failure(Exception("Please use your university account"))
+            return Result.failure(Exception("Use your university email (…@student.uol.edu.pk)"))
         }
         return try {
             auth.sendPasswordResetEmail(email).await()
@@ -327,6 +375,23 @@ class AuthRepositoryImpl @Inject constructor(
             signInAnonymously()
         } catch (e: Exception) {
             Timber.e(e, "Sign-Out failed")
+        }
+    }
+
+    companion object {
+        fun getRealProvider(user: FirebaseUser): String {
+            if (user.isAnonymous) return "anonymous"
+            for (info in user.providerData) {
+                val pid = info.providerId
+                if (pid == "google.com" || pid == "password") {
+                    return pid
+                }
+            }
+            val mainPid = user.providerId
+            return when {
+                mainPid == "google.com" || mainPid == "password" -> mainPid
+                else -> "password"
+            }
         }
     }
 }

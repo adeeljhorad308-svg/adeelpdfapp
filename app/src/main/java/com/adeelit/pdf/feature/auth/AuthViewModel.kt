@@ -5,11 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.adeelit.pdf.R
 import com.adeelit.pdf.core.common.UserMessageMapper
+import com.adeelit.pdf.core.work.SyncWorker
 import com.adeelit.pdf.data.repository.AllowedDomainsProvider
 import com.adeelit.pdf.data.repository.AuthRepositoryImpl
 import com.adeelit.pdf.data.repository.GoogleAuthClient
 import com.adeelit.pdf.domain.repository.AuthRepository
-import com.adeelit.pdf.core.work.SyncWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,7 +46,7 @@ class AuthViewModel @Inject constructor(
                 val email = credential.id
                 val isAllowed = allowedDomainsProvider.isEmailAllowed(email)
                 if (!isAllowed) {
-                    _uiState.value = AuthUiState.Error("Please use an allowed university account")
+                    _uiState.value = AuthUiState.Error("Use your university email (…@student.uol.edu.pk)")
                     return@launch
                 }
                 val repo = authRepository as? AuthRepositoryImpl
@@ -69,12 +69,11 @@ class AuthViewModel @Inject constructor(
     }
 
     fun signIn(email: String, pass: String) {
+        if (!AllowedDomainsProvider.isDomainAllowed(email)) {
+            _uiState.value = AuthUiState.Error("Use your university email (…@student.uol.edu.pk)")
+            return
+        }
         viewModelScope.launch {
-            val isAllowed = allowedDomainsProvider.isEmailAllowed(email)
-            if (!isAllowed) {
-                _uiState.value = AuthUiState.Error("Please use an allowed university account")
-                return@launch
-            }
             _uiState.value = AuthUiState.Loading
             val result = authRepository.signInWithEmail(email, pass)
             result.fold(
@@ -83,19 +82,27 @@ class AuthViewModel @Inject constructor(
                     _uiState.value = AuthUiState.Success
                 },
                 onFailure = { err ->
-                    _uiState.value = AuthUiState.Error(UserMessageMapper.getFriendlyMessage(err))
+                    val msg = err.message ?: ""
+                    if (msg.contains("EMAIL_NOT_VERIFIED", ignoreCase = true)) {
+                        _uiState.value = AuthUiState.VerificationSent
+                    } else {
+                        _uiState.value = AuthUiState.Error(UserMessageMapper.getFriendlyMessage(err))
+                    }
                 }
             )
         }
     }
 
     fun signUp(name: String, email: String, pass: String) {
+        if (!AllowedDomainsProvider.isDomainAllowed(email)) {
+            _uiState.value = AuthUiState.Error("Use your university email (…@student.uol.edu.pk)")
+            return
+        }
+        if (pass.length < 8) {
+            _uiState.value = AuthUiState.Error("Password must be at least 8 characters.")
+            return
+        }
         viewModelScope.launch {
-            val isAllowed = allowedDomainsProvider.isEmailAllowed(email)
-            if (!isAllowed) {
-                _uiState.value = AuthUiState.Error("Please use an allowed university account")
-                return@launch
-            }
             _uiState.value = AuthUiState.Loading
             val result = authRepository.signUpWithEmail(name, email, pass)
             result.fold(
@@ -107,12 +114,52 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    fun sendPasswordReset(email: String) {
+    fun checkEmailVerification() {
         viewModelScope.launch {
-            if (email.isBlank() || !allowedDomainsProvider.isEmailAllowed(email)) {
-                _uiState.value = AuthUiState.Error("Please enter a valid university email")
-                return@launch
+            _uiState.value = AuthUiState.Loading
+            val repo = authRepository as? AuthRepositoryImpl
+            if (repo != null) {
+                val result = repo.checkEmailVerified()
+                result.fold(
+                    onSuccess = {
+                        SyncWorker.enqueueSync(context)
+                        _uiState.value = AuthUiState.Success
+                    },
+                    onFailure = { err ->
+                        _uiState.value = AuthUiState.Error(UserMessageMapper.getFriendlyMessage(err))
+                    }
+                )
+            } else {
+                _uiState.value = AuthUiState.Error("Authentication error")
             }
+        }
+    }
+
+    fun resendVerificationEmail(onSent: () -> Unit) {
+        viewModelScope.launch {
+            _uiState.value = AuthUiState.Loading
+            val repo = authRepository as? AuthRepositoryImpl
+            if (repo != null) {
+                val result = repo.resendVerificationEmail()
+                result.fold(
+                    onSuccess = {
+                        _uiState.value = AuthUiState.VerificationSent
+                        onSent()
+                    },
+                    onFailure = { err ->
+                        _uiState.value = AuthUiState.Error(UserMessageMapper.getFriendlyMessage(err))
+                    }
+                )
+            }
+        }
+    }
+
+    fun sendPasswordReset(email: String) {
+        if (!AllowedDomainsProvider.isDomainAllowed(email)) {
+            _uiState.value = AuthUiState.Error("Use your university email (…@student.uol.edu.pk)")
+            return
+        }
+        viewModelScope.launch {
             _uiState.value = AuthUiState.Loading
             val result = authRepository.sendPasswordResetEmail(email)
             result.fold(

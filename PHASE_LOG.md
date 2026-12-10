@@ -176,3 +176,17 @@
   - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`
   - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `44 passed, 0 skipped, 0 failed`
 - **Proof**: Unit tests in `FileAvailabilityCheckerTest.kt` and `TrashDeletionTest.kt`. Real adb evidence saved in `test_evidence/notonphone_gemini/`.
+
+## Email Sign-Up Guard, Real Provider Mapping, Device Trim & Login Hardening (Dec 2026)
+- **Status**: Completed & Verified
+- **Fixes & Enhancements**:
+  - **Email Sign-Up Guard**: Implemented inline validation before calling Firebase. Rejects non-university emails (`@student.uol.edu.pk`) with inline error `"Use your university email (…@student.uol.edu.pk)"` and zero network calls made.
+  - **Real Provider Mapping**: `AuthRepositoryImpl.getRealProvider` accurately maps provider ID to `"google.com"` or `"password"` (from `user.providerData`) and saves it in `users/{uid}.provider`. Displayed in Settings account details.
+  - **Devices Cleanup**: `CloudSyncRepositoryImpl` registers device metadata under `users/{uid}/devices/{installationId}` and trims oldest records so at most 5 device documents remain per user.
+  - **Login Hardening**: Configured `signingConfigs.release` reading git-ignored `keystore.properties` (with clean unsigned fallback warning). Added `scripts/print_sha.ps1`, `docs/RELEASE_SIGNING.md`, `docs/FIREBASE_SETUP_CHECKLIST.md`, and mapped `DEVELOPER_ERROR` (code 10) in `UserMessageMapper` to `"Sign-in isn't set up for this app version. Contact support."`.
+  - **Tests**: Added unit tests for domain validator (`AllowedDomainsProviderTest`), provider mapping (`ProviderMappingTest`), and device trim logic (`DeviceTrimTest`).
+- **Build & Test Outputs**:
+  - Debug Build: `./gradlew :app:assembleDebug` -> `BUILD SUCCESSFUL`
+  - Release Build: `./gradlew :app:assembleRelease` -> `BUILD SUCCESSFUL`
+  - Unit Tests: `./gradlew :app:testDebugUnitTest` -> `55 passed, 0 skipped, 0 failed`
+- **Proof**: Real adb evidence saved in `test_evidence/email_gemini/`.

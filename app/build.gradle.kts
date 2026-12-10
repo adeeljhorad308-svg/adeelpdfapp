@@ -1,3 +1,6 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -7,6 +10,26 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.firebase.crashlytics)
     id("com.google.gms.google-services")
+}
+
+val keystorePropsFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties()
+var hasReleaseSigning = false
+
+if (keystorePropsFile.exists()) {
+    try {
+        keystoreProps.load(FileInputStream(keystorePropsFile))
+        val storePath = keystoreProps.getProperty("storeFile")
+        if (!storePath.isNullOrBlank() && rootProject.file(storePath).exists()) {
+            hasReleaseSigning = true
+        } else {
+            logger.warn("keystore.properties found, but storeFile was not found. Release APK will be unsigned.")
+        }
+    } catch (e: Exception) {
+        logger.warn("Failed to load keystore.properties: ${e.message}. Release APK will be unsigned.")
+    }
+} else {
+    logger.warn("keystore.properties not found. Release APK will be unsigned.")
 }
 
 android {
@@ -30,8 +53,22 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

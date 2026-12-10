@@ -9,6 +9,13 @@ import javax.inject.Singleton
 
 @Singleton
 class AllowedDomainsProvider @Inject constructor() {
+
+    private var cachedDomainsRaw: String = "student.uol.edu.pk"
+
+    fun isEmailAllowedSync(email: String): Boolean {
+        return isDomainAllowed(email, cachedDomainsRaw)
+    }
+
     suspend fun isEmailAllowed(email: String): Boolean {
         if (email.isBlank()) return false
         return try {
@@ -21,19 +28,28 @@ class AllowedDomainsProvider @Inject constructor() {
             remoteConfig.fetchAndActivate().await()
 
             val allowedDomainsRaw = remoteConfig.getString("allowed_email_domains").trim()
-            if (allowedDomainsRaw.isEmpty()) {
-                return true // Empty = any verified email
+            if (allowedDomainsRaw.isNotBlank()) {
+                cachedDomainsRaw = allowedDomainsRaw
             }
+            isDomainAllowed(email, cachedDomainsRaw)
+        } catch (_: Exception) {
+            isDomainAllowed(email, cachedDomainsRaw)
+        }
+    }
 
-            val domains = allowedDomainsRaw.split(",").map { it.lowercase().trim() }.filter { it.isNotEmpty() }
+    companion object {
+        fun isDomainAllowed(email: String, allowedDomainsRaw: String = "student.uol.edu.pk"): Boolean {
+            if (email.isBlank()) return false
+            val trimmed = allowedDomainsRaw.trim()
+            if (trimmed.isEmpty()) return true
+
+            val domains = trimmed.split(",").map { it.lowercase().trim() }.filter { it.isNotEmpty() }
             if (domains.isEmpty()) return true
 
             val lowerEmail = email.lowercase().trim()
-            domains.any { domain ->
+            return domains.any { domain ->
                 lowerEmail.endsWith("@$domain")
             }
-        } catch (_: Exception) {
-            email.lowercase().endsWith("@student.uol.edu.pk")
         }
     }
 }

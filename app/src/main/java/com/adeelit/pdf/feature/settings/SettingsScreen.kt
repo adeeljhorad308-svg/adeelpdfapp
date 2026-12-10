@@ -173,6 +173,13 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (!uiState.userProfile.provider.isNullOrBlank()) {
+                    Text(
+                        text = "Provider: ${uiState.userProfile.provider}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(Dimens.SpaceSm))
 
@@ -273,6 +280,13 @@ fun SettingsScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                if (!uiState.userProfile.isGuest && !uiState.userProfile.provider.isNullOrBlank()) {
+                                    Text(
+                                        text = "Provider: ${uiState.userProfile.provider}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                                 Spacer(modifier = Modifier.height(2.dp))
                                 val backupText = if (uiState.userProfile.isGuest) {
                                     "Local mode · Files stay on phone"
