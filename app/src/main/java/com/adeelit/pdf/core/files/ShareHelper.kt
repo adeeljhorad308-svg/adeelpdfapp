@@ -142,4 +142,72 @@ object ShareHelper {
 
         context.startActivity(chooserIntent)
     }
+
+    fun shareMultipleImages(context: Context, uris: List<Uri>, title: String = "Share Images") {
+        if (uris.isEmpty()) return
+        if (uris.size == 1) {
+            shareUri(context, uris.first(), title)
+            return
+        }
+
+        val arrayList = ArrayList<Uri>()
+        val sharedDir = File(context.cacheDir, "shared_images").apply { mkdirs() }
+
+        uris.forEachIndexed { index, uri ->
+            try {
+                val tempFile = File(sharedDir, "Shared_Image_${index}_${System.currentTimeMillis()}.jpg")
+                var copied = false
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(tempFile).use { output ->
+                        input.copyTo(output)
+                        copied = true
+                    }
+                }
+                if (copied && tempFile.length() > 0) {
+                    val fpUri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        tempFile
+                    )
+                    arrayList.add(fpUri)
+                } else {
+                    arrayList.add(uri)
+                }
+            } catch (_: Exception) {
+                arrayList.add(uri)
+            }
+        }
+
+        val shareIntent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "image/*"
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayList)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        val chooserIntent = Intent.createChooser(shareIntent, title).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        context.startActivity(chooserIntent)
+    }
+
+    fun openFolder(context: Context, uri: Uri) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "image/*")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    type = "image/*"
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+            } catch (_: Exception) {}
+        }
+    }
 }

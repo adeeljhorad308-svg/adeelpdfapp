@@ -1,6 +1,8 @@
 package com.adeelit.pdf.feature.imagesepdf
 
+import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -40,6 +43,26 @@ import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.ResultScreen
 import com.adeelit.pdf.core.designsystem.component.SecondaryButton
 import com.adeelit.pdf.core.designsystem.theme.Dimens
+
+private fun getDisplayName(context: Context, uri: Uri, index: Int): String {
+    var name: String? = null
+    try {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val colIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (colIndex != -1) {
+                    name = cursor.getString(colIndex)
+                }
+            }
+        }
+    } catch (_: Exception) {}
+
+    val resolved = name ?: uri.lastPathSegment
+    if (resolved.isNullOrBlank() || resolved.all { it.isDigit() }) {
+        return "Image ${index + 1}"
+    }
+    return resolved
+}
 
 @Composable
 fun ImagesToPdfScreen(
@@ -104,6 +127,7 @@ fun ImagesToPdfScreen(
                             verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
                         ) {
                             itemsIndexed(state.selectedUris, key = { _, uri -> uri.toString() }) { index, uri ->
+                                val displayName = getDisplayName(context, uri, index)
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(Dimens.RadiusMedium),
@@ -123,7 +147,7 @@ fun ImagesToPdfScreen(
                                             modifier = Modifier.padding(end = Dimens.SpaceSm)
                                         )
                                         Text(
-                                            text = uri.lastPathSegment ?: "Image $index",
+                                            text = displayName,
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             modifier = Modifier.weight(1f),

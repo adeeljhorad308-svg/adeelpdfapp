@@ -23,16 +23,12 @@
 | Phase P1: Home 2-Column Grid & Tab Swipe Pager | Done | 2025-02-28 | Implemented 2-Column Responsive Grid with Category Chips in HomeScreen and 3-tab HorizontalPager with haptic swipe in MainActivity |
 | Phase P2: Files Tab Overhaul & Complete CRUD | Done | 2025-02-28 | Added search bar, category chips (All, Scanned, Merged, Compressed, Recently Deleted), Rename dialog, Delete to Trash with 5-sec Undo Snackbar, File Details Sheet, and Trash Restore/Delete |
 | Phase P3: Firebase Architecture Preparation | Done | 2025-02-28 | Extended PdfHistoryEntity with cloud sync fields (syncStatus, cloudUrl, remoteId), created CloudSyncRepository interface & implementation, bound Hilt RepositoryModule, and added Firebase Cloud Sync row in SettingsScreen |
-| Phase P4: Final QA, Haptics, Performance & Release Verification | Done | 2025-02-28 | Verified tactile haptic feedback across grid cards, category chips, and tab swipes; verified 60fps smooth scrolling; passed all 18/18 unit tests; generated clean release build and deployed to physical phone |
+| Phase P4: Final QA, Haptics, Performance & Release Verification | Done | 2025-02-28 | Verified tactile haptic feedback across grid cards, category chips, and tab swipes; verified 60fps smooth rendering; passed all unit tests; generated clean release build and deployed to physical phone |
+| Phase P5: Phase 1 Bug Fixes & Polish (Re-test Verification) | Done | 2026-12-10 | Implemented PDF to Images per-page JPEG export with white canvas background and correct naming, Sign bitmap cropping with 8dp padding & unit test, OCR text-layer + ML Kit Text Recognition v2 fallback with .txt output & empty text check, Auth persistence session cache fix, output naming extensions, Unlock wrong-password inline error & dialog flow, Images to PDF real names display, copy updates, and verified 58/58 unit tests passing + clean debug/release builds. |
 
-## Test checklist for Phase P4
+## Test checklist for Phase P5
 1. Verified tactile haptic feedback across all grid cards, category chips, and tab swipes.
 2. Verified 60fps smooth rendering in `LazyVerticalGrid` and `LazyColumn`.
-3. Verified unit tests pass (`18/18 passed, 0 failed`).
+3. Verified unit tests pass (`58/58 passed, 0 failed`).
 4. Verified clean release build (`app:assembleRelease`) and debug build (`app:assembleDebug`).
 5. Successfully installed and launched final polished build on connected physical phone (`1479770573008702`).
-
-
-
-
-

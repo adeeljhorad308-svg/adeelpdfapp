@@ -21,10 +21,17 @@ class OutputSaver @Inject constructor(
 ) {
 
     suspend fun saveToDocuments(inputFile: File, targetFileName: String): Uri = withContext(Dispatchers.IO) {
+        val mimeType = when {
+            targetFileName.endsWith(".txt", ignoreCase = true) -> "text/plain"
+            targetFileName.endsWith(".jpg", ignoreCase = true) || targetFileName.endsWith(".jpeg", ignoreCase = true) -> "image/jpeg"
+            targetFileName.endsWith(".zip", ignoreCase = true) -> "application/zip"
+            else -> "application/pdf"
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val contentValues = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, targetFileName)
-                put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+                put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
                 put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOCUMENTS}/Adeel PDF")
             }
 
@@ -62,10 +69,11 @@ class OutputSaver @Inject constructor(
         val resolver = context.contentResolver
 
         for (file in inputFiles) {
+            val mimeType = if (file.name.endsWith(".png", ignoreCase = true)) "image/png" else "image/jpeg"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val contentValues = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
-                    put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+                    put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
                     put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/$folderName")
                 }
                 val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)

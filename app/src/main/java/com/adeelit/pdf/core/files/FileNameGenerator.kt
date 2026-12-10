@@ -7,11 +7,20 @@ import java.util.Locale
 
 object FileNameGenerator {
 
-    fun generateName(originalName: String, toolType: ToolType): String {
+    fun generateName(originalName: String, toolType: ToolType, pageNumber: Int? = null, customExtension: String? = null): String {
         val baseName = originalName.substringBeforeLast(".").ifEmpty { "document" }
         val dateFormat = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US)
         val timestamp = dateFormat.format(Date())
-        return "${baseName}_${toolType.code}_$timestamp.pdf"
+        val ext = customExtension ?: when (toolType) {
+            ToolType.OCR -> "txt"
+            ToolType.PDF_TO_IMAGES -> "jpg"
+            else -> "pdf"
+        }
+        return if (toolType == ToolType.PDF_TO_IMAGES && pageNumber != null) {
+            "${baseName}_page_${pageNumber}_$timestamp.$ext"
+        } else {
+            "${baseName}_${toolType.code}_$timestamp.$ext"
+        }
     }
 
     fun addCollisionSuffix(fileName: String, existingNames: List<String>): String {

@@ -7,6 +7,7 @@ data class JobOutput(
     val jobId: String,
     val toolType: ToolType,
     val outputUri: Uri,
+    val outputUris: List<Uri> = emptyList(),
     val localFilePath: String,
     val outputFileName: String,
     val pageCount: Int,

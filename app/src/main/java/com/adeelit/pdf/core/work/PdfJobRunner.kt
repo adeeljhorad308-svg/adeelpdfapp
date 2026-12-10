@@ -803,33 +803,38 @@ class PdfJobRunner @Inject constructor(
                 password = password
             )
 
-            val firstImageFile = pdfToImagesEngine.process(params) { percent, msg ->
+            pdfToImagesEngine.process(params) { percent, msg ->
                 onProgress(percent, msg)
             }
 
-            val targetFileName = FileNameGenerator.generateName(docInfo.fileName, ToolType.PDF_TO_IMAGES).replace(".pdf", ".jpg")
-            val savedUri = outputSaver.saveToDocuments(firstImageFile, targetFileName)
-            val outputSize = firstImageFile.length()
+            val imageFiles = outputSubDir.listFiles()?.filter { it.isFile && it.exists() }?.sortedBy { it.name } ?: emptyList()
+            if (imageFiles.isEmpty()) throw AppError.CorruptedFile
+
+            val savedUris = outputSaver.saveToPictures(imageFiles, "Adeel PDF")
+            val totalSize = imageFiles.sumOf { it.length() }
+            val firstUri = savedUris.firstOrNull() ?: Uri.fromFile(imageFiles.first())
+            val targetFileName = "${docInfo.fileName.substringBeforeLast(".")} (${imageFiles.size} pages)"
 
             val jobOutput = JobOutput(
                 jobId = jobId,
                 toolType = ToolType.PDF_TO_IMAGES,
-                outputUri = savedUri,
-                localFilePath = savedUri.toString(),
+                outputUri = firstUri,
+                outputUris = savedUris,
+                localFilePath = firstUri.toString(),
                 outputFileName = targetFileName,
                 pageCount = docInfo.pageCount,
-                fileSize = outputSize,
+                fileSize = totalSize,
                 executionTimeMs = System.currentTimeMillis() - startTime
             )
 
             pdfHistoryDao.insertHistory(
                 PdfHistoryEntity(
                     fileName = targetFileName,
-                    filePath = savedUri.toString(),
-                    fileUri = savedUri.toString(),
+                    filePath = firstUri.toString(),
+                    fileUri = firstUri.toString(),
                     toolTypeCode = ToolType.PDF_TO_IMAGES.code,
                     pageCount = docInfo.pageCount,
-                    fileSize = outputSize
+                    fileSize = totalSize
                 )
             )
 

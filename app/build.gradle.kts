@@ -140,6 +140,7 @@ dependencies {
     implementation(libs.timber)
     implementation(libs.pdfbox.android)
     implementation(libs.playServicesMlkitDocumentScanner)
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 
     // Firebase BoM, Auth, Firestore, Analytics & Crashlytics
     implementation(platform("com.google.firebase:firebase-bom:33.9.0"))

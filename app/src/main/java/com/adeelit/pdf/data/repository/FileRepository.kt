@@ -169,4 +169,15 @@ class FileRepository @Inject constructor(
             null
         }
     }
+
+    suspend fun getDocumentInfo(uri: Uri): PdfDocumentInfo = withContext(Dispatchers.IO) {
+        val (fileName, fileSize) = getFileNameAndSize(uri)
+        PdfDocumentInfo(
+            uri = uri,
+            fileName = fileName,
+            fileSize = fileSize,
+            pageCount = 0,
+            isEncrypted = true
+        )
+    }
 }

@@ -41,7 +41,9 @@ class UnlockViewModel @Inject constructor(
         currentUri = uri
 
         viewModelScope.launch {
-            _uiState.value = UnlockUiState.LoadingFile(uri.toString())
+            if (_uiState.value !is UnlockUiState.Ready) {
+                _uiState.value = UnlockUiState.LoadingFile(uri.toString())
+            }
             try {
                 val docInfo = fileRepository.inspectPdf(uri, password)
                 _uiState.value = UnlockUiState.Ready(
@@ -50,24 +52,37 @@ class UnlockViewModel @Inject constructor(
                     passwordError = null
                 )
             } catch (e: AppError.PasswordRequired) {
-                _uiState.value = UnlockUiState.Ready(
-                    documentInfo = com.adeelit.pdf.domain.model.PdfDocumentInfo(
+                val docInfo = try {
+                    fileRepository.getDocumentInfo(uri)
+                } catch (_: Exception) {
+                    com.adeelit.pdf.domain.model.PdfDocumentInfo(
                         uri = uri,
-                        fileName = "Protected PDF",
+                        fileName = uri.lastPathSegment ?: "document.pdf",
                         fileSize = 0L,
                         isEncrypted = true
-                    ),
+                    )
+                }
+                _uiState.value = UnlockUiState.Ready(
+                    documentInfo = docInfo,
                     isPasswordRequired = true,
                     passwordError = null
                 )
             } catch (e: AppError.WrongPassword) {
-                val currentReady = _uiState.value as? UnlockUiState.Ready
-                if (currentReady != null) {
-                    _uiState.value = currentReady.copy(
-                        isPasswordRequired = true,
-                        passwordError = "Incorrect password"
+                val docInfo = (_uiState.value as? UnlockUiState.Ready)?.documentInfo ?: try {
+                    fileRepository.getDocumentInfo(uri)
+                } catch (_: Exception) {
+                    com.adeelit.pdf.domain.model.PdfDocumentInfo(
+                        uri = uri,
+                        fileName = uri.lastPathSegment ?: "document.pdf",
+                        fileSize = 0L,
+                        isEncrypted = true
                     )
                 }
+                _uiState.value = UnlockUiState.Ready(
+                    documentInfo = docInfo,
+                    isPasswordRequired = true,
+                    passwordError = "Incorrect password"
+                )
             } catch (e: AppError) {
                 _uiState.value = UnlockUiState.Error(e)
             } catch (e: Exception) {
@@ -111,6 +126,11 @@ class UnlockViewModel @Inject constructor(
                     _uiState.value = UnlockUiState.Processing(percent, msg)
                 }
                 _uiState.value = UnlockUiState.Success(output)
+            } catch (e: AppError.WrongPassword) {
+                _uiState.value = currentState.copy(
+                    isPasswordRequired = true,
+                    passwordError = "Incorrect password"
+                )
             } catch (e: AppError) {
                 _uiState.value = UnlockUiState.Error(e)
             } catch (e: Exception) {

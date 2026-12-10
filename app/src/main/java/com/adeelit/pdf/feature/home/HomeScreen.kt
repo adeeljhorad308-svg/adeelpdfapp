@@ -257,7 +257,7 @@ fun HomeScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "Camera & OCR",
+                                        text = "Camera to PDF",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                                         maxLines = 1,
@@ -361,7 +361,7 @@ fun HomeScreen(
 
                 val userEmail = uiState.userProfile.email
                 val statusText = if (userEmail.isNullOrEmpty()) {
-                    "Guest, files stay on this phone"
+                    "You're using Adeel PDF as a guest. Files stay on this phone."
                 } else {
                     userEmail
                 }

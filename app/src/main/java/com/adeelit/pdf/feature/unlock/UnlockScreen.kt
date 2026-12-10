@@ -157,27 +157,12 @@ fun UnlockScreen(
                         onClick = onSelectFileClick
                     )
 
-                    SectionHeader(title = "Enter PDF Password")
-
-                    PasswordField(
-                        value = state.password,
-                        onValueChange = { viewModel.setPassword(it) },
-                        label = "Password",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = {
-                            if (state.password.isNotBlank()) {
-                                viewModel.startUnlock()
-                            }
-                        })
-                    )
-
-                    Spacer(modifier = Modifier.height(Dimens.SpaceSm))
-
-                    PrimaryButton(
-                        text = stringResource(id = R.string.tool_unlock_name),
-                        onClick = { viewModel.startUnlock() },
-                        enabled = state.password.isNotBlank()
-                    )
+                    if (!state.isPasswordRequired) {
+                        PrimaryButton(
+                            text = stringResource(id = R.string.tool_unlock_name),
+                            onClick = { viewModel.startUnlock() }
+                        )
+                    }
                 }
             }
         }

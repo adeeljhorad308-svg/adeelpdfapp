@@ -1,7 +1,9 @@
 package com.adeelit.pdf.core.pdf.engine
 
 import android.content.Context
+import android.graphics.Bitmap
 import com.adeelit.pdf.core.pdf.params.SignParams
+import com.adeelit.pdf.core.pdf.params.SignRepeatMode
 import com.adeelit.pdf.domain.model.AppError
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -24,6 +26,40 @@ class SignEngine @Inject constructor(
         PDFBoxResourceLoader.init(context)
     }
 
+    fun cropSignature(bitmap: Bitmap, paddingPx: Int = 8): Bitmap {
+        val width = bitmap.width
+        val height = bitmap.height
+        var minX = width
+        var minY = height
+        var maxX = 0
+        var maxY = 0
+
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                val pixel = bitmap.getPixel(x, y)
+                val alpha = (pixel shr 24) and 0xff
+                if (alpha > 10) {
+                    if (x < minX) minX = x
+                    if (y < minY) minY = y
+                    if (x > maxX) maxX = x
+                    if (y > maxY) maxY = y
+                }
+            }
+        }
+
+        if (minX > maxX || minY > maxY) return bitmap
+
+        minX = (minX - paddingPx).coerceAtLeast(0)
+        minY = (minY - paddingPx).coerceAtLeast(0)
+        maxX = (maxX + paddingPx).coerceAtMost(width - 1)
+        maxY = (maxY + paddingPx).coerceAtMost(height - 1)
+
+        val cropWidth = (maxX - minX + 1).coerceAtLeast(1)
+        val cropHeight = (maxY - minY + 1).coerceAtMost(1)
+
+        return Bitmap.createBitmap(bitmap, minX, minY, cropWidth, cropHeight)
+    }
+
     override suspend fun process(
         params: SignParams,
         onProgress: (percent: Int, message: String) -> Unit
@@ -42,30 +78,36 @@ class SignEngine @Inject constructor(
             val totalPages = doc.numberOfPages
             if (totalPages <= 0) throw AppError.CorruptedFile
 
-            val pageIndex = params.targetPageIndex.coerceIn(0, totalPages - 1)
-            val page = doc.getPage(pageIndex)
+            onProgress(20, "Preparing signature...")
+            val croppedSig = cropSignature(params.signatureBitmap)
+            val pdImage = LosslessFactory.createFromImage(doc, croppedSig)
 
-            onProgress(30, "Preparing signature...")
-
-            val pdImage = LosslessFactory.createFromImage(doc, params.signatureBitmap)
-
-            val pageWidth = page.mediaBox.width
-            val pageHeight = page.mediaBox.height
-
-            val drawWidth = pageWidth * params.normWidth.coerceIn(0.05f, 0.9f)
-            val drawHeight = pageHeight * params.normHeight.coerceIn(0.05f, 0.9f)
-
-            val x = (pageWidth * params.normX.coerceIn(0f, 1f)) - (drawWidth / 2f)
-            val y = (pageHeight * (1f - params.normY.coerceIn(0f, 1f))) - (drawHeight / 2f)
-
-            onProgress(60, "Embedding signature on page ${pageIndex + 1}...")
-
-            PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
-                cs.drawImage(pdImage, x.coerceIn(0f, pageWidth - drawWidth), y.coerceIn(0f, pageHeight - drawHeight), drawWidth, drawHeight)
+            val pagesToSign = when (params.repeatMode) {
+                SignRepeatMode.THIS_PAGE -> listOf(params.targetPageIndex.coerceIn(0, totalPages - 1))
+                SignRepeatMode.LAST_PAGE -> listOf(totalPages - 1)
+                SignRepeatMode.ALL_PAGES -> (0 until totalPages).toList()
             }
 
-            onProgress(90, "Saving signed PDF...")
+            pagesToSign.forEachIndexed { idx, pageIndex ->
+                val page = doc.getPage(pageIndex)
+                val pageWidth = page.mediaBox.width
+                val pageHeight = page.mediaBox.height
 
+                val drawWidth = pageWidth * params.normWidth.coerceIn(0.05f, 0.9f)
+                val drawHeight = pageHeight * params.normHeight.coerceIn(0.05f, 0.9f)
+
+                val x = (pageWidth * params.normX.coerceIn(0f, 1f)) - (drawWidth / 2f)
+                val y = (pageHeight * (1f - params.normY.coerceIn(0f, 1f))) - (drawHeight / 2f)
+
+                PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
+                    cs.drawImage(pdImage, x.coerceIn(0f, pageWidth - drawWidth), y.coerceIn(0f, pageHeight - drawHeight), drawWidth, drawHeight)
+                }
+
+                val progress = 30 + ((idx + 1) * 60) / pagesToSign.size
+                onProgress(progress, "Embedding signature on page ${pageIndex + 1}...")
+            }
+
+            onProgress(95, "Saving signed PDF...")
             params.outputFile.parentFile?.mkdirs()
             doc.save(params.outputFile)
             onProgress(100, "Signed PDF created!")

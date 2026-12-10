@@ -24,7 +24,7 @@ fun PasswordDialog(
     var passwordText by remember { mutableStateOf("") }
 
     AdeelDialog(
-        title = stringResource(id = R.string.error_password_required),
+        title = "Enter password",
         onDismissRequest = onDismissRequest,
         onConfirm = { onConfirmPassword(passwordText) },
         confirmText = stringResource(id = R.string.action_confirm),
@@ -35,7 +35,7 @@ fun PasswordDialog(
                 PasswordField(
                     value = passwordText,
                     onValueChange = { passwordText = it },
-                    label = stringResource(id = R.string.error_password_required),
+                    label = "Password",
                     isError = errorMessage != null,
                     errorMessage = errorMessage,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),

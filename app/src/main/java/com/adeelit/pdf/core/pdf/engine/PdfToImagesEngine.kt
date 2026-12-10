@@ -4,8 +4,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import com.adeelit.pdf.core.files.FileNameGenerator
 import com.adeelit.pdf.core.pdf.params.PdfToImagesParams
 import com.adeelit.pdf.domain.model.AppError
+import com.adeelit.pdf.domain.model.ToolType
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -43,7 +45,7 @@ class PdfToImagesEngine @Inject constructor(
             val pageCount = renderer.pageCount
             if (pageCount <= 0) throw AppError.CorruptedFile
 
-            var firstImageFile: File? = null
+            val originalFileName = params.inputFile.name
 
             for (i in 0 until pageCount) {
                 if (!coroutineScope { isActive }) throw AppError.Cancelled
@@ -53,11 +55,13 @@ class PdfToImagesEngine @Inject constructor(
                 val height = (page.height * 2).coerceAtLeast(800)
 
                 val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                val canvas = android.graphics.Canvas(bitmap)
+                canvas.drawColor(android.graphics.Color.WHITE)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 page.close()
 
-                val imageFile = File(params.outputDir, "page_${i + 1}.jpg")
-                if (firstImageFile == null) firstImageFile = imageFile
+                val fileName = FileNameGenerator.generateName(originalFileName, ToolType.PDF_TO_IMAGES, pageNumber = i + 1)
+                val imageFile = File(params.outputDir, fileName)
 
                 FileOutputStream(imageFile).use { out ->
                     bitmap.compress(Bitmap.CompressFormat.JPEG, params.quality, out)
@@ -71,7 +75,7 @@ class PdfToImagesEngine @Inject constructor(
             renderer.close()
             pfd.close()
 
-            firstImageFile ?: throw AppError.CorruptedFile
+            params.outputDir
         } catch (e: AppError) {
             pfd.close()
             throw e
