@@ -49,6 +49,7 @@ fun ToolTile(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 80.dp)
+            .pressScale(isAvailable)
             .clickable(enabled = isAvailable, onClick = onClick),
         shape = RoundedCornerShape(Dimens.RadiusLarge),
         colors = CardDefaults.cardColors(

@@ -37,6 +37,7 @@ fun QuickActionCard(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 88.dp)
+            .pressScale()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor)

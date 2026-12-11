@@ -1,19 +1,26 @@
 package com.adeelit.pdf.feature.pagenumbers
 
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -23,18 +30,24 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
@@ -47,6 +60,7 @@ import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.SectionHeader
 import com.adeelit.pdf.core.designsystem.component.ResultScreen
 import com.adeelit.pdf.core.designsystem.theme.Dimens
+import com.adeelit.pdf.core.pdf.PdfThumbnailHelper
 import com.adeelit.pdf.core.pdf.params.PageNumberFormat
 import com.adeelit.pdf.core.pdf.params.PageNumberPosition
 import kotlinx.coroutines.launch
@@ -125,6 +139,63 @@ fun PageNumbersScreen(
                             fileSizeText = state.documentInfo.formattedFileSize,
                             onClick = {}
                         )
+
+                        val previewBitmap by produceState<android.graphics.Bitmap?>(initialValue = null, key1 = state.documentInfo.uri) {
+                            value = PdfThumbnailHelper.getThumbnail(context, state.documentInfo.uri.toString(), pageIndex = 0, targetWidthDp = 160)
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(180.dp)
+                                .clip(RoundedCornerShape(Dimens.RadiusMedium))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), RoundedCornerShape(Dimens.RadiusMedium)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val bmp = previewBitmap
+                            if (bmp != null && !bmp.isRecycled) {
+                                Image(
+                                    bitmap = bmp.asImageBitmap(),
+                                    contentDescription = "Page Preview",
+                                    modifier = Modifier.size(width = 100.dp, height = 140.dp),
+                                    contentScale = ContentScale.Fit
+                                )
+                            }
+
+                            val sampleNumberText = when(state.format) {
+                                PageNumberFormat.PAGE_N_OF_M -> "Page ${state.startNumber} of ${state.documentInfo.pageCount.coerceAtLeast(1)}"
+                                PageNumberFormat.PAGE_N -> "Page ${state.startNumber}"
+                                PageNumberFormat.NUMBER_ONLY -> "${state.startNumber}"
+                                PageNumberFormat.NUM_OF_M -> "${state.startNumber} of ${state.documentInfo.pageCount.coerceAtLeast(1)}"
+                            }
+
+                            val badgeAlignment = when(state.position) {
+                                PageNumberPosition.TOP_CENTER -> Alignment.TopCenter
+                                PageNumberPosition.BOTTOM_RIGHT -> Alignment.BottomEnd
+                                else -> Alignment.BottomCenter
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(12.dp),
+                                contentAlignment = badgeAlignment
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(4.dp),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    shadowElevation = 2.dp
+                                ) {
+                                    Text(
+                                        text = sampleNumberText,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
 
                         SectionHeader(title = "Position")
 

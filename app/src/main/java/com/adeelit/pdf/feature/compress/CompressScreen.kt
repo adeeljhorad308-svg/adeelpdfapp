@@ -171,6 +171,26 @@ fun CompressScreen(
                             onClick = onSelectFileClick
                         )
 
+                        val estMin = (state.documentInfo.fileSize * when(state.level) {
+                            CompressionLevel.LIGHT -> 0.80.toDouble()
+                            CompressionLevel.RECOMMENDED -> 0.60.toDouble()
+                            CompressionLevel.STRONG -> 0.40.toDouble()
+                            CompressionLevel.EXTREME -> 0.30.toDouble()
+                        }).toLong().coerceAtLeast(1024L)
+
+                        val estMax = (state.documentInfo.fileSize * when(state.level) {
+                            CompressionLevel.LIGHT -> 0.90.toDouble()
+                            CompressionLevel.RECOMMENDED -> 0.75.toDouble()
+                            CompressionLevel.STRONG -> 0.55.toDouble()
+                            CompressionLevel.EXTREME -> 0.45.toDouble()
+                        }).toLong().coerceAtLeast(estMin + 1024L)
+
+                        Text(
+                            text = "Estimated size: ~${com.adeelit.pdf.core.common.formatFileSize(estMin)} - ${com.adeelit.pdf.core.common.formatFileSize(estMax)}",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+
                         SectionHeader(title = "Compression Level")
 
                         val levels = listOf(

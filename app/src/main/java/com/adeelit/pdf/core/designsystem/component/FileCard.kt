@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.Card
@@ -32,6 +34,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -53,6 +56,7 @@ fun FileCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     fileUri: String? = null,
+    isEncrypted: Boolean = false,
     badgeText: String? = null,
     actions: @Composable (() -> Unit)? = null
 ) {
@@ -60,8 +64,8 @@ fun FileCard(
     val isText = fileName.endsWith(".txt", ignoreCase = true)
     val isImage = fileName.endsWith(".jpg", ignoreCase = true) || fileName.endsWith(".png", ignoreCase = true) || fileName.endsWith(".jpeg", ignoreCase = true)
 
-    val pdfBitmap by produceState<Bitmap?>(initialValue = null, key1 = fileUri) {
-        if (!fileUri.isNullOrEmpty() && !isText && !isImage) {
+    val pdfBitmap by produceState<Bitmap?>(initialValue = null, key1 = fileUri, key2 = isEncrypted) {
+        if (!fileUri.isNullOrEmpty() && !isText && !isImage && !isEncrypted) {
             value = PdfThumbnailHelper.getThumbnail(context, fileUri, pageIndex = 0, targetWidthDp = 80)
         }
     }
@@ -69,6 +73,7 @@ fun FileCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .pressScale()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(Dimens.RadiusMedium),
         colors = CardDefaults.cardColors(
@@ -82,12 +87,20 @@ fun FileCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(width = Dimens.ThumbnailWidth, height = Dimens.ThumbnailHeight)
+                    .size(width = 48.dp, height = 64.dp)
                     .clip(RoundedCornerShape(Dimens.RadiusSmall))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(Color.White)
+                    .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), RoundedCornerShape(Dimens.RadiusSmall)),
                 contentAlignment = Alignment.Center
             ) {
-                if (isImage && !fileUri.isNullOrEmpty()) {
+                if (isEncrypted) {
+                    Icon(
+                        imageVector = Icons.Default.Lock,
+                        contentDescription = "Protected",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                } else if (isImage && !fileUri.isNullOrEmpty()) {
                     AsyncImage(
                         model = fileUri,
                         contentDescription = fileName,
@@ -99,7 +112,7 @@ fun FileCard(
                         imageVector = Icons.Default.Description,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(Dimens.IconStandard)
+                        modifier = Modifier.size(24.dp)
                     )
                 } else {
                     val bitmap = pdfBitmap
@@ -107,7 +120,7 @@ fun FileCard(
                         Image(
                             bitmap = bitmap.asImageBitmap(),
                             contentDescription = fileName,
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize()
                         )
                     } else {

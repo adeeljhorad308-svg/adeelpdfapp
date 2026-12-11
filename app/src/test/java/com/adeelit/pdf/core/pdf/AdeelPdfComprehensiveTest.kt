@@ -49,4 +49,24 @@ class AdeelPdfComprehensiveTest {
         }
         assertThat(mockGeneratedFiles.size).isEqualTo(expectedPageCount)
     }
+
+    @Test
+    fun signCoordinateConversion_isCorrect() {
+        val pageWidth = 600f
+        val pageHeight = 800f
+        val normX = 0.5f
+        val normY = 0.5f
+        val normWidth = 0.2f
+        val normHeight = 0.1f
+
+        val drawWidth = pageWidth * normWidth
+        val drawHeight = pageHeight * normHeight
+        val x = (pageWidth * normX) - (drawWidth / 2f)
+        val y = (pageHeight * (1f - normY)) - (drawHeight / 2f)
+
+        assertThat(drawWidth).isEqualTo(120f)
+        assertThat(drawHeight).isEqualTo(80f)
+        assertThat(x).isEqualTo(240f)
+        assertThat(y).isEqualTo(360f)
+    }
 }

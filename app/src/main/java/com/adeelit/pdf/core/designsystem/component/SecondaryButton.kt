@@ -35,7 +35,8 @@ fun SecondaryButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = minHeight),
+            .defaultMinSize(minHeight = minHeight)
+            .pressScale(enabled),
         enabled = enabled,
         shape = RoundedCornerShape(Dimens.RadiusPill),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),

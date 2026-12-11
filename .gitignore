@@ -29,6 +29,7 @@ GoogleService-Info.plist
 # Node / Scratch / Temporary
 scratch/
 .artifacts/
+*.artifact.md
 *.hprof
 test_evidence/
 phase*_*.png

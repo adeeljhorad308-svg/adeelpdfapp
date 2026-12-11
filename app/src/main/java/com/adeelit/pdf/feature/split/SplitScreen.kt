@@ -6,6 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,9 +21,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -177,6 +181,12 @@ fun SplitScreen(
                             onClick = onSelectFileClick
                         )
 
+                        Text(
+                            text = "Example: 1-3, 5, 8-10 (this PDF has ${state.documentInfo.pageCount} pages)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
                         SectionHeader(title = "Split Mode")
 
                         val modeOptions = listOf(
@@ -191,6 +201,29 @@ fun SplitScreen(
                         )
 
                         if (state.mode == SplitMode.CUSTOM_RANGES) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                FilterChip(
+                                    selected = false,
+                                    onClick = { viewModel.setCustomRanges("1-${state.documentInfo.pageCount}") },
+                                    label = { Text("Every page") }
+                                )
+                                val oddPages = (1..state.documentInfo.pageCount step 2).joinToString(",")
+                                FilterChip(
+                                    selected = false,
+                                    onClick = { viewModel.setCustomRanges(oddPages) },
+                                    label = { Text("Odd") }
+                                )
+                                val evenPages = (2..state.documentInfo.pageCount step 2).joinToString(",")
+                                FilterChip(
+                                    selected = false,
+                                    onClick = { viewModel.setCustomRanges(evenPages) },
+                                    label = { Text("Even") }
+                                )
+                            }
+
                             OutlinedTextField(
                                 value = state.customRanges,
                                 onValueChange = { viewModel.setCustomRanges(it) },
