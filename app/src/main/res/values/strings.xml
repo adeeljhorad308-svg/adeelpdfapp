@@ -37,6 +37,13 @@
     <string name="privacy_banner_title">Your files never leave your phone</string>
     <string name="privacy_banner_desc">Adeel PDF works 100% offline. All conversions and edits are done locally on your device.</string>
     <string name="search_empty">No matching tools found</string>
+    <string name="group_edit_pages">Edit pages</string>
+    <string name="group_convert">Convert</string>
+    <string name="group_protect_sign">Protect &amp; sign</string>
+    <string name="group_improve">Improve</string>
+    <string name="home_recent_files">Recent files</string>
+    <string name="home_recent_empty">Files you create will show up here.</string>
+    <string name="file_actions_title">What do you want to do?</string>
 
     <!-- Tools -->
     <string name="tool_rotate_name">Rotate PDF</string>

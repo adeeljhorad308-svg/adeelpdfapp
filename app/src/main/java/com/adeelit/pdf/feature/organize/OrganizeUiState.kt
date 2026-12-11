@@ -12,6 +12,8 @@ sealed interface OrganizeUiState {
         val documentInfo: PdfDocumentInfo,
         val pageOrder: List<Int> = emptyList(),
         val rotations: Map<Int, Int> = emptyMap(),
+        /** Original page indexes the user has tapped. */
+        val selected: Set<Int> = emptySet(),
         val isPasswordRequired: Boolean = false,
         val passwordError: String? = null
     ) : OrganizeUiState

@@ -1,77 +1,70 @@
 package com.adeelit.pdf.feature.rotate
-import androidx.compose.ui.res.painterResource
 
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
+import com.adeelit.pdf.core.common.cleanDisplayName
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.EmptyState
 import com.adeelit.pdf.core.designsystem.component.ErrorState
-import com.adeelit.pdf.core.designsystem.component.FileCard
-import com.adeelit.pdf.core.designsystem.component.OptionChipGroup
-import com.adeelit.pdf.core.pdf.PdfThumbnailHelper
 import com.adeelit.pdf.core.designsystem.component.PasswordDialog
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.ResultScreen
-import com.adeelit.pdf.core.designsystem.component.SectionHeader
+import com.adeelit.pdf.core.designsystem.component.SecondaryButton
 import com.adeelit.pdf.core.designsystem.theme.Dimens
-import com.adeelit.pdf.core.pdf.params.RotationAngle
-import com.adeelit.pdf.core.pdf.params.RotationTargetPages
-import kotlinx.coroutines.launch
+import com.adeelit.pdf.core.pdf.PdfThumbnailHelper
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RotateScreen(
     onBackClick: () -> Unit,
@@ -162,8 +155,7 @@ fun RotateScreen(
                 )
             }
 
-            val fieldRequester = remember { BringIntoViewRequester() }
-            val coroutineScope = rememberCoroutineScope()
+            val changed = RotationPlan.changedPageCount(state.rotations)
 
             Scaffold(
                 topBar = {
@@ -178,119 +170,81 @@ fun RotateScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .imePadding()
                         .navigationBarsPadding()
                 ) {
                     Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .padding(Dimens.SpaceLg),
-                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
+                        modifier = Modifier.padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
                     ) {
-                        FileCard(
-                            fileName = state.documentInfo.fileName,
-                            pageCount = state.documentInfo.pageCount,
-                            fileSizeText = state.documentInfo.formattedFileSize,
-                            fileUri = state.documentInfo.uri.toString(),
-                            isEncrypted = state.documentInfo.isEncrypted,
-                            onClick = onSelectFileClick
-                        )
-
-                        val initialBmp = remember(state.documentInfo.uri) {
-                            PdfThumbnailHelper.getMemoryCached(state.documentInfo.uri.toString(), 0, 160)
-                        }
-                        val previewBitmap by produceState<Bitmap?>(initialValue = initialBmp, key1 = state.documentInfo.uri) {
-                            if (value == null) {
-                                value = PdfThumbnailHelper.getThumbnail(context, state.documentInfo.uri.toString(), pageIndex = 0, targetWidthDp = 160)
-                            }
-                        }
-                        val rotationDegrees = when(state.angle) {
-                            RotationAngle.CLOCKWISE_90 -> 90f
-                            RotationAngle.DEGREES_180 -> 180f
-                            RotationAngle.COUNTER_CLOCKWISE_270 -> 270f
-                            else -> 0f
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(180.dp)
-                                .clip(RoundedCornerShape(Dimens.RadiusMedium))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), RoundedCornerShape(Dimens.RadiusMedium)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val bmp = previewBitmap
-                            if (bmp != null && !bmp.isRecycled) {
-                                Image(
-                                    bitmap = bmp.asImageBitmap(),
-                                    contentDescription = "Page Preview",
-                                    modifier = Modifier
-                                        .size(width = 100.dp, height = 140.dp)
-                                        .graphicsLayer(rotationZ = rotationDegrees),
-                                    contentScale = ContentScale.Fit
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = cleanDisplayName(state.documentInfo.fileName),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                 )
-                            } else {
-                                Icon(
-                                    painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_picture_as_pdf),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(48.dp)
+                                Text(
+                                    text = if (state.rotations.size == 1) "1 page · ${state.documentInfo.formattedFileSize}"
+                                    else "${state.rotations.size} pages · ${state.documentInfo.formattedFileSize}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                            TextButton(onClick = onSelectFileClick) {
+                                Text(text = "Change file", style = MaterialTheme.typography.labelLarge)
+                            }
                         }
-
-                        SectionHeader(title = "Rotation Angle")
-
-                        val angleOptions = listOf(
-                            RotationAngle.CLOCKWISE_90 to "90° Right",
-                            RotationAngle.DEGREES_180 to "180°",
-                            RotationAngle.COUNTER_CLOCKWISE_270 to "90° Left"
-                        )
-
-                        OptionChipGroup(
-                            options = angleOptions,
-                            selectedOption = state.angle,
-                            onOptionSelected = { viewModel.setAngle(it) },
-                            iconFor = {
-                                when (it) {
-                                    RotationAngle.CLOCKWISE_90 -> com.adeelit.pdf.R.drawable.ic_sym_rotate_right
-                                    RotationAngle.COUNTER_CLOCKWISE_270 -> com.adeelit.pdf.R.drawable.ic_sym_rotate_left
-                                    else -> com.adeelit.pdf.R.drawable.ic_sym_flip
+                        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
+                            SecondaryButton(
+                                text = "Rotate left",
+                                icon = R.drawable.ic_sym_rotate_left,
+                                onClick = { viewModel.rotateAll(-90) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            SecondaryButton(
+                                text = "Rotate right",
+                                icon = R.drawable.ic_sym_rotate_right,
+                                onClick = { viewModel.rotateAll(90) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Tap a page to turn only that page",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (changed > 0) {
+                                TextButton(onClick = viewModel::resetRotations) {
+                                    Text(text = "Reset", style = MaterialTheme.typography.labelLarge)
                                 }
                             }
-                        )
+                        }
+                    }
 
-                        SectionHeader(title = "Target Pages")
-
-                        val pageOptions = listOf(
-                            RotationTargetPages.ALL to "All Pages",
-                            RotationTargetPages.EVEN to "Even Pages",
-                            RotationTargetPages.ODD to "Odd Pages",
-                            RotationTargetPages.CUSTOM to "Custom Range"
-                        )
-
-                        OptionChipGroup(
-                            options = pageOptions,
-                            selectedOption = state.targetPages,
-                            onOptionSelected = { viewModel.setTargetPages(it) }
-                        )
-
-                        if (state.targetPages == RotationTargetPages.CUSTOM) {
-                            OutlinedTextField(
-                                value = state.customPages,
-                                onValueChange = { viewModel.setCustomPages(it) },
-                                label = { Text("Page Range") },
-                                placeholder = { Text("e.g. 1, 3-5, 8") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(onDone = { viewModel.startRotation() }),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .bringIntoViewRequester(fieldRequester)
-                                    .onFocusChanged { if (it.isFocused) coroutineScope.launch { fieldRequester.bringIntoView() } }
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(3),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            horizontal = Dimens.SpaceLg,
+                            vertical = Dimens.SpaceSm
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        itemsIndexed(
+                            items = state.rotations,
+                            key = { index, _ -> index },
+                            contentType = { _, _ -> "page" }
+                        ) { index, rotation ->
+                            RotatePageCell(
+                                uriString = state.documentInfo.uri.toString(),
+                                pageIndex = index,
+                                rotation = rotation,
+                                onClick = { viewModel.rotatePage(index) }
                             )
                         }
                     }
@@ -301,8 +255,11 @@ fun RotateScreen(
                             .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd)
                     ) {
                         PrimaryButton(
-                            text = stringResource(id = R.string.tool_rotate_name),
-                            onClick = { viewModel.startRotation() }
+                            text = RotationPlan.buttonLabel(state.rotations),
+                            enabled = changed > 0,
+                            icon = R.drawable.ic_sym_rotate_right,
+                            onClick = { viewModel.startRotation() },
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
@@ -351,5 +308,88 @@ fun RotateScreen(
                 }
             }
         }
+    }
+}
+
+/** One page of the document: thumbnail that turns smoothly, page number below. Tap turns it 90 degrees right. */
+@Composable
+private fun RotatePageCell(
+    uriString: String,
+    pageIndex: Int,
+    rotation: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val initial = remember(uriString, pageIndex) { PdfThumbnailHelper.getMemoryCached(uriString, pageIndex, 110) }
+    val thumbnail by produceState<Bitmap?>(initialValue = initial, key1 = uriString, key2 = pageIndex) {
+        if (value == null) value = PdfThumbnailHelper.getThumbnail(context, uriString, pageIndex = pageIndex, targetWidthDp = 110)
+    }
+
+    // Keep a running angle so 270 -> 0 keeps turning the same way instead of spinning back.
+    var turns by remember { mutableFloatStateOf(rotation.toFloat()) }
+    LaunchedEffect(rotation) {
+        val current = ((turns % 360f) + 360f) % 360f
+        var delta = rotation - current
+        if (delta > 180f) delta -= 360f
+        if (delta <= -180f) delta += 360f
+        turns += delta
+    }
+    val animatedTurns by animateFloatAsState(targetValue = turns, animationSpec = tween(200), label = "pageTurn")
+    val within180 = ((animatedTurns % 180f) + 180f) % 180f
+    // 0 = upright, 1 = fully sideways. A sideways page must still fit its 3:4 box, so shrink it to 75%.
+    val sidewaysAmount = minOf(within180, 180f - within180) / 90f
+    val fit = 1f - 0.25f * sidewaysAmount
+
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(Dimens.RadiusMedium))
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "Page ${pageIndex + 1}, turned $rotation degrees. Tap to turn right." },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.75f)
+                .clip(RoundedCornerShape(Dimens.RadiusMedium))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(
+                    BorderStroke(
+                        if (rotation != 0) 2.dp else 1.dp,
+                        if (rotation != 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                    ),
+                    RoundedCornerShape(Dimens.RadiusMedium)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            val bmp = thumbnail
+            if (bmp != null && !bmp.isRecycled) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer(rotationZ = animatedTurns, scaleX = fit, scaleY = fit),
+                    contentScale = ContentScale.Fit
+                )
+            } else {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_sym_picture_as_pdf),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .size(28.dp)
+                        .graphicsLayer(rotationZ = animatedTurns)
+                )
+            }
+        }
+        Text(
+            text = "${pageIndex + 1}",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }

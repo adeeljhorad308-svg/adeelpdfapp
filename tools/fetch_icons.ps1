@@ -1,4 +1,4 @@
-# Downloads Google Material Symbols (Rounded, Apache 2.0) as Android vector drawables.
+﻿# Downloads Google Material Symbols (Rounded, Apache 2.0) as Android vector drawables.
 # Output: app/src/main/res/drawable/ic_sym_<name>.xml (outlined) and ic_sym_<name>_fill.xml (filled).
 # Usage:  powershell -File tools/fetch_icons.ps1
 # The android:tint attribute is removed so Compose Icon(tint = ...) controls the colour.
@@ -15,7 +15,7 @@ $outlined = @(
   "open_in_new","check","keyboard_arrow_up","keyboard_arrow_down","drag_indicator","tune","brightness_auto",
   "fingerprint","cloud_off","apps","swap_horiz","format_size","opacity","vertical_align_bottom",
   "vertical_align_top","align_horizontal_right","splitscreen","last_page","hourglass_top","grid_view",
-  "format_list_numbered","password","looks_one","format_quote","flip"
+  "format_list_numbered","password","looks_one","format_quote","flip","add","undo","check_box","check_box_outline_blank"
 )
 $filled = @("handyman","folder","settings","dark_mode")
 

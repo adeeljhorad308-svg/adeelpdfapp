@@ -3,6 +3,13 @@ package com.adeelit.pdf.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.adeelit.pdf.BuildConfig
+import com.adeelit.pdf.core.common.cleanDisplayName
+import com.adeelit.pdf.core.files.FileAvailabilityChecker
+import com.adeelit.pdf.data.local.dao.PdfHistoryDao
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import com.adeelit.pdf.data.repository.UserPreferencesRepository
 import com.adeelit.pdf.domain.model.ToolCatalog
 import com.adeelit.pdf.domain.model.UserProfile
@@ -20,12 +27,26 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val preferencesRepository: UserPreferencesRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val pdfHistoryDao: PdfHistoryDao,
+    private val fileAvailabilityChecker: FileAvailabilityChecker
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
     private val _showSignOutDialog = MutableStateFlow(false)
     private val _showDeleteAccountDialog = MutableStateFlow(false)
+
+    /** The last few PDFs the person made, newest first, only files that are still on the phone. */
+    private val recentFiles: Flow<List<RecentFile>> = pdfHistoryDao.getAllHistoryFlow()
+        .map { history ->
+            history.asSequence()
+                .filter { it.fileName.endsWith(".pdf", ignoreCase = true) }
+                .filter { fileAvailabilityChecker.checkExists(it.id, it.filePath, it.fileUri) }
+                .take(8)
+                .map { RecentFile(id = it.id, displayName = cleanDisplayName(it.fileName), uri = it.fileUri, pageCount = it.pageCount, timestamp = it.timestamp) }
+                .toList()
+        }
+        .flowOn(Dispatchers.IO)
 
     val uiState: StateFlow<HomeUiState> = combine(
         _searchQuery,
@@ -43,6 +64,8 @@ class HomeViewModel @Inject constructor(
             showSignOutDialog = showSignOut,
             showDeleteAccountDialog = showDelete
         )
+    }.combine(recentFiles) { state, recent ->
+        state.copy(recentFiles = recent)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),

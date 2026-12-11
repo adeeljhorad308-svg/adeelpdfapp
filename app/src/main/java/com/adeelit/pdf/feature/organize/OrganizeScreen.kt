@@ -1,65 +1,49 @@
 package com.adeelit.pdf.feature.organize
-import androidx.compose.ui.res.painterResource
 
-import android.graphics.Bitmap
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
+import com.adeelit.pdf.core.common.cleanDisplayName
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.EmptyState
 import com.adeelit.pdf.core.designsystem.component.ErrorState
-import com.adeelit.pdf.core.designsystem.component.FileCard
 import com.adeelit.pdf.core.designsystem.component.PasswordDialog
+import com.adeelit.pdf.core.designsystem.component.PdfPageThumbnail
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.ResultScreen
 import com.adeelit.pdf.core.designsystem.theme.Dimens
-import com.adeelit.pdf.core.pdf.PdfThumbnailHelper
 
 @Composable
 fun OrganizeScreen(
@@ -141,6 +125,13 @@ fun OrganizeScreen(
                 )
             }
 
+            val haptic = LocalHapticFeedback.current
+            val total = state.pageOrder.size
+            val changed = OrganizeOps.hasChanges(state.pageOrder, state.rotations, state.documentInfo.pageCount)
+            val selectedCount = state.selected.size
+            val onlyOne = state.selected.singleOrNull()
+            val position = if (onlyOne != null) state.pageOrder.indexOf(onlyOne) else -1
+
             Scaffold(
                 topBar = {
                     AdeelTopBar(
@@ -154,126 +145,95 @@ fun OrganizeScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .imePadding()
                         .navigationBarsPadding()
-                        .padding(Dimens.SpaceLg),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
-                    FileCard(
-                        fileName = state.documentInfo.fileName,
-                        pageCount = state.pageOrder.size,
-                        fileSizeText = state.documentInfo.formattedFileSize,
-                        onClick = onSelectFileClick
-                    )
-
-                    val count = state.pageOrder.size
-                    val pagesStr = pluralStringResource(R.plurals.page_count_plural, count, count)
-                    Text(
-                        text = "Page Order ($pagesStr)",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    val haptic = LocalHapticFeedback.current
-                    LazyColumn(
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
+                            .fillMaxWidth()
+                            .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        itemsIndexed(state.pageOrder, key = { index, pageIdx -> "$index-$pageIdx" }) { index, pageIdx ->
-                            val rot = state.rotations[pageIdx] ?: 0
-                            val thumbnailBitmap by produceState<Bitmap?>(initialValue = null, key1 = state.documentInfo.uri, key2 = pageIdx) {
-                                value = PdfThumbnailHelper.getThumbnail(context, state.documentInfo.uri.toString(), pageIndex = pageIdx, targetWidthDp = 100)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = cleanDisplayName(state.documentInfo.fileName),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = when {
+                                    selectedCount > 0 -> "$selectedCount selected"
+                                    else -> "Tap pages to select them"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (selectedCount > 0) {
+                            TextButton(onClick = viewModel::clearSelection) {
+                                Text(text = "Deselect", style = MaterialTheme.typography.labelLarge)
                             }
-
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(Dimens.RadiusMedium),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(Dimens.SpaceMd),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(width = 44.dp, height = 58.dp)
-                                            .clip(RoundedCornerShape(Dimens.RadiusSmall))
-                                            .background(Color.White)
-                                            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), RoundedCornerShape(Dimens.RadiusSmall)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        val bitmap = thumbnailBitmap
-                                        if (bitmap != null && !bitmap.isRecycled) {
-                                            Image(
-                                                bitmap = bitmap.asImageBitmap(),
-                                                contentDescription = "Page ${pageIdx + 1}",
-                                                modifier = Modifier.fillMaxSize(),
-                                                contentScale = ContentScale.Fit
-                                            )
-                                        } else {
-                                            Text(
-                                                text = "${pageIdx + 1}",
-                                                style = MaterialTheme.typography.titleMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-
-                                    Spacer(modifier = Modifier.width(Dimens.SpaceMd))
-
-                                    Text(
-                                        text = "Page ${pageIdx + 1}",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.weight(1f)
-                                    )
-
-                                    if (rot != 0) {
-                                        Text(
-                                            text = "${rot}°",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.padding(end = Dimens.SpaceSm)
-                                        )
-                                    }
-
-                                    IconButton(onClick = { viewModel.rotatePage(pageIdx) }) {
-                                        Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_rotate_right), contentDescription = "Rotate")
-                                    }
-
-                                    IconButton(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            viewModel.movePageUp(index)
-                                        },
-                                        enabled = index > 0
-                                    ) {
-                                        Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_arrow_upward), contentDescription = "Move up")
-                                    }
-
-                                    IconButton(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            viewModel.movePageDown(index)
-                                        },
-                                        enabled = index < state.pageOrder.size - 1
-                                    ) {
-                                        Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_arrow_downward), contentDescription = "Move down")
-                                    }
-                                }
+                        } else {
+                            TextButton(onClick = onSelectFileClick) {
+                                Text(text = "Change file", style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
 
-                    PrimaryButton(
-                        text = "Save Organized PDF",
-                        onClick = { viewModel.startOrganize() }
-                    )
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(3),
+                        contentPadding = PaddingValues(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        itemsIndexed(
+                            items = state.pageOrder,
+                            key = { _, pageId -> pageId },
+                            contentType = { _, _ -> "page" }
+                        ) { index, pageId ->
+                            PdfPageThumbnail(
+                                uriString = state.documentInfo.uri.toString(),
+                                pageIndex = pageId,
+                                isSelected = pageId in state.selected,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.toggleSelected(pageId)
+                                },
+                                rotationDegrees = state.rotations[pageId] ?: 0,
+                                label = index + 1
+                            )
+                        }
+                    }
+
+                    if (selectedCount > 0) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = Dimens.SpaceMd),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ActionIcon(R.drawable.ic_sym_rotate_right, "Rotate", true, viewModel::rotateSelected)
+                            ActionIcon(R.drawable.ic_sym_chevron_left, "Move earlier", onlyOne != null && position > 0, viewModel::moveSelectedEarlier)
+                            ActionIcon(R.drawable.ic_sym_chevron_right, "Move later", onlyOne != null && position in 0 until total - 1, viewModel::moveSelectedLater)
+                            ActionIcon(R.drawable.ic_sym_delete, "Delete", selectedCount < total, viewModel::deleteSelected)
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd)
+                    ) {
+                        PrimaryButton(
+                            text = if (total == 1) "Save 1 page" else "Save $total pages",
+                            enabled = changed,
+                            onClick = { viewModel.startOrganize() },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }
@@ -320,5 +280,32 @@ fun OrganizeScreen(
                 }
             }
         }
+    }
+}
+
+/** One action of the bar shown while pages are selected: icon with its word underneath. */
+@Composable
+private fun ActionIcon(
+    iconRes: Int,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.padding(vertical = Dimens.SpaceXs)
+    ) {
+        IconButton(onClick = onClick, enabled = enabled) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = label,
+                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+        )
     }
 }

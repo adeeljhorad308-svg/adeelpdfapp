@@ -82,6 +82,7 @@ class PdfJobRunner @Inject constructor(
         targetPages: RotationTargetPages,
         customPages: String,
         password: String? = null,
+        pageRotations: Map<Int, Int>? = null,
         onProgress: (percent: Int, message: String) -> Unit
     ): JobOutput = withContext(Dispatchers.IO) {
         val jobId = UUID.randomUUID().toString()
@@ -109,7 +110,8 @@ class PdfJobRunner @Inject constructor(
                 angle = angle,
                 targetPages = targetPages,
                 customPages = customPages,
-                password = activePassword
+                password = activePassword,
+                pageRotations = pageRotations
             )
 
             rotateEngine.process(params) { percent, msg ->

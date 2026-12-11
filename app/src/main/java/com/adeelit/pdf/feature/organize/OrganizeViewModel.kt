@@ -84,45 +84,51 @@ class OrganizeViewModel @Inject constructor(
         }
     }
 
-    fun movePageUp(index: Int) {
-        _uiState.update { state ->
-            if (state is OrganizeUiState.Ready && index > 0 && index < state.pageOrder.size) {
-                val list = state.pageOrder.toMutableList()
-                val item = list.removeAt(index)
-                list.add(index - 1, item)
-                state.copy(pageOrder = list)
-            } else state
-        }
-    }
-
-    fun movePageDown(index: Int) {
-        _uiState.update { state ->
-            if (state is OrganizeUiState.Ready && index >= 0 && index < state.pageOrder.size - 1) {
-                val list = state.pageOrder.toMutableList()
-                val item = list.removeAt(index)
-                list.add(index + 1, item)
-                state.copy(pageOrder = list)
-            } else state
-        }
-    }
-
-    fun rotatePage(pageIdx: Int) {
+    fun toggleSelected(pageId: Int) {
         _uiState.update { state ->
             if (state is OrganizeUiState.Ready) {
-                val currentRotations = state.rotations.toMutableMap()
-                val oldRot = currentRotations[pageIdx] ?: 0
-                currentRotations[pageIdx] = (oldRot + 90) % 360
-                state.copy(rotations = currentRotations)
+                state.copy(selected = if (pageId in state.selected) state.selected - pageId else state.selected + pageId)
             } else state
         }
     }
 
-    fun deletePage(index: Int) {
+    fun clearSelection() {
         _uiState.update { state ->
-            if (state is OrganizeUiState.Ready && state.pageOrder.size > 1) {
-                val list = state.pageOrder.toMutableList()
-                list.removeAt(index)
-                state.copy(pageOrder = list)
+            if (state is OrganizeUiState.Ready) state.copy(selected = emptySet()) else state
+        }
+    }
+
+    /** Moves the single selected page one place earlier. */
+    fun moveSelectedEarlier() {
+        _uiState.update { state ->
+            val id = (state as? OrganizeUiState.Ready)?.selected?.singleOrNull()
+            if (state is OrganizeUiState.Ready && id != null) state.copy(pageOrder = OrganizeOps.moveEarlier(state.pageOrder, id)) else state
+        }
+    }
+
+    /** Moves the single selected page one place later. */
+    fun moveSelectedLater() {
+        _uiState.update { state ->
+            val id = (state as? OrganizeUiState.Ready)?.selected?.singleOrNull()
+            if (state is OrganizeUiState.Ready && id != null) state.copy(pageOrder = OrganizeOps.moveLater(state.pageOrder, id)) else state
+        }
+    }
+
+    fun rotateSelected() {
+        _uiState.update { state ->
+            if (state is OrganizeUiState.Ready) state.copy(rotations = OrganizeOps.rotate(state.rotations, state.selected)) else state
+        }
+    }
+
+    fun deleteSelected() {
+        _uiState.update { state ->
+            if (state is OrganizeUiState.Ready) {
+                val newOrder = OrganizeOps.delete(state.pageOrder, state.selected)
+                state.copy(
+                    pageOrder = newOrder,
+                    selected = emptySet(),
+                    rotations = state.rotations.filterKeys { it in newOrder }
+                )
             } else state
         }
     }

@@ -3,6 +3,7 @@ package com.adeelit.pdf.feature.split
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.adeelit.pdf.core.pdf.PageSelection
 import com.adeelit.pdf.core.pdf.params.SplitMode
 import com.adeelit.pdf.core.work.PdfJobRunner
 import com.adeelit.pdf.data.repository.FileRepository
@@ -88,6 +89,18 @@ class SplitViewModel @Inject constructor(
         }
     }
 
+    fun togglePage(index: Int) {
+        _uiState.update { state ->
+            if (state is SplitUiState.Ready) state.copy(selectedPages = PageSelection.toggle(state.selectedPages, index)) else state
+        }
+    }
+
+    fun setSelectedPages(pages: Set<Int>) {
+        _uiState.update { state ->
+            if (state is SplitUiState.Ready) state.copy(selectedPages = pages) else state
+        }
+    }
+
     fun setCustomRanges(ranges: String) {
         _uiState.update { state ->
             if (state is SplitUiState.Ready) state.copy(customRanges = ranges) else state
@@ -116,6 +129,12 @@ class SplitViewModel @Inject constructor(
             }
             return
         }
+        if (currentState.mode == SplitMode.SELECT_PAGES && currentState.selectedPages.isEmpty()) {
+            viewModelScope.launch {
+                _uiEvent.send(SplitUiEvent.ShowToast("Tap the pages you want to keep"))
+            }
+            return
+        }
 
         splitJob = viewModelScope.launch {
             _uiState.value = SplitUiState.Processing(0, "Preparing split...")
@@ -125,7 +144,7 @@ class SplitViewModel @Inject constructor(
                     mode = currentState.mode,
                     customRanges = currentState.customRanges,
                     pagesPerSplit = currentState.pagesPerSplit,
-                    selectedPageIndices = emptySet(),
+                    selectedPageIndices = currentState.selectedPages,
                     password = currentPassword
                 ) { percent, msg ->
                     _uiState.value = SplitUiState.Processing(percent, msg)

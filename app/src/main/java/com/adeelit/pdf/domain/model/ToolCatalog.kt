@@ -173,17 +173,59 @@ object ToolCatalog {
     )
 
     /**
-     * Search tools using query matched against name, description, category, and English / Roman Urdu keywords.
+     * Tools shown as tiles on Home, grouped. Scan and Open PDF are the two big actions at the top,
+     * so SCAN and VIEWER are not repeated as tiles (they stay searchable).
+     */
+    val HOME_GROUPS: List<Pair<Int, List<ToolItem>>> = listOf(
+        R.string.group_edit_pages to listOf(ROTATE, ORGANIZE, SPLIT, MERGE),
+        R.string.group_convert to listOf(IMAGES_TO_PDF, PDF_TO_IMAGES, OCR),
+        R.string.group_protect_sign to listOf(PROTECT, UNLOCK, SIGN, WATERMARK),
+        R.string.group_improve to listOf(COMPRESS, PAGE_NUMBERS)
+    )
+
+    /** English names and descriptions (same text as strings.xml) used only for matching a typed query. */
+    private val SEARCH_TEXT: Map<String, String> = mapOf(
+        "rotate" to "Rotate PDF Rotate PDF pages left, right or upside down",
+        "merge" to "Merge PDF Combine multiple PDFs into one document",
+        "split" to "Split PDF Extract pages or split into multiple files",
+        "compress" to "Compress PDF Reduce PDF file size while keeping quality",
+        "images_to_pdf" to "Images to PDF Convert JPG, PNG, HEIC images to PDF",
+        "scan" to "Scan to PDF Scan Document Scan documents using phone camera",
+        "pdf_to_images" to "PDF to Images Extract pages as high quality images",
+        "organize" to "Organize Pages Reorder, rotate, duplicate or delete pages",
+        "protect" to "Protect PDF Encrypt PDF with password and permissions",
+        "unlock" to "Unlock PDF Remove password protection from PDF",
+        "watermark" to "Watermark PDF Add text or image watermark",
+        "page_numbers" to "Page Numbers Add customizable page numbering",
+        "sign" to "Sign PDF Draw, type or import signature",
+        "ocr" to "Extract Text (OCR) Extract text from scanned PDFs",
+        "viewer" to "PDF Viewer Open PDF Read, zoom and search PDFs"
+    )
+
+    private fun searchableText(tool: ToolItem): String =
+        (SEARCH_TEXT[tool.id].orEmpty() + " " + tool.id.replace('_', ' ') + " " + tool.keywords.joinToString(" "))
+            .lowercase()
+
+    /**
+     * Search tools. The query is trimmed and case-insensitive; every word of the query must appear
+     * somewhere in the tool's English name, description, id or keywords (English and Roman Urdu), in any order.
+     * Tools whose name contains the whole query come first.
      */
     fun searchTools(query: String, isDebug: Boolean = true): List<ToolItem> {
-        val trimmed = query.trim().lowercase()
+        val trimmed = query.trim().lowercase().replace(Regex("\\s+"), " ")
         val toolsToFilter = if (isDebug) ALL_TOOLS else ALL_TOOLS.filter { it.isAvailable }
 
         if (trimmed.isEmpty()) return toolsToFilter
 
-        return toolsToFilter.filter { tool ->
-            tool.keywords.any { it.lowercase().contains(trimmed) } ||
-                    tool.id.lowercase().contains(trimmed)
-        }
+        val tokens = trimmed.split(' ').filter { it.isNotEmpty() }
+        return toolsToFilter
+            .filter { tool ->
+                val text = searchableText(tool)
+                tokens.all { text.contains(it) }
+            }
+            .sortedBy { tool ->
+                val name = SEARCH_TEXT[tool.id].orEmpty().lowercase()
+                if (name.startsWith(trimmed)) 0 else if (name.contains(trimmed)) 1 else 2
+            }
     }
 }

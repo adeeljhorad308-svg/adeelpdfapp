@@ -500,20 +500,16 @@ fun MainAppContent(
                             pendingToolTarget = "viewer"
                             pdfPickerLauncher.launch("application/pdf")
                         }
-                        "rotate" -> navController.navigate(RotateRoute())
+                        // Tools that work on one PDF open the system file picker straight away
+                        // (no empty "Select a PDF" screen); the picker result opens the tool with the file.
+                        "rotate", "split", "compress", "protect", "unlock", "ocr", "organize",
+                        "pdf_to_images", "page_numbers", "watermark", "sign" -> {
+                            pendingToolTarget = tool.id
+                            pdfPickerLauncher.launch("application/pdf")
+                        }
                         "merge" -> navController.navigate(MergeRoute())
-                        "split" -> navController.navigate(SplitRoute())
-                        "compress" -> navController.navigate(CompressRoute())
                         "images_to_pdf" -> navController.navigate(ImagesToPdfRoute)
                         "scan" -> navController.navigate(ScanRoute)
-                        "protect" -> navController.navigate(ProtectRoute())
-                        "unlock" -> navController.navigate(UnlockRoute())
-                        "ocr" -> navController.navigate(OcrRoute())
-                        "organize" -> navController.navigate(OrganizeRoute())
-                        "pdf_to_images" -> navController.navigate(PdfToImagesRoute())
-                        "page_numbers" -> navController.navigate(PageNumbersRoute())
-                        "watermark" -> navController.navigate(WatermarkRoute())
-                        "sign" -> navController.navigate(SignRoute())
                         else -> {
                             pendingToolTarget = "viewer"
                             pdfPickerLauncher.launch("application/pdf")
@@ -1029,7 +1025,9 @@ fun MainPagerScreen(
                     onOpenPdfClick = onOpenPdfClick,
                     onScanClick = onScanClick,
                     onAboutClick = onAboutClick,
-                    onSignInClick = onSignInClick
+                    onSignInClick = onSignInClick,
+                    onOpenFile = onOpenFile,
+                    onToolWithUriSelected = onToolWithUriSelected
                 )
                 1 -> FilesScreen(
                     onSelectFileClick = onOpenPdfClick,

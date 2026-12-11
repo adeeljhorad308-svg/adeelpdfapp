@@ -6,14 +6,16 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -26,7 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.ui.unit.dp
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,20 +41,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
+import com.adeelit.pdf.core.common.cleanDisplayName
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.EmptyState
 import com.adeelit.pdf.core.designsystem.component.ErrorState
-import com.adeelit.pdf.core.designsystem.component.FileCard
 import com.adeelit.pdf.core.designsystem.component.OptionChipGroup
 import com.adeelit.pdf.core.designsystem.component.PasswordDialog
+import com.adeelit.pdf.core.designsystem.component.PdfPageThumbnail
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.ResultScreen
-import com.adeelit.pdf.core.designsystem.component.SectionHeader
 import com.adeelit.pdf.core.designsystem.theme.Dimens
+import com.adeelit.pdf.core.pdf.PageSelection
 import com.adeelit.pdf.core.pdf.params.SplitMode
 import kotlinx.coroutines.launch
 
@@ -149,6 +153,7 @@ fun SplitScreen(
 
             val fieldRequester = remember { BringIntoViewRequester() }
             val coroutineScope = rememberCoroutineScope()
+            val pageCount = state.documentInfo.pageCount
 
             Scaffold(
                 topBar = {
@@ -167,97 +172,165 @@ fun SplitScreen(
                         .navigationBarsPadding()
                 ) {
                     Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .padding(Dimens.SpaceLg),
-                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
+                        modifier = Modifier.padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
                     ) {
-                        FileCard(
-                            fileName = state.documentInfo.fileName,
-                            pageCount = state.documentInfo.pageCount,
-                            fileSizeText = state.documentInfo.formattedFileSize,
-                            fileUri = state.documentInfo.uri.toString(),
-                            isEncrypted = state.documentInfo.isEncrypted,
-                            onClick = onSelectFileClick
-                        )
-
-                        Text(
-                            text = "Example: 1-3, 5, 8-10 (this PDF has ${state.documentInfo.pageCount} pages)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        SectionHeader(title = "Split Mode")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = cleanDisplayName(state.documentInfo.fileName),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = (if (pageCount == 1) "1 page" else "$pageCount pages") + " · " + state.documentInfo.formattedFileSize,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextButton(onClick = onSelectFileClick) {
+                                Text(text = "Change file", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
 
                         val modeOptions = listOf(
-                            SplitMode.CUSTOM_RANGES to "Custom Ranges",
-                            SplitMode.EVERY_N_PAGES to "Every N Pages"
+                            SplitMode.SELECT_PAGES to "Pick pages",
+                            SplitMode.CUSTOM_RANGES to "Type ranges",
+                            SplitMode.EVERY_N_PAGES to "Every N pages"
                         )
-
                         OptionChipGroup(
                             options = modeOptions,
                             selectedOption = state.mode,
                             onOptionSelected = { viewModel.setMode(it) },
                             iconFor = {
                                 when (it) {
-                                    SplitMode.CUSTOM_RANGES -> com.adeelit.pdf.R.drawable.ic_sym_call_split
-                                    else -> com.adeelit.pdf.R.drawable.ic_sym_splitscreen
+                                    SplitMode.SELECT_PAGES -> R.drawable.ic_sym_select_all
+                                    SplitMode.CUSTOM_RANGES -> R.drawable.ic_sym_call_split
+                                    else -> R.drawable.ic_sym_splitscreen
                                 }
                             }
                         )
+                    }
 
-                        if (state.mode == SplitMode.CUSTOM_RANGES) {
+                    when (state.mode) {
+                        SplitMode.SELECT_PAGES -> {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = Dimens.SpaceLg),
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 FilterChip(
-                                    selected = false,
-                                    onClick = { viewModel.setCustomRanges("1-${state.documentInfo.pageCount}") },
-                                    label = { Text("Every page") }
+                                    selected = state.selectedPages == PageSelection.all(pageCount),
+                                    onClick = { viewModel.setSelectedPages(PageSelection.all(pageCount)) },
+                                    label = { Text("All") }
                                 )
-                                val oddPages = (1..state.documentInfo.pageCount step 2).joinToString(",")
                                 FilterChip(
-                                    selected = false,
-                                    onClick = { viewModel.setCustomRanges(oddPages) },
+                                    selected = pageCount > 1 && state.selectedPages == PageSelection.odd(pageCount),
+                                    onClick = { viewModel.setSelectedPages(PageSelection.odd(pageCount)) },
                                     label = { Text("Odd") }
                                 )
-                                val evenPages = (2..state.documentInfo.pageCount step 2).joinToString(",")
                                 FilterChip(
-                                    selected = false,
-                                    onClick = { viewModel.setCustomRanges(evenPages) },
+                                    selected = pageCount > 1 && state.selectedPages == PageSelection.even(pageCount),
+                                    onClick = { viewModel.setSelectedPages(PageSelection.even(pageCount)) },
                                     label = { Text("Even") }
                                 )
+                                if (state.selectedPages.isNotEmpty()) {
+                                    TextButton(onClick = { viewModel.setSelectedPages(emptySet()) }) {
+                                        Text(text = "Clear", style = MaterialTheme.typography.labelLarge)
+                                    }
+                                }
                             }
+                            Text(
+                                text = if (state.selectedPages.isEmpty()) "Tap the pages you want to keep"
+                                else "Keeping " + PageSelection.describe(state.selectedPages),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceXs)
+                            )
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(3),
+                                contentPadding = PaddingValues(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm),
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
+                                verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                items(
+                                    items = (0 until pageCount).toList(),
+                                    key = { it },
+                                    contentType = { "page" }
+                                ) { index ->
+                                    PdfPageThumbnail(
+                                        uriString = state.documentInfo.uri.toString(),
+                                        pageIndex = index,
+                                        isSelected = index in state.selectedPages,
+                                        onClick = { viewModel.togglePage(index) }
+                                    )
+                                }
+                            }
+                        }
 
-                            OutlinedTextField(
-                                value = state.customRanges,
-                                onValueChange = { viewModel.setCustomRanges(it) },
-                                label = { Text("Page Ranges") },
-                                placeholder = { Text("e.g. 1-3, 5, 7-10") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(onDone = { viewModel.startSplit() }),
+                        SplitMode.CUSTOM_RANGES -> {
+                            Column(
                                 modifier = Modifier
+                                    .weight(1f)
                                     .fillMaxWidth()
-                                    .bringIntoViewRequester(fieldRequester)
-                                    .onFocusChanged { if (it.isFocused) coroutineScope.launch { fieldRequester.bringIntoView() } }
-                            )
-                        } else {
-                            OutlinedTextField(
-                                value = state.pagesPerSplit.toString(),
-                                onValueChange = { val n = it.toIntOrNull() ?: 1; viewModel.setPagesPerSplit(n) },
-                                label = { Text("Pages per file (N)") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(onDone = { viewModel.startSplit() }),
-                                singleLine = true,
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(Dimens.SpaceLg),
+                                verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
+                            ) {
+                                Text(
+                                    text = "Example: 1-3, 5, 8-10 (this PDF has $pageCount pages)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                OutlinedTextField(
+                                    value = state.customRanges,
+                                    onValueChange = { viewModel.setCustomRanges(it) },
+                                    label = { Text("Page ranges") },
+                                    placeholder = { Text("e.g. 1-3, 5, 7-10") },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                                    keyboardActions = KeyboardActions(onDone = { viewModel.startSplit() }),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .bringIntoViewRequester(fieldRequester)
+                                        .onFocusChanged { if (it.isFocused) coroutineScope.launch { fieldRequester.bringIntoView() } }
+                                )
+                            }
+                        }
+
+                        else -> {
+                            Column(
                                 modifier = Modifier
+                                    .weight(1f)
                                     .fillMaxWidth()
-                                    .bringIntoViewRequester(fieldRequester)
-                                    .onFocusChanged { if (it.isFocused) coroutineScope.launch { fieldRequester.bringIntoView() } }
-                            )
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(Dimens.SpaceLg),
+                                verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
+                            ) {
+                                OutlinedTextField(
+                                    value = state.pagesPerSplit.toString(),
+                                    onValueChange = { val n = it.toIntOrNull() ?: 1; viewModel.setPagesPerSplit(n) },
+                                    label = { Text("Pages per file") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                                    keyboardActions = KeyboardActions(onDone = { viewModel.startSplit() }),
+                                    singleLine = true,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .bringIntoViewRequester(fieldRequester)
+                                        .onFocusChanged { if (it.isFocused) coroutineScope.launch { fieldRequester.bringIntoView() } }
+                                )
+                                val files = splitFileCount(pageCount, state.pagesPerSplit)
+                                Text(
+                                    text = "You will get $files " + (if (files == 1) "file." else "files."),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
 
@@ -267,8 +340,11 @@ fun SplitScreen(
                             .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd)
                     ) {
                         PrimaryButton(
-                            text = stringResource(id = R.string.tool_split_name),
-                            onClick = { viewModel.startSplit() }
+                            text = splitButtonLabel(state),
+                            enabled = state.mode != SplitMode.SELECT_PAGES || state.selectedPages.isNotEmpty(),
+                            icon = R.drawable.ic_sym_call_split,
+                            onClick = { viewModel.startSplit() },
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
@@ -317,5 +393,25 @@ fun SplitScreen(
                 }
             }
         }
+    }
+}
+
+/** How many files "every N pages" will make. */
+internal fun splitFileCount(pageCount: Int, pagesPerFile: Int): Int {
+    val n = pagesPerFile.coerceAtLeast(1)
+    return ((pageCount + n - 1) / n).coerceAtLeast(1)
+}
+
+/** Main button text: says what will happen. */
+internal fun splitButtonLabel(state: SplitUiState.Ready): String = when (state.mode) {
+    SplitMode.SELECT_PAGES -> when (state.selectedPages.size) {
+        0 -> "Extract pages"
+        1 -> "Extract 1 page"
+        else -> "Extract ${state.selectedPages.size} pages"
+    }
+    SplitMode.CUSTOM_RANGES -> "Extract pages"
+    else -> {
+        val files = splitFileCount(state.documentInfo.pageCount, state.pagesPerSplit)
+        if (files == 1) "Split into 1 file" else "Split into $files files"
     }
 }

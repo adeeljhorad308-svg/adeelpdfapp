@@ -42,6 +42,55 @@ class ToolCatalogTest {
     }
 
     @Test
+    fun searchTools_fullToolNames_findEveryTool() {
+        val names = mapOf(
+            "Rotate PDF" to ToolCatalog.ROTATE,
+            "Merge PDF" to ToolCatalog.MERGE,
+            "Split PDF" to ToolCatalog.SPLIT,
+            "Compress PDF" to ToolCatalog.COMPRESS,
+            "Images to PDF" to ToolCatalog.IMAGES_TO_PDF,
+            "Scan to PDF" to ToolCatalog.SCAN,
+            "PDF to Images" to ToolCatalog.PDF_TO_IMAGES,
+            "Organize Pages" to ToolCatalog.ORGANIZE,
+            "Protect PDF" to ToolCatalog.PROTECT,
+            "Unlock PDF" to ToolCatalog.UNLOCK,
+            "Watermark PDF" to ToolCatalog.WATERMARK,
+            "Page Numbers" to ToolCatalog.PAGE_NUMBERS,
+            "Sign PDF" to ToolCatalog.SIGN,
+            "Extract Text (OCR)" to ToolCatalog.OCR,
+            "PDF Viewer" to ToolCatalog.VIEWER
+        )
+        names.forEach { (name, tool) ->
+            assertThat(ToolCatalog.searchTools(name)).contains(tool)
+            assertThat(ToolCatalog.searchTools(name.uppercase())).contains(tool)
+            assertThat(ToolCatalog.searchTools("  $name  ")).contains(tool)
+            assertThat(ToolCatalog.searchTools(name)[0]).isEqualTo(tool)
+        }
+    }
+
+    @Test
+    fun searchTools_wordsInAnyOrder_andPartialWords() {
+        assertThat(ToolCatalog.searchTools("numbers page")).contains(ToolCatalog.PAGE_NUMBERS)
+        assertThat(ToolCatalog.searchTools("page n")).contains(ToolCatalog.PAGE_NUMBERS)
+        assertThat(ToolCatalog.searchTools("images pdf")).containsAtLeast(ToolCatalog.IMAGES_TO_PDF, ToolCatalog.PDF_TO_IMAGES)
+        assertThat(ToolCatalog.searchTools("text")).contains(ToolCatalog.OCR)
+    }
+
+    @Test
+    fun searchTools_noMatch_returnsEmpty() {
+        assertThat(ToolCatalog.searchTools("zzzzqqq")).isEmpty()
+    }
+
+    @Test
+    fun homeGroups_haveNoDuplicatesAndExcludeScanAndViewer() {
+        val all = ToolCatalog.HOME_GROUPS.flatMap { it.second }
+        assertThat(all).containsNoDuplicates()
+        assertThat(all).doesNotContain(ToolCatalog.SCAN)
+        assertThat(all).doesNotContain(ToolCatalog.VIEWER)
+        assertThat(all.size).isEqualTo(13)
+    }
+
+    @Test
     fun searchTools_emptyQuery_returnsAllToolsInDebug() {
         val results = ToolCatalog.searchTools("", isDebug = true)
         assertThat(results.size).isEqualTo(ToolCatalog.ALL_TOOLS.size)

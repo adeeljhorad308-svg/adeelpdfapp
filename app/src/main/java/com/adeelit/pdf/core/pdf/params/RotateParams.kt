@@ -22,5 +22,10 @@ data class RotateParams(
     val angle: RotationAngle,
     val targetPages: RotationTargetPages,
     val customPages: String = "",
-    val password: String? = null
+    val password: String? = null,
+    /**
+     * Extra clockwise degrees (90, 180, 270) per zero-based page index. When not null it replaces
+     * [angle]/[targetPages]: only the listed pages are rotated, each by its own amount.
+     */
+    val pageRotations: Map<Int, Int>? = null
 )

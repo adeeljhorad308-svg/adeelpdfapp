@@ -71,18 +71,27 @@ class RotateEngine @Inject constructor(
                 }
 
                 val pageNum = i + 1
-                val shouldRotate = when (params.targetPages) {
-                    RotationTargetPages.ALL -> true
-                    RotationTargetPages.EVEN -> pageNum % 2 == 0
-                    RotationTargetPages.ODD -> pageNum % 2 != 0
-                    RotationTargetPages.CUSTOM -> customIndices.contains(i)
-                }
+                val perPage = params.pageRotations
+                if (perPage != null) {
+                    val extra = ((perPage[i] ?: 0) % 360 + 360) % 360
+                    if (extra != 0) {
+                        val page = doc.getPage(i)
+                        page.rotation = (page.rotation + extra) % 360
+                    }
+                } else {
+                    val shouldRotate = when (params.targetPages) {
+                        RotationTargetPages.ALL -> true
+                        RotationTargetPages.EVEN -> pageNum % 2 == 0
+                        RotationTargetPages.ODD -> pageNum % 2 != 0
+                        RotationTargetPages.CUSTOM -> customIndices.contains(i)
+                    }
 
-                if (shouldRotate) {
-                    val page = doc.getPage(i)
-                    val currentRotation = page.rotation
-                    val newRotation = (currentRotation + params.angle.degrees) % 360
-                    page.rotation = newRotation
+                    if (shouldRotate) {
+                        val page = doc.getPage(i)
+                        val currentRotation = page.rotation
+                        val newRotation = (currentRotation + params.angle.degrees) % 360
+                        page.rotation = newRotation
+                    }
                 }
 
                 val progress = ((i + 1) * 100) / totalPages

@@ -11,7 +11,8 @@ sealed interface SplitUiState {
 
     data class Ready(
         val documentInfo: PdfDocumentInfo,
-        val mode: SplitMode = SplitMode.CUSTOM_RANGES,
+        val mode: SplitMode = SplitMode.SELECT_PAGES,
+        val selectedPages: Set<Int> = emptySet(),
         val customRanges: String = "",
         val pagesPerSplit: Int = 1,
         val isPasswordRequired: Boolean = false,

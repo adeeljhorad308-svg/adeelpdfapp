@@ -1,7 +1,5 @@
 package com.adeelit.pdf.feature.rotate
 
-import com.adeelit.pdf.core.pdf.params.RotationAngle
-import com.adeelit.pdf.core.pdf.params.RotationTargetPages
 import com.adeelit.pdf.domain.model.AppError
 import com.adeelit.pdf.domain.model.JobOutput
 import com.adeelit.pdf.domain.model.PdfDocumentInfo
@@ -12,9 +10,8 @@ sealed interface RotateUiState {
 
     data class Ready(
         val documentInfo: PdfDocumentInfo,
-        val angle: RotationAngle = RotationAngle.CLOCKWISE_90,
-        val targetPages: RotationTargetPages = RotationTargetPages.ALL,
-        val customPages: String = "",
+        /** Extra clockwise degrees per page (0, 90, 180 or 270). Starts as "no change". */
+        val rotations: List<Int> = RotationPlan.empty(documentInfo.pageCount),
         val isPasswordRequired: Boolean = false,
         val passwordError: String? = null
     ) : RotateUiState

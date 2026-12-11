@@ -1,14 +1,16 @@
 package com.adeelit.pdf.feature.home
-import androidx.annotation.DrawableRes
 
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,11 +22,12 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -41,17 +44,21 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -61,11 +68,12 @@ import com.adeelit.pdf.core.designsystem.component.AccountAvatar
 import com.adeelit.pdf.core.designsystem.component.AdeelBottomSheet
 import com.adeelit.pdf.core.designsystem.component.AdeelDialog
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
-import com.adeelit.pdf.core.designsystem.component.SecondaryButton
 import com.adeelit.pdf.core.designsystem.component.SearchField
+import com.adeelit.pdf.core.designsystem.component.SecondaryButton
 import com.adeelit.pdf.core.designsystem.component.SectionHeader
 import com.adeelit.pdf.core.designsystem.theme.Dimens
-import com.adeelit.pdf.domain.model.ToolCategory
+import com.adeelit.pdf.core.pdf.PdfThumbnailHelper
+import com.adeelit.pdf.domain.model.ToolCatalog
 import com.adeelit.pdf.domain.model.ToolItem
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,21 +84,16 @@ fun HomeScreen(
     onScanClick: () -> Unit,
     onAboutClick: () -> Unit = {},
     onSignInClick: () -> Unit = {},
+    onOpenFile: (Uri) -> Unit = {},
+    onToolWithUriSelected: (ToolItem, Uri) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var selectedCategory by remember { mutableStateOf<ToolCategory?>(null) }
     var showAccountBottomSheet by remember { mutableStateOf(false) }
+    var actionFile by remember { mutableStateOf<RecentFile?>(null) }
     val haptic = LocalHapticFeedback.current
-
-    val displayedTools = remember(uiState.filteredTools, selectedCategory) {
-        if (selectedCategory == null) {
-            uiState.filteredTools
-        } else {
-            uiState.filteredTools.filter { it.category == selectedCategory }
-        }
-    }
+    val isSearching = uiState.searchQuery.isNotBlank()
 
     if (uiState.showSignOutDialog) {
         AdeelDialog(
@@ -162,44 +165,6 @@ fun HomeScreen(
                 modifier = Modifier.padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm)
             )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceXs),
-                horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
-            ) {
-                CategoryChip(
-                    text = "All Tools",
-                    isSelected = selectedCategory == null,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        selectedCategory = null
-                    }
-                )
-
-                val categories = listOf(
-                    ToolCategory.ORGANIZE,
-                    ToolCategory.OPTIMIZE,
-                    ToolCategory.CONVERT,
-                    ToolCategory.EDIT,
-                    ToolCategory.SECURITY
-                )
-
-                categories.forEach { category ->
-                    CategoryChip(
-                        text = stringResource(id = category.titleResId),
-                        isSelected = selectedCategory == category,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            selectedCategory = if (selectedCategory == category) null else category
-                        }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(Dimens.SpaceXs))
-
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 contentPadding = PaddingValues(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm),
@@ -207,135 +172,111 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
                 modifier = Modifier.fillMaxSize()
             ) {
-                item(span = { GridItemSpan(2) }) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
-                    ) {
-                        // Scan Document (Primary Hero Card)
-                        Card(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onScanClick()
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .defaultMinSize(minHeight = 104.dp),
-                            shape = RoundedCornerShape(Dimens.RadiusLarge),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primary
+                if (!isSearching) {
+                    item(key = "hero", span = { GridItemSpan(2) }) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
+                        ) {
+                            HeroActionCard(
+                                title = "Scan Document",
+                                subtitle = "Camera to PDF",
+                                iconRes = R.drawable.ic_sym_document_scanner,
+                                isPrimary = true,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onScanClick()
+                                },
+                                modifier = Modifier.weight(1f)
                             )
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(Dimens.SpaceMd),
-                                verticalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(Dimens.IconContainerList)
-                                        .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.2f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_document_scanner),
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(Dimens.IconStandard)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(Dimens.SpaceSm))
-                                Column {
-                                    Text(
-                                        text = "Scan Document",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "Camera to PDF",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
+                            HeroActionCard(
+                                title = "Open PDF",
+                                subtitle = "Pick file to view",
+                                iconRes = R.drawable.ic_sym_folder_open,
+                                isPrimary = false,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onOpenPdfClick()
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
                         }
+                    }
 
-                        // Open PDF (Secondary Hero Card)
-                        Card(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onOpenPdfClick()
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .defaultMinSize(minHeight = 104.dp),
-                            shape = RoundedCornerShape(Dimens.RadiusLarge),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer
-                            ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(Dimens.SpaceMd),
-                                verticalArrangement = Arrangement.SpaceBetween
+                    item(key = "recent_header", span = { GridItemSpan(2) }) {
+                        SectionHeader(title = stringResource(id = R.string.home_recent_files))
+                    }
+                    item(key = "recent_row", span = { GridItemSpan(2) }) {
+                        if (uiState.recentFiles.isEmpty()) {
+                            RecentEmptyCard(onOpenPdfClick = onOpenPdfClick)
+                        } else {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
+                                contentPadding = PaddingValues(end = Dimens.SpaceLg)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(Dimens.IconContainerList)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_folder_open),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(Dimens.IconStandard)
-                                    )
-                                }
-                                Column {
-                                    Text(
-                                        text = "Open PDF",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "Pick file to view",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                items(uiState.recentFiles, key = { it.id }, contentType = { "recent" }) { file ->
+                                    RecentFileCard(
+                                        file = file,
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            actionFile = file
+                                        }
                                     )
                                 }
                             }
                         }
                     }
-                }
 
-                item(span = { GridItemSpan(2) }) {
-                    SectionHeader(title = "All PDF Tools")
-                }
-
-                items(displayedTools, key = { it.id }, contentType = { "tool_card" }) { tool ->
-                    CompactToolCard(
-                        name = stringResource(id = tool.nameResId),
-                        description = stringResource(id = tool.descriptionResId),
-                        icon = tool.icon,
-                        onClick = { onToolClick(tool) }
-                    )
+                    ToolCatalog.HOME_GROUPS.forEach { (titleRes, tools) ->
+                        item(key = "header_$titleRes", span = { GridItemSpan(2) }) {
+                            SectionHeader(title = stringResource(id = titleRes))
+                        }
+                        items(tools, key = { it.id }, contentType = { "tool_tile" }) { tool ->
+                            CompactToolCard(
+                                name = stringResource(id = tool.nameResId),
+                                icon = tool.icon,
+                                onClick = { onToolClick(tool) }
+                            )
+                        }
+                    }
+                } else if (uiState.filteredTools.isEmpty()) {
+                    item(key = "no_results", span = { GridItemSpan(2) }) {
+                        Text(
+                            text = stringResource(id = R.string.search_empty),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = Dimens.SpaceLg)
+                        )
+                    }
+                } else {
+                    items(uiState.filteredTools, key = { it.id }, contentType = { "tool_tile" }) { tool ->
+                        CompactToolCard(
+                            name = stringResource(id = tool.nameResId),
+                            icon = tool.icon,
+                            onClick = { onToolClick(tool) }
+                        )
+                    }
                 }
             }
         }
+    }
+
+    actionFile?.let { file ->
+        FileActionsSheet(
+            file = file,
+            onDismiss = { actionFile = null },
+            onOpen = {
+                actionFile = null
+                onOpenFile(Uri.parse(file.uri))
+            },
+            onTool = { tool ->
+                actionFile = null
+                onToolWithUriSelected(tool, Uri.parse(file.uri))
+            }
+        )
     }
 
     if (showAccountBottomSheet) {
@@ -393,7 +334,7 @@ fun HomeScreen(
                 } else {
                     SecondaryButton(
                         text = "Sign out",
-                        icon = com.adeelit.pdf.R.drawable.ic_sym_logout,
+                        icon = R.drawable.ic_sym_logout,
                         onClick = {
                             showAccountBottomSheet = false
                             viewModel.showSignOutDialog()
@@ -408,7 +349,7 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(
-                            painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete_forever),
+                            painter = painterResource(id = R.drawable.ic_sym_delete_forever),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(18.dp)
@@ -437,6 +378,287 @@ fun HomeScreen(
     }
 }
 
+@Composable
+private fun HeroActionCard(
+    title: String,
+    subtitle: String,
+    iconRes: Int,
+    isPrimary: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val container = if (isPrimary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer
+    val content = if (isPrimary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer
+    val iconTint = if (isPrimary) Color.White else MaterialTheme.colorScheme.primary
+    val iconBackground = if (isPrimary) Color.White.copy(alpha = 0.2f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+
+    Card(
+        onClick = onClick,
+        modifier = modifier.defaultMinSize(minHeight = 104.dp),
+        shape = RoundedCornerShape(Dimens.RadiusLarge),
+        colors = CardDefaults.cardColors(containerColor = container),
+        border = if (isPrimary) null else BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Dimens.SpaceMd),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(Dimens.IconContainerList)
+                    .clip(CircleShape)
+                    .background(iconBackground),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(Dimens.IconStandard)
+                )
+            }
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = content,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = content.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentEmptyCard(onOpenPdfClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(Dimens.RadiusLarge),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceSm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_sym_history),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(Dimens.SpaceMd))
+            Text(
+                text = stringResource(id = R.string.home_recent_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onOpenPdfClick) {
+                Text(text = "Open PDF", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentFileCard(
+    file: RecentFile,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val initial = remember(file.uri) { PdfThumbnailHelper.getMemoryCached(file.uri, 0, 80) }
+    val thumbnail by produceState(initialValue = initial, key1 = file.uri) {
+        if (value == null) value = PdfThumbnailHelper.getThumbnail(context, file.uri, pageIndex = 0, targetWidthDp = 80)
+    }
+
+    Column(
+        modifier = modifier
+            .width(96.dp)
+            .clip(RoundedCornerShape(Dimens.RadiusMedium))
+            .clickable(onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 96.dp, height = 124.dp)
+                .clip(RoundedCornerShape(Dimens.RadiusMedium))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(Dimens.RadiusMedium)),
+            contentAlignment = Alignment.Center
+        ) {
+            val bmp = thumbnail
+            if (bmp != null && !bmp.isRecycled) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_sym_picture_as_pdf),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+        }
+        Text(
+            text = file.displayName,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        val dateText = remember(file.timestamp) {
+            java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).format(java.util.Date(file.timestamp))
+        }
+        Text(
+            text = (if (file.pageCount == 1) "1 page" else "${file.pageCount} pages") + " · " + dateText,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun FileActionsSheet(
+    file: RecentFile,
+    onDismiss: () -> Unit,
+    onOpen: () -> Unit,
+    onTool: (ToolItem) -> Unit
+) {
+    var showMore by remember { mutableStateOf(false) }
+    val mainTools = listOf(
+        ToolCatalog.ROTATE, ToolCatalog.COMPRESS, ToolCatalog.MERGE,
+        ToolCatalog.SPLIT, ToolCatalog.SIGN, ToolCatalog.PROTECT
+    )
+    val moreTools = listOf(
+        ToolCatalog.ORGANIZE, ToolCatalog.UNLOCK, ToolCatalog.WATERMARK,
+        ToolCatalog.PAGE_NUMBERS, ToolCatalog.OCR, ToolCatalog.PDF_TO_IMAGES
+    )
+
+    AdeelBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = Dimens.SpaceLg),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
+        ) {
+            Text(
+                text = stringResource(id = R.string.file_actions_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = file.displayName,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                maxItemsInEachRow = 3,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
+                verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
+            ) {
+                ActionButton(
+                    label = "Open",
+                    iconRes = R.drawable.ic_sym_folder_open,
+                    onClick = onOpen,
+                    modifier = Modifier.weight(1f)
+                )
+                (mainTools + if (showMore) moreTools else emptyList()).forEach { tool ->
+                    ActionButton(
+                        label = stringResource(id = tool.nameResId).removeSuffix(" PDF"),
+                        iconRes = tool.icon,
+                        onClick = { onTool(tool) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (!showMore) {
+                    ActionButton(
+                        label = "More",
+                        iconRes = R.drawable.ic_sym_more_horiz,
+                        onClick = { showMore = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    // Keep the last row aligned: 1 (Open) + 6 + 6 = 13 items, pad to a full row of 3.
+                    Spacer(modifier = Modifier.weight(1f))
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionButton(
+    label: String,
+    iconRes: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        onClick = onClick,
+        modifier = modifier.defaultMinSize(minHeight = 88.dp),
+        shape = RoundedCornerShape(Dimens.RadiusLarge),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = Dimens.SpaceMd, horizontal = Dimens.SpaceXs),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/** Filter chip also used by the Files screen. */
 @Composable
 fun CategoryChip(
     text: String,
@@ -468,11 +690,11 @@ fun CategoryChip(
     }
 }
 
+/** One tool on Home: icon and name only. The description lives on the tool's own screen. */
 @Composable
 fun CompactToolCard(
     name: String,
-    description: String,
-    @DrawableRes icon: Int,
+    icon: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -484,16 +706,17 @@ fun CompactToolCard(
         },
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = Dimens.ToolTileHeight),
+            .defaultMinSize(minHeight = 64.dp),
         shape = RoundedCornerShape(Dimens.RadiusLarge),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
-        Column(
-            modifier = Modifier.padding(Dimens.SpaceMd),
-            verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceSm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
         ) {
             Box(
                 modifier = Modifier
@@ -504,7 +727,7 @@ fun CompactToolCard(
             ) {
                 Icon(
                     painter = painterResource(id = icon),
-                    contentDescription = name,
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(Dimens.IconStandard)
                 )
@@ -513,14 +736,9 @@ fun CompactToolCard(
                 text = name,
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
         }
     }

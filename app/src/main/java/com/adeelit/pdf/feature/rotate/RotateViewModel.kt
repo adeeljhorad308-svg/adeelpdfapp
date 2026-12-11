@@ -83,21 +83,23 @@ class RotateViewModel @Inject constructor(
         }
     }
 
-    fun setAngle(angle: RotationAngle) {
+    /** Turns every page; [delta] is 90 for right and -90 for left. */
+    fun rotateAll(delta: Int) {
         _uiState.update { state ->
-            if (state is RotateUiState.Ready) state.copy(angle = angle) else state
+            if (state is RotateUiState.Ready) state.copy(rotations = RotationPlan.rotateAll(state.rotations, delta)) else state
         }
     }
 
-    fun setTargetPages(targetPages: RotationTargetPages) {
+    /** Turns one page 90 degrees to the right. */
+    fun rotatePage(index: Int) {
         _uiState.update { state ->
-            if (state is RotateUiState.Ready) state.copy(targetPages = targetPages) else state
+            if (state is RotateUiState.Ready) state.copy(rotations = RotationPlan.rotatePage(state.rotations, index, 90)) else state
         }
     }
 
-    fun setCustomPages(customPages: String) {
+    fun resetRotations() {
         _uiState.update { state ->
-            if (state is RotateUiState.Ready) state.copy(customPages = customPages) else state
+            if (state is RotateUiState.Ready) state.copy(rotations = RotationPlan.empty(state.documentInfo.pageCount)) else state
         }
     }
 
@@ -111,12 +113,13 @@ class RotateViewModel @Inject constructor(
         val currentState = _uiState.value as? RotateUiState.Ready ?: return
         val docInfo = currentState.documentInfo
 
-        if (currentState.targetPages == RotationTargetPages.CUSTOM && currentState.customPages.isBlank()) {
+        if (RotationPlan.changedPageCount(currentState.rotations) == 0) {
             viewModelScope.launch {
-                _uiEvent.send(RotateUiEvent.ShowToast("Please specify page ranges (e.g. 1, 3-5)"))
+                _uiEvent.send(RotateUiEvent.ShowToast("Turn a page first, then tap Rotate"))
             }
             return
         }
+        val pageRotations = RotationPlan.toEngineMap(currentState.rotations)
 
         rotateJob = viewModelScope.launch {
             _uiState.value = RotateUiState.Processing(
@@ -127,10 +130,11 @@ class RotateViewModel @Inject constructor(
             try {
                 val output = pdfJobRunner.runRotateJob(
                     docInfo = docInfo,
-                    angle = currentState.angle,
-                    targetPages = currentState.targetPages,
-                    customPages = currentState.customPages,
-                    password = currentPassword
+                    angle = RotationAngle.CLOCKWISE_90,
+                    targetPages = RotationTargetPages.ALL,
+                    customPages = "",
+                    password = currentPassword,
+                    pageRotations = pageRotations
                 ) { percent, msg ->
                     _uiState.value = RotateUiState.Processing(
                         progressPercent = percent,

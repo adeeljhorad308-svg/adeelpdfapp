@@ -1,8 +1,21 @@
 package com.adeelit.pdf.feature.merge
 import androidx.compose.ui.res.painterResource
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import com.adeelit.pdf.core.common.cleanDisplayName
+import com.adeelit.pdf.core.pdf.PdfThumbnailHelper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +52,41 @@ import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.ResultScreen
 import com.adeelit.pdf.core.designsystem.component.SecondaryButton
 import com.adeelit.pdf.core.designsystem.theme.Dimens
+
+/** First-page preview of one file in the merge list; a PDF icon while it loads or for protected files. */
+@Composable
+private fun MergeThumbnail(uriString: String) {
+    val context = LocalContext.current
+    val initial = remember(uriString) { PdfThumbnailHelper.getMemoryCached(uriString, 0, 48) }
+    val thumbnail by produceState<Bitmap?>(initialValue = initial, key1 = uriString) {
+        if (value == null) value = PdfThumbnailHelper.getThumbnail(context, uriString, pageIndex = 0, targetWidthDp = 48)
+    }
+    Box(
+        modifier = Modifier
+            .size(width = 40.dp, height = 52.dp)
+            .clip(RoundedCornerShape(Dimens.RadiusSmall))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(Dimens.RadiusSmall)),
+        contentAlignment = Alignment.Center
+    ) {
+        val bmp = thumbnail
+        if (bmp != null && !bmp.isRecycled) {
+            Image(
+                bitmap = bmp.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_sym_picture_as_pdf),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
 
 @Composable
 fun MergeScreen(
@@ -122,17 +170,21 @@ fun MergeScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "${index + 1}.",
+                                            text = "${index + 1}",
                                             style = MaterialTheme.typography.titleSmall,
                                             color = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.padding(end = Dimens.SpaceSm)
                                         )
+                                        MergeThumbnail(uriString = uri.toString())
                                         Text(
-                                            text = fileName,
+                                            text = cleanDisplayName(fileName),
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.weight(1f),
-                                            maxLines = 1
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .padding(horizontal = Dimens.SpaceSm),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
                                         )
 
                                         IconButton(
@@ -159,15 +211,26 @@ fun MergeScreen(
                             }
                         }
 
+                        if (state.selectedUris.size < 2) {
+                            Text(
+                                text = "Add at least one more PDF to merge.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
                         SecondaryButton(
-                            text = "Add More Files",
-                            onClick = onSelectFilesClick
+                            text = "Add more files",
+                            icon = R.drawable.ic_sym_add,
+                            onClick = onSelectFilesClick,
+                            modifier = Modifier.fillMaxWidth()
                         )
 
                         PrimaryButton(
-                            text = "Merge ${state.selectedUris.size} PDFs",
+                            text = if (state.selectedUris.size < 2) "Merge files" else "Merge ${state.selectedUris.size} files",
                             onClick = { viewModel.startMerge() },
-                            enabled = state.selectedUris.size >= 2
+                            enabled = state.selectedUris.size >= 2,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
