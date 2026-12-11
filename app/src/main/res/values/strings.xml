@@ -87,6 +87,18 @@
 
     <string name="tool_ocr_name">Extract Text (OCR)</string>
     <string name="tool_ocr_desc">Extract text from scanned PDFs</string>
+    <string name="tool_pdf_to_word_name">PDF to Word</string>
+    <string name="tool_pdf_to_word_desc">Convert a PDF to an editable Word document</string>
+    <string name="pdf_to_word_empty_title">Select a PDF to convert</string>
+    <string name="pdf_to_word_empty_desc">Choose a PDF file from your device. It is converted to a Word (.docx) file on your phone.</string>
+    <string name="pdf_to_word_note">Text, headings, tables and pictures are converted so you can edit them in Word. Complex layouts such as columns or drawings are simplified. Scanned pages are read with text recognition.</string>
+    <string name="pdf_to_word_action">Convert to Word</string>
+    <string name="pdf_to_word_done_title">Word file ready</string>
+    <string name="pdf_to_word_open">Open in Word app</string>
+    <string name="pdf_to_word_share">Share</string>
+    <string name="pdf_to_word_done">Done</string>
+    <string name="pdf_to_word_no_app">No app on this phone can open Word files. Share the file or install a Word viewer.</string>
+    <string name="pdf_to_word_error_title">Could not convert to Word</string>
 
     <string name="tool_viewer_name">PDF Viewer</string>
     <string name="tool_viewer_desc">Read, zoom and search PDFs</string>

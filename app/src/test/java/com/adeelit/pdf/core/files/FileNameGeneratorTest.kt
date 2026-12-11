@@ -14,6 +14,13 @@ class FileNameGeneratorTest {
     }
 
     @Test
+    fun generateName_pdfToWord_usesDocxExtension() {
+        val generated = FileNameGenerator.generateName("my_report.pdf", ToolType.PDF_TO_WORD)
+        assertThat(generated).startsWith("my_report_pdf_to_word_")
+        assertThat(generated).endsWith(".docx")
+    }
+
+    @Test
     fun addCollisionSuffix_noCollision_returnsSameName() {
         val name = "document_rotate_20250228_1200.pdf"
         val existing = listOf("other.pdf")

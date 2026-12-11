@@ -11,6 +11,8 @@ import com.adeelit.pdf.core.pdf.engine.MergeEngine
 import com.adeelit.pdf.core.pdf.engine.OcrEngine
 import com.adeelit.pdf.core.pdf.engine.OrganizeEngine
 import com.adeelit.pdf.core.pdf.engine.PdfToImagesEngine
+import com.adeelit.pdf.core.pdf.engine.PdfToWordEngine
+import com.adeelit.pdf.core.pdf.params.PdfToWordParams
 import com.adeelit.pdf.core.pdf.engine.ProtectEngine
 import com.adeelit.pdf.core.pdf.engine.RotateEngine
 import com.adeelit.pdf.core.pdf.engine.SplitEngine
@@ -67,6 +69,7 @@ class PdfJobRunner @Inject constructor(
     private val protectEngine: ProtectEngine,
     private val unlockEngine: UnlockEngine,
     private val ocrEngine: OcrEngine,
+    private val pdfToWordEngine: PdfToWordEngine,
     private val organizeEngine: OrganizeEngine,
     private val pdfToImagesEngine: PdfToImagesEngine,
     private val pageNumbersEngine: PageNumbersEngine,
@@ -701,6 +704,77 @@ class PdfJobRunner @Inject constructor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Error executing OCR job")
+            throw AppError.Unknown(e)
+        } finally {
+            PasswordVault.clearPassword(jobId)
+            jobDir.deleteRecursively()
+        }
+    }
+
+    /** Converts the PDF to an editable Word (.docx) file saved in Documents/Adeel PDF. */
+    suspend fun runPdfToWordJob(
+        docInfo: PdfDocumentInfo,
+        password: String? = null,
+        onProgress: (percent: Int, message: String) -> Unit
+    ): JobOutput = withContext(Dispatchers.IO) {
+        val jobId = UUID.randomUUID().toString()
+        val startTime = System.currentTimeMillis()
+        val jobDir = File(context.cacheDir, "work/$jobId")
+        jobDir.mkdirs()
+
+        if (password != null) {
+            PasswordVault.setPassword(jobId, password)
+        }
+
+        try {
+            fileRepository.checkFreeStorage(docInfo.fileSize)
+            val inputCopiedFile = fileRepository.copyToCache(docInfo.uri, jobId, 0)
+            val outputFile = File(jobDir, "converted.docx")
+
+            val activePassword = password ?: PasswordVault.getPassword(jobId)
+
+            val params = PdfToWordParams(
+                jobId = jobId,
+                inputFile = inputCopiedFile,
+                outputFile = outputFile,
+                password = activePassword
+            )
+
+            pdfToWordEngine.process(params) { percent, msg ->
+                onProgress(percent, msg)
+            }
+
+            val targetFileName = FileNameGenerator.generateName(docInfo.fileName, ToolType.PDF_TO_WORD)
+            val savedUri = outputSaver.saveToDocuments(outputFile, targetFileName)
+            val outputSize = outputFile.length()
+
+            val jobOutput = JobOutput(
+                jobId = jobId,
+                toolType = ToolType.PDF_TO_WORD,
+                outputUri = savedUri,
+                localFilePath = savedUri.toString(),
+                outputFileName = targetFileName,
+                pageCount = docInfo.pageCount,
+                fileSize = outputSize,
+                executionTimeMs = System.currentTimeMillis() - startTime
+            )
+
+            pdfHistoryDao.insertHistory(
+                PdfHistoryEntity(
+                    fileName = targetFileName,
+                    filePath = savedUri.toString(),
+                    fileUri = savedUri.toString(),
+                    toolTypeCode = ToolType.PDF_TO_WORD.code,
+                    pageCount = docInfo.pageCount,
+                    fileSize = outputSize
+                )
+            )
+
+            jobOutput
+        } catch (e: AppError) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Error executing PDF to Word job")
             throw AppError.Unknown(e)
         } finally {
             PasswordVault.clearPassword(jobId)

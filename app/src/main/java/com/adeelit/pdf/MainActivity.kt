@@ -75,6 +75,7 @@ import com.adeelit.pdf.feature.imagesepdf.ImagesToPdfViewModel
 import com.adeelit.pdf.feature.merge.MergeScreen
 import com.adeelit.pdf.feature.merge.MergeViewModel
 import com.adeelit.pdf.feature.ocr.OcrScreen
+import com.adeelit.pdf.feature.pdftoword.PdfToWordScreen
 import com.adeelit.pdf.feature.onboarding.WelcomeScreen
 import com.adeelit.pdf.feature.organize.OrganizeScreen
 import com.adeelit.pdf.feature.pdftoimages.PdfToImagesScreen
@@ -445,6 +446,9 @@ fun MainAppContent(
                 "ocr" -> {
                     navController.navigate(OcrRoute(initialUri = selectedUri.toString()))
                 }
+                "pdf_to_word" -> {
+                    navController.navigate(PdfToWordRoute(initialUri = selectedUri.toString()))
+                }
                 "organize" -> {
                     navController.navigate(OrganizeRoute(initialUri = selectedUri.toString()))
                 }
@@ -503,7 +507,7 @@ fun MainAppContent(
                         // Tools that work on one PDF open the system file picker straight away
                         // (no empty "Select a PDF" screen); the picker result opens the tool with the file.
                         "rotate", "split", "compress", "protect", "unlock", "ocr", "organize",
-                        "pdf_to_images", "page_numbers", "watermark", "sign" -> {
+                        "pdf_to_images", "pdf_to_word", "page_numbers", "watermark", "sign" -> {
                             pendingToolTarget = tool.id
                             pdfPickerLauncher.launch("application/pdf")
                         }
@@ -534,6 +538,7 @@ fun MainAppContent(
                         "protect" -> navController.navigate(ProtectRoute(initialUri = uri.toString()))
                         "unlock" -> navController.navigate(UnlockRoute(initialUri = uri.toString()))
                         "ocr" -> navController.navigate(OcrRoute(initialUri = uri.toString()))
+                        "pdf_to_word" -> navController.navigate(PdfToWordRoute(initialUri = uri.toString()))
                         "organize" -> navController.navigate(OrganizeRoute(initialUri = uri.toString()))
                         "merge" -> navController.navigate(MergeRoute(initialUri = uri.toString()))
                         "pdf_to_images" -> navController.navigate(PdfToImagesRoute(initialUri = uri.toString()))
@@ -596,6 +601,9 @@ fun MainAppContent(
                         }
                         "ocr" -> {
                             navController.navigate(OcrRoute(initialUri = targetUri.toString()))
+                        }
+                        "pdf_to_word" -> {
+                            navController.navigate(PdfToWordRoute(initialUri = targetUri.toString()))
                         }
                         "organize" -> {
                             navController.navigate(OrganizeRoute(initialUri = targetUri.toString()))
@@ -829,6 +837,23 @@ fun MainAppContent(
                 },
                 onOpenOutput = { uri ->
                     navController.navigate(ViewerRoute(uriString = uri.toString()))
+                },
+                onHomeClick = {
+                    navController.popBackStack(HomeRoute, inclusive = false)
+                },
+                initialUri = initialUri
+            )
+        }
+
+        composable<PdfToWordRoute> { backStackEntry ->
+            val route: PdfToWordRoute = backStackEntry.toRoute()
+            val initialUri = route.initialUri?.let { Uri.parse(it) }
+
+            PdfToWordScreen(
+                onBackClick = { navController.popBackStack() },
+                onSelectFileClick = {
+                    pendingToolTarget = "pdf_to_word"
+                    pdfPickerLauncher.launch("application/pdf")
                 },
                 onHomeClick = {
                     navController.popBackStack(HomeRoute, inclusive = false)

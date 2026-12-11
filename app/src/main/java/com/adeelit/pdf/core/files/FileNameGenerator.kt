@@ -13,6 +13,7 @@ object FileNameGenerator {
         val timestamp = dateFormat.format(Date())
         val ext = customExtension ?: when (toolType) {
             ToolType.OCR -> "txt"
+            ToolType.PDF_TO_WORD -> "docx"
             ToolType.PDF_TO_IMAGES -> "jpg"
             else -> "pdf"
         }

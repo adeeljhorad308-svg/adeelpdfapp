@@ -58,6 +58,7 @@ class ToolCatalogTest {
             "Page Numbers" to ToolCatalog.PAGE_NUMBERS,
             "Sign PDF" to ToolCatalog.SIGN,
             "Extract Text (OCR)" to ToolCatalog.OCR,
+            "PDF to Word" to ToolCatalog.PDF_TO_WORD,
             "PDF Viewer" to ToolCatalog.VIEWER
         )
         names.forEach { (name, tool) ->
@@ -87,7 +88,14 @@ class ToolCatalogTest {
         assertThat(all).containsNoDuplicates()
         assertThat(all).doesNotContain(ToolCatalog.SCAN)
         assertThat(all).doesNotContain(ToolCatalog.VIEWER)
-        assertThat(all.size).isEqualTo(13)
+        assertThat(all.size).isEqualTo(14)
+    }
+
+    @Test
+    fun searchTools_wordAndDocx_findPdfToWord() {
+        assertThat(ToolCatalog.searchTools("word")).contains(ToolCatalog.PDF_TO_WORD)
+        assertThat(ToolCatalog.searchTools("docx")).contains(ToolCatalog.PDF_TO_WORD)
+        assertThat(ToolCatalog.searchTools("editable")).contains(ToolCatalog.PDF_TO_WORD)
     }
 
     @Test

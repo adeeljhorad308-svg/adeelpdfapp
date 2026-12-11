@@ -683,6 +683,7 @@ class FilesViewModel @Inject constructor(
                 "protect" -> "Protected"
                 "unlock" -> "Unlocked"
                 "ocr" -> "OCR Text"
+                "pdf_to_word" -> "Word file"
                 "watermark" -> "Watermarked"
                 "page_numbers" -> "Numbered"
                 "sign" -> "Signed"

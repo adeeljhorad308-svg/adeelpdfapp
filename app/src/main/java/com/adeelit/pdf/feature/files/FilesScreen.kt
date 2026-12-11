@@ -79,6 +79,7 @@ import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.SearchField
 import com.adeelit.pdf.core.designsystem.component.SectionHeader
 import com.adeelit.pdf.core.designsystem.theme.Dimens
+import android.widget.Toast
 import com.adeelit.pdf.core.files.ShareHelper
 import com.adeelit.pdf.core.pdf.PdfThumbnailHelper
 import com.adeelit.pdf.data.local.entity.PdfHistoryEntity
@@ -404,6 +405,10 @@ fun FilesScreen(
                                             viewModel.toggleItemSelection(item.id)
                                         } else if (uiItem.isMissingOnPhone) {
                                             missingFileItem = item
+                                        } else if (item.fileName.endsWith(".docx", ignoreCase = true)) {
+                                            if (!ShareHelper.openDocx(context, uri)) {
+                                                Toast.makeText(context, "No app on this phone can open Word files.", Toast.LENGTH_LONG).show()
+                                            }
                                         } else {
                                             onOpenFile(uri)
                                         }
@@ -673,7 +678,7 @@ private fun CompactFileRow(
     actions: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val isText = fileName.endsWith(".txt", ignoreCase = true) || toolLabel.contains("ocr", ignoreCase = true)
+    val isText = fileName.endsWith(".txt", ignoreCase = true) || fileName.endsWith(".docx", ignoreCase = true) || toolLabel.contains("ocr", ignoreCase = true)
     val isImage = fileName.endsWith(".jpg", ignoreCase = true) || fileName.endsWith(".png", ignoreCase = true) || fileName.endsWith(".jpeg", ignoreCase = true) || toolLabel.contains("pdf to image", ignoreCase = true) || toolLabel.contains("exported", ignoreCase = true) || fileName.contains("pages)", ignoreCase = true)
 
     val initialBitmap = remember(fileUri) {

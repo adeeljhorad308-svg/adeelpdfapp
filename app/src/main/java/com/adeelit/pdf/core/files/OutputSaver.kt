@@ -15,6 +15,9 @@ import java.io.FileOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** MIME type of a Word (.docx) file. */
+const val DOCX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
 @Singleton
 class OutputSaver @Inject constructor(
     @ApplicationContext private val context: Context
@@ -25,6 +28,7 @@ class OutputSaver @Inject constructor(
             targetFileName.endsWith(".txt", ignoreCase = true) -> "text/plain"
             targetFileName.endsWith(".jpg", ignoreCase = true) || targetFileName.endsWith(".jpeg", ignoreCase = true) -> "image/jpeg"
             targetFileName.endsWith(".zip", ignoreCase = true) -> "application/zip"
+            targetFileName.endsWith(".docx", ignoreCase = true) -> DOCX_MIME_TYPE
             else -> "application/pdf"
         }
 

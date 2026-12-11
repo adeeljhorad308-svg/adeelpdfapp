@@ -61,9 +61,50 @@ object ShareHelper {
         }
     }
 
-    private fun shareContentUri(context: Context, uri: Uri, title: String) {
+    /** Copies a saved Word file into our own FileProvider folder; null if it cannot be read. */
+    private fun copyDocxToShareDir(context: Context, uri: Uri): Uri? {
+        return try {
+            val sharedDir = File(context.cacheDir, "shared_pdfs").apply { mkdirs() }
+            val tempFile = File(sharedDir, "Shared_Word_${System.currentTimeMillis()}.docx")
+            val input = if (uri.scheme == "file" && uri.path != null) {
+                java.io.FileInputStream(File(uri.path!!))
+            } else {
+                context.contentResolver.openInputStream(uri)
+            }
+            input?.use { stream -> FileOutputStream(tempFile).use { out -> stream.copyTo(out) } }
+            if (tempFile.length() > 0) {
+                FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", tempFile)
+            } else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** Shares a Word (.docx) file. */
+    fun shareDocx(context: Context, uri: Uri, title: String = "Share Word file") {
+        val shareUri = copyDocxToShareDir(context, uri) ?: uri
+        shareContentUri(context, shareUri, title, DOCX_MIME_TYPE)
+    }
+
+    /** Opens a Word (.docx) file in an installed app. Returns false when no app can open it. */
+    fun openDocx(context: Context, uri: Uri): Boolean {
+        val openUri = copyDocxToShareDir(context, uri) ?: uri
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(openUri, DOCX_MIME_TYPE)
+            clipData = ClipData.newRawUri("Word document", openUri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun shareContentUri(context: Context, uri: Uri, title: String, mimeType: String = "application/pdf") {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
+            type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
             clipData = ClipData.newRawUri("PDF Document", uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

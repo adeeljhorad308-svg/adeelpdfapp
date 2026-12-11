@@ -144,6 +144,16 @@ object ToolCatalog {
         isAvailable = true
     )
 
+    val PDF_TO_WORD = ToolItem(
+        id = "pdf_to_word",
+        nameResId = R.string.tool_pdf_to_word_name,
+        descriptionResId = R.string.tool_pdf_to_word_desc,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_description,
+        category = ToolCategory.CONVERT,
+        keywords = listOf("word", "docx", "doc", "pdf to doc", "convert to word", "editable", "ورڈ"),
+        isAvailable = true
+    )
+
     val VIEWER = ToolItem(
         id = "viewer",
         nameResId = R.string.tool_viewer_name,
@@ -169,6 +179,7 @@ object ToolCatalog {
         PAGE_NUMBERS,
         SIGN,
         OCR,
+        PDF_TO_WORD,
         VIEWER
     )
 
@@ -178,7 +189,7 @@ object ToolCatalog {
      */
     val HOME_GROUPS: List<Pair<Int, List<ToolItem>>> = listOf(
         R.string.group_edit_pages to listOf(ROTATE, ORGANIZE, SPLIT, MERGE),
-        R.string.group_convert to listOf(IMAGES_TO_PDF, PDF_TO_IMAGES, OCR),
+        R.string.group_convert to listOf(IMAGES_TO_PDF, PDF_TO_IMAGES, PDF_TO_WORD, OCR),
         R.string.group_protect_sign to listOf(PROTECT, UNLOCK, SIGN, WATERMARK),
         R.string.group_improve to listOf(COMPRESS, PAGE_NUMBERS)
     )
@@ -199,6 +210,7 @@ object ToolCatalog {
         "page_numbers" to "Page Numbers Add customizable page numbering",
         "sign" to "Sign PDF Draw, type or import signature",
         "ocr" to "Extract Text (OCR) Extract text from scanned PDFs",
+        "pdf_to_word" to "PDF to Word Convert a PDF to an editable Word document",
         "viewer" to "PDF Viewer Open PDF Read, zoom and search PDFs"
     )
 

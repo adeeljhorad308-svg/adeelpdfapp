@@ -15,5 +15,6 @@ enum class ToolType(val code: String, val displayName: String) {
     PAGE_NUMBERS("page_numbers", "Page Numbers"),
     SIGN("sign", "Sign PDF"),
     OCR("ocr", "Extract Text (OCR)"),
+    PDF_TO_WORD("pdf_to_word", "PDF to Word"),
     VIEWER("viewer", "PDF Viewer")
 }

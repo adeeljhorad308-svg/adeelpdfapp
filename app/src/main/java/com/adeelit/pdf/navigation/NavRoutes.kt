@@ -54,6 +54,9 @@ data class UnlockRoute(val initialUri: String? = null)
 data class OcrRoute(val initialUri: String? = null)
 
 @Serializable
+data class PdfToWordRoute(val initialUri: String? = null)
+
+@Serializable
 data class OrganizeRoute(val initialUri: String? = null)
 
 @Serializable
