@@ -2,6 +2,12 @@
 
 Owner goal: a normal user finishes any tool in 3 taps with zero decisions. Source of truth for tasks: GEMINI_UX_REDESIGN.md (repo root). Design tokens and rules: AGENTS.md section 7 and 8.
 
+## STATUS (update this section after every part)
+- Phase 1, 2 and 2-nits: DONE and verified on phone by Claude.
+- Phase 3 Part 3A (old plan): built by Gemini, reported "60 unit tests passed, assembleDebug and assembleRelease OK, installed on phone". It added motion tokens (core/designsystem/theme/Motion.kt, AdeelMotion), PressScale.kt, FileCard thumbnails, live previews for Rotate / Watermark / Page Numbers, Compress size estimate, Split helper, Processing screen changes, Sign placement. Committed as 651077c. Claude verified on phone (2026-12-11): Rotate/Watermark/Page Numbers live previews work, Rotate run end to end OK, Files rows show real first-page thumbnails, Split has helper text and Every page/Odd/Even chips. NOT verified: Sign drag/pinch, TalkBack announcements. PROBLEMS FOUND for UX-0: (1) Files scroll got WORSE after 3A: 31.8% janky frames, 99th percentile 93 ms (was 10.6%), caused by thumbnail rendering; Home still 4.05%, 99th 57 ms. (2) Compress estimate shows a silly range "~1.4 KB - 2.4 KB" for a 2.4 KB file; show one realistic number or "already small". (3) The picked-file card on tool screens still shows a generic PDF icon, not the first-page thumbnail. (4) Watermark preview text overflows the page edge. (5) Split "Page Ranges" field is still an empty box without a visible placeholder. New UX-0 baseline: Home 4.05%, Files 31.8%.
+- Phase 3 Part 3B (old plan) is CANCELLED: its items are now covered by this plan (skeletons -> UX-0, viewer page grid -> UX-3, app icon + responsive + a11y + previews -> UX-4).
+- Rule for every new chat: REUSE what 3A built (AdeelMotion tokens, PressScale, existing live previews). Never duplicate or rewrite it; only upgrade where the part says so.
+
 ## How we work (one part = one fresh Gemini chat)
 1. Owner opens a NEW Gemini chat for each part and pastes the START prompt from this file (below).
 2. Gemini reads AGENTS.md, PROGRESS.md, docs/UX_PLAN.md and ONLY its part of GEMINI_UX_REDESIGN.md.
@@ -17,6 +23,7 @@ Owner goal: a normal user finishes any tool in 3 taps with zero decisions. Sourc
 | UX-2a | Rotate, Split, Merge, Compress, Organize | Rotate = two buttons + live preview; Split by tapping pages; Compress shows estimated sizes; Organize is a 3-column grid |
 | UX-2b | Protect, Unlock, Watermark, Page Numbers, Sign, OCR, Images to PDF, PDF to Images | Live previews for Watermark, Page Numbers, Sign (drag and resize); plain-language text; pinned primary button naming the result |
 | UX-3 | Files, Viewer, Settings | Clean names and real thumbnails in Files; page-grid sheet in Viewer; Privacy grouped in Settings |
+| UX-4 | Final polish (from old 3B): new app icon (brand mark on white page shape, show me the design first), responsive layouts (grid Adaptive 160 dp, tablet two-pane), TalkBack and contentDescription pass, @Preview light+dark for every shared component, skeleton loaders | Icon looks right on launcher (round and square masks); tablet screenshot OK; TalkBack reads every screen in a logical order; previews compile |
 
 ## Regression list (Claude re-runs after every part)
 Rotate, Merge, Split, Compress, Organize, Protect, Unlock, Watermark, Page Numbers, Sign (signature fully visible), OCR (.txt 38 B), Images to PDF, PDF to Images (5 pages = 5 files), sign-in persists after force-stop. Light, dark and 1.5x font.

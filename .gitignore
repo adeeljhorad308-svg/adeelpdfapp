@@ -32,5 +32,6 @@ scratch/
 *.artifact.md
 *.hprof
 test_evidence/
+FIREBASE_CONSOLE_AUDIT.md
 phase*_*.png
 /*.png

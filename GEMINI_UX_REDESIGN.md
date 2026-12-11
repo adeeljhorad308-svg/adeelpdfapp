@@ -1,4 +1,6 @@
-PRIORITY CHANGE: pause Phase 3. Phase 2 passed, but I tested every screen on the phone as a UX designer and the app is still too complicated and too empty. Do this UX SIMPLIFICATION instead (it replaces Phase 3 items 3 and 4 and part of 5). Work in 3 parts, stop after each part for my phone test. Do not add libraries. Do not touch Firebase, auth or the PDF engines (only UI and ViewModels).
+UPDATE: Phase 3 Part 3A is already built (AdeelMotion tokens in Motion.kt, PressScale.kt, FileCard thumbnails, live previews for Rotate/Watermark/Page Numbers, Compress estimate, Split helper, Processing screen, Sign placement). REUSE it. Do NOT rebuild or duplicate it; in UX-2 only upgrade those screens where this document asks for more. Phase 3 Part 3B is cancelled: its items live in UX-0 (skeletons), UX-3 (viewer grid) and UX-4 (icon, responsive, accessibility, previews). See docs/UX_PLAN.md STATUS.
+
+PRIORITY CHANGE: Phase 3 is replaced by this plan. Phase 2 passed, but I tested every screen on the phone as a UX designer and the app is still too complicated and too empty. Do this UX SIMPLIFICATION instead (it replaces Phase 3 items 3 and 4 and part of 5). Work in 3 parts, stop after each part for my phone test. Do not add libraries. Do not touch Firebase, auth or the PDF engines (only UI and ViewModels).
 
 DESIGN RULES (apply everywhere)
 - A normal user must finish any tool in 3 taps with ZERO decisions: smart defaults, one big primary action, advanced options hidden behind "More options".
