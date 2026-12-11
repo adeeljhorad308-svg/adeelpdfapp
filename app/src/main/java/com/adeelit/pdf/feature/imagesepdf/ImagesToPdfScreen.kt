@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,14 +29,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.adeelit.pdf.R
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.EmptyState
@@ -57,8 +63,9 @@ private fun getDisplayName(context: Context, uri: Uri, index: Int): String {
         }
     } catch (_: Exception) {}
 
-    val resolved = name ?: uri.lastPathSegment
-    if (resolved.isNullOrBlank() || resolved.all { it.isDigit() }) {
+    val resolved = name ?: uri.lastPathSegment ?: ""
+    val nameWithoutExt = resolved.substringBeforeLast('.')
+    if (resolved.isBlank() || nameWithoutExt.all { it.isDigit() } || resolved.contains("picker", ignoreCase = true) || resolved.contains("document", ignoreCase = true)) {
         return "Image ${index + 1}"
     }
     return resolved
@@ -140,19 +147,34 @@ fun ImagesToPdfScreen(
                                             .padding(Dimens.SpaceMd),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = "${index + 1}.",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.padding(end = Dimens.SpaceSm)
+                                        AsyncImage(
+                                            model = uri,
+                                            contentDescription = "Image ${index + 1}",
+                                            modifier = Modifier
+                                                .size(56.dp)
+                                                .clip(RoundedCornerShape(Dimens.RadiusSmall)),
+                                            contentScale = ContentScale.Crop
                                         )
-                                        Text(
-                                            text = displayName,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.weight(1f),
-                                            maxLines = 1
-                                        )
+
+                                        Spacer(modifier = Modifier.width(Dimens.SpaceMd))
+
+                                        val isRealFileName = displayName != "Image ${index + 1}" && !displayName.substringBeforeLast('.').all { it.isDigit() }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Image ${index + 1}",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1
+                                            )
+                                            if (isRealFileName) {
+                                                Text(
+                                                    text = displayName,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
 
                                         IconButton(
                                             onClick = { viewModel.removeUri(uri) }
@@ -169,8 +191,14 @@ fun ImagesToPdfScreen(
                             onClick = onSelectImagesClick
                         )
 
+                        val buttonText = pluralStringResource(
+                            R.plurals.images_to_pdf_button_plural,
+                            state.selectedUris.size,
+                            state.selectedUris.size
+                        )
+
                         PrimaryButton(
-                            text = "Convert ${state.selectedUris.size} Images to PDF",
+                            text = buttonText,
                             onClick = { viewModel.startConversion() },
                             enabled = state.selectedUris.isNotEmpty()
                         )

@@ -155,90 +155,100 @@ fun CompressScreen(
                         .padding(innerPadding)
                         .imePadding()
                         .navigationBarsPadding()
-                        .padding(Dimens.SpaceLg)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
-                    FileCard(
-                        fileName = state.documentInfo.fileName,
-                        pageCount = state.documentInfo.pageCount,
-                        fileSizeText = state.documentInfo.formattedFileSize,
-                        onClick = onSelectFileClick
-                    )
-
-                    SectionHeader(title = "Compression Level")
-
-                    val levels = listOf(
-                        CompressionOption(
-                            level = CompressionLevel.RECOMMENDED,
-                            title = "Recommended",
-                            description = "Balanced quality & file size (~30-50% smaller)"
-                        ),
-                        CompressionOption(
-                            level = CompressionLevel.LIGHT,
-                            title = "Light Compression",
-                            description = "High image quality, modest size reduction"
-                        ),
-                        CompressionOption(
-                            level = CompressionLevel.STRONG,
-                            title = "Strong Compression",
-                            description = "Smallest file size (~50-70% smaller)"
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(Dimens.SpaceLg),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
+                    ) {
+                        FileCard(
+                            fileName = state.documentInfo.fileName,
+                            pageCount = state.documentInfo.pageCount,
+                            fileSizeText = state.documentInfo.formattedFileSize,
+                            onClick = onSelectFileClick
                         )
-                    )
 
-                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
-                        levels.forEach { option ->
-                            val isSelected = state.level == option.level
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { viewModel.setLevel(option.level) },
-                                shape = RoundedCornerShape(Dimens.RadiusMedium),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surface
-                                ),
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                                )
-                            ) {
-                                Row(
+                        SectionHeader(title = "Compression Level")
+
+                        val levels = listOf(
+                            CompressionOption(
+                                level = CompressionLevel.RECOMMENDED,
+                                title = "Recommended",
+                                description = "Balanced quality & file size (~30-50% smaller)"
+                            ),
+                            CompressionOption(
+                                level = CompressionLevel.LIGHT,
+                                title = "Light Compression",
+                                description = "High image quality, modest size reduction"
+                            ),
+                            CompressionOption(
+                                level = CompressionLevel.STRONG,
+                                title = "Strong Compression",
+                                description = "Smallest file size (~50-70% smaller)"
+                            )
+                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
+                            levels.forEach { option ->
+                                val isSelected = state.level == option.level
+                                Card(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(Dimens.SpaceMd),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    RadioButton(
-                                        selected = isSelected,
-                                        onClick = { viewModel.setLevel(option.level) },
-                                        colors = RadioButtonDefaults.colors(
-                                            selectedColor = MaterialTheme.colorScheme.primary
-                                        )
+                                        .clickable { viewModel.setLevel(option.level) },
+                                    shape = RoundedCornerShape(Dimens.RadiusMedium),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surface
+                                    ),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                                     )
-                                    Spacer(modifier = Modifier.width(Dimens.SpaceSm))
-                                    Column {
-                                        Text(
-                                            text = option.title,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(Dimens.SpaceMd),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        RadioButton(
+                                            selected = isSelected,
+                                            onClick = { viewModel.setLevel(option.level) },
+                                            colors = RadioButtonDefaults.colors(
+                                                selectedColor = MaterialTheme.colorScheme.primary
+                                            )
                                         )
-                                        Text(
-                                            text = option.description,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                        Spacer(modifier = Modifier.width(Dimens.SpaceSm))
+                                        Column {
+                                            Text(
+                                                text = option.title,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = option.description,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(Dimens.SpaceSm))
-
-                    PrimaryButton(
-                        text = stringResource(id = R.string.tool_compress_name),
-                        onClick = { viewModel.startCompression() }
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd)
+                    ) {
+                        PrimaryButton(
+                            text = stringResource(id = R.string.tool_compress_name),
+                            onClick = { viewModel.startCompression() }
+                        )
+                    }
                 }
             }
         }

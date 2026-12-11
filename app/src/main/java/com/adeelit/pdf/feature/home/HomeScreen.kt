@@ -222,7 +222,7 @@ fun HomeScreen(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(104.dp),
+                                .defaultMinSize(minHeight = 104.dp),
                             shape = RoundedCornerShape(Dimens.RadiusLarge),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.primary
@@ -230,7 +230,7 @@ fun HomeScreen(
                         ) {
                             Column(
                                 modifier = Modifier
-                                    .fillMaxSize()
+                                    .fillMaxWidth()
                                     .padding(Dimens.SpaceMd),
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -248,12 +248,13 @@ fun HomeScreen(
                                         modifier = Modifier.size(Dimens.IconStandard)
                                     )
                                 }
+                                Spacer(modifier = Modifier.height(Dimens.SpaceSm))
                                 Column {
                                     Text(
                                         text = "Scan Document",
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onPrimary,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
@@ -275,7 +276,7 @@ fun HomeScreen(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(104.dp),
+                                .defaultMinSize(minHeight = 104.dp),
                             shape = RoundedCornerShape(Dimens.RadiusLarge),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer

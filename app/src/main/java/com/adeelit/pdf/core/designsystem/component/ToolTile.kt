@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -47,6 +48,7 @@ fun ToolTile(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 80.dp)
             .clickable(enabled = isAvailable, onClick = onClick),
         shape = RoundedCornerShape(Dimens.RadiusLarge),
         colors = CardDefaults.cardColors(
@@ -107,7 +109,8 @@ fun ToolTile(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

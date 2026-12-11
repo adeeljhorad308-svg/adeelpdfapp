@@ -1,7 +1,6 @@
 package com.adeelit.pdf.domain.model
 
 import android.net.Uri
-import java.util.Locale
 
 data class JobOutput(
     val jobId: String,
@@ -17,7 +16,7 @@ data class JobOutput(
     val timestamp: Long = System.currentTimeMillis()
 ) {
     val formattedFileSize: String
-        get() = formatBytes(fileSize)
+        get() = com.adeelit.pdf.core.common.formatFileSize(fileSize)
 
     val savedPercent: Int
         get() = if (originalFileSize > fileSize && originalFileSize > 0) {
@@ -26,21 +25,13 @@ data class JobOutput(
 
     val summaryText: String
         get() = if (originalFileSize > 0) {
-            val originalFormatted = formatBytes(originalFileSize)
+            val originalFormatted = com.adeelit.pdf.core.common.formatFileSize(originalFileSize)
             if (fileSize < originalFileSize) {
                 "$originalFormatted → $formattedFileSize · $savedPercent% smaller"
             } else {
-                "This PDF is already optimized ($formattedFileSize)"
+                "This file is already as small as it can get"
             }
         } else {
             "Saved in Documents/Adeel PDF/"
         }
-
-    private fun formatBytes(bytes: Long): String {
-        return when {
-            bytes < 1024 -> "$bytes B"
-            bytes < 1024 * 1024 -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
-            else -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
-        }
-    }
 }

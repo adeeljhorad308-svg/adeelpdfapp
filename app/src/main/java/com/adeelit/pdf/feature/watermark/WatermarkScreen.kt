@@ -107,72 +107,84 @@ fun WatermarkScreen(
                         .padding(innerPadding)
                         .imePadding()
                         .navigationBarsPadding()
-                        .verticalScroll(rememberScrollState())
-                        .padding(Dimens.SpaceLg),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
-                    FileCard(
-                        fileName = state.documentInfo.fileName,
-                        pageCount = state.documentInfo.pageCount,
-                        fileSizeText = state.documentInfo.formattedFileSize,
-                        onClick = {}
-                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(Dimens.SpaceLg),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
+                    ) {
+                        FileCard(
+                            fileName = state.documentInfo.fileName,
+                            pageCount = state.documentInfo.pageCount,
+                            fileSizeText = state.documentInfo.formattedFileSize,
+                            onClick = {}
+                        )
 
-                    OutlinedTextField(
-                        value = state.text,
-                        onValueChange = viewModel::updateText,
-                        label = { Text("Watermark Text") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { viewModel.startJob() }),
+                        OutlinedTextField(
+                            value = state.text,
+                            onValueChange = viewModel::updateText,
+                            label = { Text("Watermark Text") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { viewModel.startJob() }),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .bringIntoViewRequester(textRequester)
+                                .onFocusChanged { if (it.isFocused) coroutineScope.launch { textRequester.bringIntoView() } }
+                        )
+
+                        Column {
+                            Text(
+                                text = "Opacity: ${(state.opacity * 100).toInt()}%",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            AdeelSlider(
+                                value = state.opacity,
+                                onValueChange = viewModel::updateOpacity,
+                                valueRange = 0.1f..0.8f
+                            )
+                        }
+
+                        Column {
+                            Text(
+                                text = "Font Size: ${state.fontSize.toInt()} pt",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            AdeelSlider(
+                                value = state.fontSize,
+                                onValueChange = viewModel::updateFontSize,
+                                valueRange = 20f..80f
+                            )
+                        }
+
+                        Column {
+                            Text(
+                                text = "Rotation Angle: ${state.rotationAngleDegrees.toInt()}°",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            AdeelSlider(
+                                value = state.rotationAngleDegrees,
+                                onValueChange = viewModel::updateRotation,
+                                valueRange = 0f..90f
+                            )
+                        }
+                    }
+
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .bringIntoViewRequester(textRequester)
-                            .onFocusChanged { if (it.isFocused) coroutineScope.launch { textRequester.bringIntoView() } }
-                    )
-
-                    Column {
-                        Text(
-                            text = "Opacity: ${(state.opacity * 100).toInt()}%",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        AdeelSlider(
-                            value = state.opacity,
-                            onValueChange = viewModel::updateOpacity,
-                            valueRange = 0.1f..0.8f
+                            .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd)
+                    ) {
+                        val pageCount = state.documentInfo.pageCount
+                        val pagesText = pluralStringResource(R.plurals.page_count_plural, pageCount, pageCount)
+                        PrimaryButton(
+                            text = "Add Watermark to $pagesText",
+                            onClick = { viewModel.startJob() }
                         )
                     }
-
-                    Column {
-                        Text(
-                            text = "Font Size: ${state.fontSize.toInt()} pt",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        AdeelSlider(
-                            value = state.fontSize,
-                            onValueChange = viewModel::updateFontSize,
-                            valueRange = 20f..80f
-                        )
-                    }
-
-                    Column {
-                        Text(
-                            text = "Rotation Angle: ${state.rotationAngleDegrees.toInt()}°",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        AdeelSlider(
-                            value = state.rotationAngleDegrees,
-                            onValueChange = viewModel::updateRotation,
-                            valueRange = 0f..90f
-                        )
-                    }
-
-                    val pageCount = state.documentInfo.pageCount
-                    val pagesText = pluralStringResource(R.plurals.page_count_plural, pageCount, pageCount)
-                    PrimaryButton(
-                        text = "Add Watermark to $pagesText",
-                        onClick = { viewModel.startJob() }
-                    )
                 }
             }
         }

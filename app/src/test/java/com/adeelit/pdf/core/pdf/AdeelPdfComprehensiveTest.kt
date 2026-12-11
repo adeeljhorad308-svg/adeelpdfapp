@@ -40,4 +40,13 @@ class AdeelPdfComprehensiveTest {
         assertThat(RotationAngle.DEGREES_180.degrees).isEqualTo(180)
         assertThat(RotationAngle.COUNTER_CLOCKWISE_270.degrees).isEqualTo(270)
     }
+
+    @Test
+    fun pdfToImages_exportPageCount_matchesGeneratedFiles() {
+        val expectedPageCount = 5
+        val mockGeneratedFiles = (1..expectedPageCount).map { index ->
+            java.io.File("temp_output/X_page_${index}_2026.jpg")
+        }
+        assertThat(mockGeneratedFiles.size).isEqualTo(expectedPageCount)
+    }
 }

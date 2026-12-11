@@ -29,6 +29,10 @@ class AdeelPdfApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
 
+        try {
+            deleteSharedPreferences("adeel_auth_prefs")
+        } catch (_: Exception) {}
+
         // 1. Initialize PDFBox
         PDFBoxResourceLoader.init(this)
 

@@ -36,31 +36,17 @@ class AuthRepositoryImpl @Inject constructor(
 
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val prefs = context.getSharedPreferences("adeel_auth_prefs", Context.MODE_PRIVATE)
 
     private val _currentUser = MutableStateFlow<UserProfile?>(null)
     override val currentUser: StateFlow<UserProfile?> = _currentUser.asStateFlow()
 
     init {
-        val cachedUid = prefs.getString("uid", null)
-        val cachedEmail = prefs.getString("email", null)
-        if (!cachedUid.isNullOrEmpty() && !cachedEmail.isNullOrEmpty()) {
-            _currentUser.value = UserProfile(
-                uid = cachedUid,
-                displayName = prefs.getString("display_name", "University Student") ?: "University Student",
-                email = cachedEmail,
-                photoUrl = prefs.getString("photo_url", null),
-                isGuest = false,
-                provider = prefs.getString("provider", "password")
-            )
-        }
-
         val firebaseUser = auth.currentUser
         if (firebaseUser != null && !firebaseUser.isAnonymous) {
             val email = firebaseUser.email
             if (email != null && allowedDomainsProvider.isEmailAllowedSync(email)) {
                 val realProvider = getRealProvider(firebaseUser)
-                val profile = UserProfile(
+                _currentUser.value = UserProfile(
                     uid = firebaseUser.uid,
                     displayName = firebaseUser.displayName ?: "University Student",
                     email = email,
@@ -68,8 +54,16 @@ class AuthRepositoryImpl @Inject constructor(
                     isGuest = false,
                     provider = realProvider
                 )
-                _currentUser.value = profile
             }
+        } else {
+            _currentUser.value = UserProfile(
+                uid = "GUEST",
+                displayName = "Guest User",
+                email = null,
+                photoUrl = null,
+                isGuest = true,
+                provider = null
+            )
         }
 
         updateUserProfile(auth.currentUser)
@@ -96,34 +90,22 @@ class AuthRepositoryImpl @Inject constructor(
                         provider = realProvider
                     )
                     _currentUser.value = profile
-                    prefs.edit().apply {
-                        putString("uid", firebaseUser.uid)
-                        putString("email", email)
-                        putString("display_name", profile.displayName)
-                        putString("photo_url", profile.photoUrl)
-                        putString("provider", realProvider)
-                        apply()
-                    }
                 } else {
                     try {
-                        prefs.edit().clear().apply()
                         auth.signOut()
                         signInAnonymously()
                     } catch (_: Exception) {}
                 }
             }
         } else {
-            val cachedUid = prefs.getString("uid", null)
-            if (cachedUid.isNullOrEmpty()) {
-                _currentUser.value = UserProfile(
-                    uid = "GUEST",
-                    displayName = "Guest User",
-                    email = null,
-                    photoUrl = null,
-                    isGuest = true,
-                    provider = null
-                )
-            }
+            _currentUser.value = UserProfile(
+                uid = "GUEST",
+                displayName = "Guest User",
+                email = null,
+                photoUrl = null,
+                isGuest = true,
+                provider = null
+            )
         }
     }
 
@@ -415,7 +397,6 @@ class AuthRepositoryImpl @Inject constructor(
             Timber.w(e, "Failed to clear credential state on sign out")
         }
         try {
-            prefs.edit().clear().apply()
             auth.signOut()
             signInAnonymously()
         } catch (e: Exception) {

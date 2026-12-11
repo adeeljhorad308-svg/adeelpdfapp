@@ -337,6 +337,7 @@ fun SettingsScreen(
             // GENERAL
             item {
                 SectionHeader(title = "GENERAL")
+                Spacer(modifier = Modifier.height(8.dp))
                 SettingsGroup {
                     SettingsRow(
                         icon = Icons.Default.Palette,
@@ -378,6 +379,7 @@ fun SettingsScreen(
             // BACKUP & RESTORE
             item {
                 SectionHeader(title = "BACKUP & RESTORE")
+                Spacer(modifier = Modifier.height(8.dp))
                 SettingsGroup {
                     SettingsRow(
                         icon = Icons.Default.Backup,
@@ -405,6 +407,7 @@ fun SettingsScreen(
             // PRIVACY & SECURITY
             item {
                 SectionHeader(title = "PRIVACY & SECURITY")
+                Spacer(modifier = Modifier.height(8.dp))
                 SettingsGroup {
                     SettingsRow(
                         icon = Icons.Default.Lock,

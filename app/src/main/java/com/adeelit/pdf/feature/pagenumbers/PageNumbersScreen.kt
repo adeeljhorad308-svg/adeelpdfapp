@@ -41,8 +41,10 @@ import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.EmptyState
 import com.adeelit.pdf.core.designsystem.component.ErrorState
 import com.adeelit.pdf.core.designsystem.component.FileCard
+import com.adeelit.pdf.core.designsystem.component.OptionChipGroup
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
+import com.adeelit.pdf.core.designsystem.component.SectionHeader
 import com.adeelit.pdf.core.designsystem.component.ResultScreen
 import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.core.pdf.params.PageNumberFormat
@@ -108,90 +110,76 @@ fun PageNumbersScreen(
                         .padding(innerPadding)
                         .imePadding()
                         .navigationBarsPadding()
-                        .verticalScroll(rememberScrollState())
-                        .padding(Dimens.SpaceLg),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
-                    FileCard(
-                        fileName = state.documentInfo.fileName,
-                        pageCount = state.documentInfo.pageCount,
-                        fileSizeText = state.documentInfo.formattedFileSize,
-                        onClick = {}
-                    )
-
-                    Text(
-                        text = "Position",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
-                        modifier = Modifier.fillMaxWidth()
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(Dimens.SpaceLg),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                     ) {
-                        FilterChip(
-                            selected = state.position == PageNumberPosition.BOTTOM_CENTER,
-                            onClick = { viewModel.updatePosition(PageNumberPosition.BOTTOM_CENTER) },
-                            label = { Text("Bottom Center") }
+                        FileCard(
+                            fileName = state.documentInfo.fileName,
+                            pageCount = state.documentInfo.pageCount,
+                            fileSizeText = state.documentInfo.formattedFileSize,
+                            onClick = {}
                         )
-                        FilterChip(
-                            selected = state.position == PageNumberPosition.BOTTOM_RIGHT,
-                            onClick = { viewModel.updatePosition(PageNumberPosition.BOTTOM_RIGHT) },
-                            label = { Text("Bottom Right") }
+
+                        SectionHeader(title = "Position")
+
+                        val posOptions = listOf(
+                            PageNumberPosition.BOTTOM_CENTER to "Bottom Center",
+                            PageNumberPosition.BOTTOM_RIGHT to "Bottom Right",
+                            PageNumberPosition.TOP_CENTER to "Top Center"
                         )
-                        FilterChip(
-                            selected = state.position == PageNumberPosition.TOP_CENTER,
-                            onClick = { viewModel.updatePosition(PageNumberPosition.TOP_CENTER) },
-                            label = { Text("Top Center") }
+
+                        OptionChipGroup(
+                            options = posOptions,
+                            selectedOption = state.position,
+                            onOptionSelected = { viewModel.updatePosition(it) }
+                        )
+
+                        SectionHeader(title = "Format")
+
+                        val formatOptions = listOf(
+                            PageNumberFormat.PAGE_N_OF_M to "Page 1 of N",
+                            PageNumberFormat.PAGE_N to "Page 1",
+                            PageNumberFormat.NUMBER_ONLY to "1"
+                        )
+
+                        OptionChipGroup(
+                            options = formatOptions,
+                            selectedOption = state.format,
+                            onOptionSelected = { viewModel.updateFormat(it) }
+                        )
+
+                        OutlinedTextField(
+                            value = state.startNumber.toString(),
+                            onValueChange = { input ->
+                                input.toIntOrNull()?.let { viewModel.updateStartNumber(it) }
+                            },
+                            label = { Text("Start Number") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { viewModel.startJob() }),
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .bringIntoViewRequester(startNumberRequester)
+                                .onFocusChanged { if (it.isFocused) coroutineScope.launch { startNumberRequester.bringIntoView() } }
                         )
                     }
 
-                    Text(
-                        text = "Format",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        FilterChip(
-                            selected = state.format == PageNumberFormat.PAGE_N_OF_M,
-                            onClick = { viewModel.updateFormat(PageNumberFormat.PAGE_N_OF_M) },
-                            label = { Text("Page 1 of N") }
-                        )
-                        FilterChip(
-                            selected = state.format == PageNumberFormat.PAGE_N,
-                            onClick = { viewModel.updateFormat(PageNumberFormat.PAGE_N) },
-                            label = { Text("Page 1") }
-                        )
-                        FilterChip(
-                            selected = state.format == PageNumberFormat.NUMBER_ONLY,
-                            onClick = { viewModel.updateFormat(PageNumberFormat.NUMBER_ONLY) },
-                            label = { Text("1") }
-                        )
-                    }
-
-                    OutlinedTextField(
-                        value = state.startNumber.toString(),
-                        onValueChange = { input ->
-                            input.toIntOrNull()?.let { viewModel.updateStartNumber(it) }
-                        },
-                        label = { Text("Start Number") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { viewModel.startJob() }),
-                        singleLine = true,
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .bringIntoViewRequester(startNumberRequester)
-                            .onFocusChanged { if (it.isFocused) coroutineScope.launch { startNumberRequester.bringIntoView() } }
-                    )
-
-                    PrimaryButton(
-                        text = "Add Page Numbers",
-                        onClick = { viewModel.startJob() }
-                    )
+                            .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd)
+                    ) {
+                        PrimaryButton(
+                            text = "Add Page Numbers",
+                            onClick = { viewModel.startJob() }
+                        )
+                    }
                 }
             }
         }

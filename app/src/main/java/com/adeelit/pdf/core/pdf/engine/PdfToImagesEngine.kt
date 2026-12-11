@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.adeelit.pdf.core.files.FileNameGenerator
-import com.adeelit.pdf.core.files.OutputSaver
 import com.adeelit.pdf.core.pdf.params.PdfToImagesParams
 import com.adeelit.pdf.domain.model.AppError
 import com.adeelit.pdf.domain.model.ToolType
@@ -24,8 +23,7 @@ import javax.inject.Singleton
 
 @Singleton
 class PdfToImagesEngine @Inject constructor(
-    @ApplicationContext private val context: Context,
-    private val outputSaver: OutputSaver
+    @ApplicationContext private val context: Context
 ) : PdfEngine<PdfToImagesParams> {
 
     override suspend fun process(
@@ -80,9 +78,6 @@ class PdfToImagesEngine @Inject constructor(
 
             renderer.close()
             pfd.close()
-
-            // Save all exported images to Pictures/Adeel PDF via MediaStore
-            outputSaver.saveToPictures(generatedFiles)
 
             params.outputDir
         } catch (e: AppError) {

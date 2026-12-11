@@ -7,12 +7,15 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
 object PdfThumbnailHelper {
 
+    private val mutex = Mutex()
     private val memoryCache = LruCache<String, Bitmap>(30)
 
     suspend fun getThumbnail(
@@ -34,38 +37,42 @@ object PdfThumbnailHelper {
             }
         }
 
-        try {
-            val uri = Uri.parse(fileUri)
-            val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return@withContext null
-            pfd.use { descriptor ->
-                val renderer = PdfRenderer(descriptor)
-                if (renderer.pageCount <= pageIndex) {
+        mutex.withLock {
+            memoryCache.get(cacheKey)?.let { return@withLock it }
+
+            try {
+                val uri = Uri.parse(fileUri)
+                val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return@withLock null
+                pfd.use { descriptor ->
+                    val renderer = PdfRenderer(descriptor)
+                    if (renderer.pageCount <= pageIndex) {
+                        renderer.close()
+                        return@withLock null
+                    }
+                    val page = renderer.openPage(pageIndex)
+                    val density = context.resources.displayMetrics.density
+                    val targetW = (targetWidthDp * density).toInt().coerceIn(120, 320)
+                    val scale = targetW.toFloat() / page.width.toFloat()
+                    val targetH = (page.height * scale).toInt().coerceIn(120, 480)
+
+                    val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+                    val canvas = android.graphics.Canvas(bitmap)
+                    canvas.drawColor(android.graphics.Color.WHITE)
+
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    page.close()
                     renderer.close()
-                    return@withContext null
+
+                    diskFile.parentFile?.mkdirs()
+                    FileOutputStream(diskFile).use { out ->
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
+                    }
+                    memoryCache.put(cacheKey, bitmap)
+                    bitmap
                 }
-                val page = renderer.openPage(pageIndex)
-                val density = context.resources.displayMetrics.density
-                val targetW = (targetWidthDp * density).toInt().coerceIn(120, 480)
-                val scale = targetW.toFloat() / page.width.toFloat()
-                val targetH = (page.height * scale).toInt().coerceIn(120, 640)
-
-                val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
-                val canvas = android.graphics.Canvas(bitmap)
-                canvas.drawColor(android.graphics.Color.WHITE)
-
-                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                page.close()
-                renderer.close()
-
-                diskFile.parentFile?.mkdirs()
-                FileOutputStream(diskFile).use { out ->
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
-                }
-                memoryCache.put(cacheKey, bitmap)
-                bitmap
+            } catch (e: Exception) {
+                null
             }
-        } catch (e: Exception) {
-            null
         }
     }
 }

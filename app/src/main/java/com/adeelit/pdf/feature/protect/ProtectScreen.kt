@@ -154,72 +154,82 @@ fun ProtectScreen(
                         .padding(innerPadding)
                         .imePadding()
                         .navigationBarsPadding()
-                        .padding(Dimens.SpaceLg)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
-                    FileCard(
-                        fileName = state.documentInfo.fileName,
-                        pageCount = state.documentInfo.pageCount,
-                        fileSizeText = state.documentInfo.formattedFileSize,
-                        onClick = onSelectFileClick
-                    )
-
-                    SectionHeader(title = "Set Password")
-
-                    PasswordField(
-                        value = state.password,
-                        onValueChange = { viewModel.setPassword(it) },
-                        label = "Password",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
-                        keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) })
-                    )
-
-                    PasswordField(
-                        value = state.confirmPassword,
-                        onValueChange = { viewModel.setConfirmPassword(it) },
-                        label = "Confirm Password",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = {
-                            if (state.password.isNotBlank() && state.password == state.confirmPassword) {
-                                viewModel.startProtection()
-                            }
-                        })
-                    )
-
-                    SectionHeader(title = "Permissions")
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(Dimens.SpaceLg),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                     ) {
-                        Text(text = "Allow Printing", style = MaterialTheme.typography.bodyMedium)
-                        AdeelSwitch(
-                            checked = state.allowPrinting,
-                            onCheckedChange = { viewModel.setAllowPrinting(it) }
+                        FileCard(
+                            fileName = state.documentInfo.fileName,
+                            pageCount = state.documentInfo.pageCount,
+                            fileSizeText = state.documentInfo.formattedFileSize,
+                            onClick = onSelectFileClick
                         )
+
+                        SectionHeader(title = "Set Password")
+
+                        PasswordField(
+                            value = state.password,
+                            onValueChange = { viewModel.setPassword(it) },
+                            label = "Password",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+                            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) })
+                        )
+
+                        PasswordField(
+                            value = state.confirmPassword,
+                            onValueChange = { viewModel.setConfirmPassword(it) },
+                            label = "Confirm Password",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = {
+                                if (state.password.isNotBlank() && state.password == state.confirmPassword) {
+                                    viewModel.startProtection()
+                                }
+                            })
+                        )
+
+                        SectionHeader(title = "Permissions")
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(text = "Allow Printing", style = MaterialTheme.typography.bodyMedium)
+                            AdeelSwitch(
+                                checked = state.allowPrinting,
+                                onCheckedChange = { viewModel.setAllowPrinting(it) }
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(text = "Allow Content Extraction", style = MaterialTheme.typography.bodyMedium)
+                            AdeelSwitch(
+                                checked = state.allowExtraction,
+                                onCheckedChange = { viewModel.setAllowExtraction(it) }
+                            )
+                        }
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd)
                     ) {
-                        Text(text = "Allow Content Extraction", style = MaterialTheme.typography.bodyMedium)
-                        AdeelSwitch(
-                            checked = state.allowExtraction,
-                            onCheckedChange = { viewModel.setAllowExtraction(it) }
+                        PrimaryButton(
+                            text = stringResource(id = R.string.tool_protect_name),
+                            onClick = { viewModel.startProtection() },
+                            enabled = state.password.isNotBlank() && state.password == state.confirmPassword
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(Dimens.SpaceSm))
-
-                    PrimaryButton(
-                        text = stringResource(id = R.string.tool_protect_name),
-                        onClick = { viewModel.startProtection() },
-                        enabled = state.password.isNotBlank() && state.password == state.confirmPassword
-                    )
                 }
             }
         }

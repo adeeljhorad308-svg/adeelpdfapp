@@ -161,65 +161,75 @@ fun SplitScreen(
                         .padding(innerPadding)
                         .imePadding()
                         .navigationBarsPadding()
-                        .padding(Dimens.SpaceLg)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
-                    FileCard(
-                        fileName = state.documentInfo.fileName,
-                        pageCount = state.documentInfo.pageCount,
-                        fileSizeText = state.documentInfo.formattedFileSize,
-                        onClick = onSelectFileClick
-                    )
-
-                    SectionHeader(title = "Split Mode")
-
-                    val modeOptions = listOf(
-                        SplitMode.CUSTOM_RANGES to "Custom Ranges",
-                        SplitMode.EVERY_N_PAGES to "Every N Pages"
-                    )
-
-                    OptionChipGroup(
-                        options = modeOptions,
-                        selectedOption = state.mode,
-                        onOptionSelected = { viewModel.setMode(it) }
-                    )
-
-                    if (state.mode == SplitMode.CUSTOM_RANGES) {
-                        OutlinedTextField(
-                            value = state.customRanges,
-                            onValueChange = { viewModel.setCustomRanges(it) },
-                            label = { Text("Page Ranges") },
-                            placeholder = { Text("e.g. 1-3, 5, 7-10") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(onDone = { viewModel.startSplit() }),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .bringIntoViewRequester(fieldRequester)
-                                .onFocusChanged { if (it.isFocused) coroutineScope.launch { fieldRequester.bringIntoView() } }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(Dimens.SpaceLg),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
+                    ) {
+                        FileCard(
+                            fileName = state.documentInfo.fileName,
+                            pageCount = state.documentInfo.pageCount,
+                            fileSizeText = state.documentInfo.formattedFileSize,
+                            onClick = onSelectFileClick
                         )
-                    } else {
-                        OutlinedTextField(
-                            value = state.pagesPerSplit.toString(),
-                            onValueChange = { val n = it.toIntOrNull() ?: 1; viewModel.setPagesPerSplit(n) },
-                            label = { Text("Pages per file (N)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(onDone = { viewModel.startSplit() }),
-                            singleLine = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .bringIntoViewRequester(fieldRequester)
-                                .onFocusChanged { if (it.isFocused) coroutineScope.launch { fieldRequester.bringIntoView() } }
+
+                        SectionHeader(title = "Split Mode")
+
+                        val modeOptions = listOf(
+                            SplitMode.CUSTOM_RANGES to "Custom Ranges",
+                            SplitMode.EVERY_N_PAGES to "Every N Pages"
                         )
+
+                        OptionChipGroup(
+                            options = modeOptions,
+                            selectedOption = state.mode,
+                            onOptionSelected = { viewModel.setMode(it) }
+                        )
+
+                        if (state.mode == SplitMode.CUSTOM_RANGES) {
+                            OutlinedTextField(
+                                value = state.customRanges,
+                                onValueChange = { viewModel.setCustomRanges(it) },
+                                label = { Text("Page Ranges") },
+                                placeholder = { Text("e.g. 1-3, 5, 7-10") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { viewModel.startSplit() }),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .bringIntoViewRequester(fieldRequester)
+                                    .onFocusChanged { if (it.isFocused) coroutineScope.launch { fieldRequester.bringIntoView() } }
+                            )
+                        } else {
+                            OutlinedTextField(
+                                value = state.pagesPerSplit.toString(),
+                                onValueChange = { val n = it.toIntOrNull() ?: 1; viewModel.setPagesPerSplit(n) },
+                                label = { Text("Pages per file (N)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { viewModel.startSplit() }),
+                                singleLine = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .bringIntoViewRequester(fieldRequester)
+                                    .onFocusChanged { if (it.isFocused) coroutineScope.launch { fieldRequester.bringIntoView() } }
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(Dimens.SpaceSm))
-
-                    PrimaryButton(
-                        text = stringResource(id = R.string.tool_split_name),
-                        onClick = { viewModel.startSplit() }
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd)
+                    ) {
+                        PrimaryButton(
+                            text = stringResource(id = R.string.tool_split_name),
+                            onClick = { viewModel.startSplit() }
+                        )
+                    }
                 }
             }
         }

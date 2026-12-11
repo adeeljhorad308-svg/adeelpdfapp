@@ -162,68 +162,78 @@ fun RotateScreen(
                         .padding(innerPadding)
                         .imePadding()
                         .navigationBarsPadding()
-                        .padding(Dimens.SpaceLg)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
-                    FileCard(
-                        fileName = state.documentInfo.fileName,
-                        pageCount = state.documentInfo.pageCount,
-                        fileSizeText = state.documentInfo.formattedFileSize,
-                        onClick = onSelectFileClick
-                    )
-
-                    SectionHeader(title = "Rotation Angle")
-
-                    val angleOptions = listOf(
-                        RotationAngle.CLOCKWISE_90 to "90° Right",
-                        RotationAngle.DEGREES_180 to "180°",
-                        RotationAngle.COUNTER_CLOCKWISE_270 to "90° Left"
-                    )
-
-                    OptionChipGroup(
-                        options = angleOptions,
-                        selectedOption = state.angle,
-                        onOptionSelected = { viewModel.setAngle(it) }
-                    )
-
-                    SectionHeader(title = "Target Pages")
-
-                    val pageOptions = listOf(
-                        RotationTargetPages.ALL to "All Pages",
-                        RotationTargetPages.EVEN to "Even Pages",
-                        RotationTargetPages.ODD to "Odd Pages",
-                        RotationTargetPages.CUSTOM to "Custom Range"
-                    )
-
-                    OptionChipGroup(
-                        options = pageOptions,
-                        selectedOption = state.targetPages,
-                        onOptionSelected = { viewModel.setTargetPages(it) }
-                    )
-
-                    if (state.targetPages == RotationTargetPages.CUSTOM) {
-                        OutlinedTextField(
-                            value = state.customPages,
-                            onValueChange = { viewModel.setCustomPages(it) },
-                            label = { Text("Page Range") },
-                            placeholder = { Text("e.g. 1, 3-5, 8") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(onDone = { viewModel.startRotation() }),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .bringIntoViewRequester(fieldRequester)
-                                .onFocusChanged { if (it.isFocused) coroutineScope.launch { fieldRequester.bringIntoView() } }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(Dimens.SpaceLg),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
+                    ) {
+                        FileCard(
+                            fileName = state.documentInfo.fileName,
+                            pageCount = state.documentInfo.pageCount,
+                            fileSizeText = state.documentInfo.formattedFileSize,
+                            onClick = onSelectFileClick
                         )
+
+                        SectionHeader(title = "Rotation Angle")
+
+                        val angleOptions = listOf(
+                            RotationAngle.CLOCKWISE_90 to "90° Right",
+                            RotationAngle.DEGREES_180 to "180°",
+                            RotationAngle.COUNTER_CLOCKWISE_270 to "90° Left"
+                        )
+
+                        OptionChipGroup(
+                            options = angleOptions,
+                            selectedOption = state.angle,
+                            onOptionSelected = { viewModel.setAngle(it) }
+                        )
+
+                        SectionHeader(title = "Target Pages")
+
+                        val pageOptions = listOf(
+                            RotationTargetPages.ALL to "All Pages",
+                            RotationTargetPages.EVEN to "Even Pages",
+                            RotationTargetPages.ODD to "Odd Pages",
+                            RotationTargetPages.CUSTOM to "Custom Range"
+                        )
+
+                        OptionChipGroup(
+                            options = pageOptions,
+                            selectedOption = state.targetPages,
+                            onOptionSelected = { viewModel.setTargetPages(it) }
+                        )
+
+                        if (state.targetPages == RotationTargetPages.CUSTOM) {
+                            OutlinedTextField(
+                                value = state.customPages,
+                                onValueChange = { viewModel.setCustomPages(it) },
+                                label = { Text("Page Range") },
+                                placeholder = { Text("e.g. 1, 3-5, 8") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { viewModel.startRotation() }),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .bringIntoViewRequester(fieldRequester)
+                                    .onFocusChanged { if (it.isFocused) coroutineScope.launch { fieldRequester.bringIntoView() } }
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(Dimens.SpaceSm))
-
-                    PrimaryButton(
-                        text = stringResource(id = R.string.tool_rotate_name),
-                        onClick = { viewModel.startRotation() }
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd)
+                    ) {
+                        PrimaryButton(
+                            text = stringResource(id = R.string.tool_rotate_name),
+                            onClick = { viewModel.startRotation() }
+                        )
+                    }
                 }
             }
         }

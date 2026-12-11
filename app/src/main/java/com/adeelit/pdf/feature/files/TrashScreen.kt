@@ -522,9 +522,5 @@ private fun TrashItemRow(
 }
 
 private fun formatSize(bytes: Long): String {
-    if (bytes <= 0) return "0 B"
-    val kb = bytes / 1024.0
-    if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb)
-    val mb = kb / 1024.0
-    return String.format(Locale.US, "%.1f MB", mb)
+    return com.adeelit.pdf.core.common.formatFileSize(bytes)
 }

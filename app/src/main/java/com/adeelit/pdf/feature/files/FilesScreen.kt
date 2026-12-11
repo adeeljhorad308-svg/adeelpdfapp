@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.Info
@@ -81,10 +82,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.adeelit.pdf.R
 import com.adeelit.pdf.core.common.formatMiddleEllipsis
 import com.adeelit.pdf.core.designsystem.component.AdeelBottomSheet
@@ -690,8 +693,13 @@ private fun CompactFileRow(
     actions: @Composable () -> Unit
 ) {
     val context = LocalContext.current
+    val isText = fileName.endsWith(".txt", ignoreCase = true) || toolLabel.contains("ocr", ignoreCase = true)
+    val isImage = fileName.endsWith(".jpg", ignoreCase = true) || fileName.endsWith(".png", ignoreCase = true) || fileName.endsWith(".jpeg", ignoreCase = true) || toolLabel.contains("pdf to image", ignoreCase = true) || toolLabel.contains("exported", ignoreCase = true) || fileName.contains("pages)", ignoreCase = true)
+
     val thumbnailBitmap by produceState<android.graphics.Bitmap?>(initialValue = null, key1 = fileUri) {
-        value = PdfThumbnailHelper.getThumbnail(context, fileUri, pageIndex = 0, targetWidthDp = 40)
+        if (!isText && !isImage) {
+            value = PdfThumbnailHelper.getThumbnail(context, fileUri, pageIndex = 0, targetWidthDp = 40)
+        }
     }
 
     Card(
@@ -729,21 +737,37 @@ private fun CompactFileRow(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
-                val bitmap = thumbnailBitmap
-                if (bitmap != null && !bitmap.isRecycled) {
-                    Image(
-                        bitmap = bitmap.asImageBitmap(),
+                if (isImage) {
+                    AsyncImage(
+                        model = fileUri,
                         contentDescription = fileName,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
-                } else {
+                } else if (isText) {
                     Icon(
-                        imageVector = Icons.Default.InsertDriveFile,
+                        imageVector = Icons.Default.Description,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
+                } else {
+                    val bitmap = thumbnailBitmap
+                    if (bitmap != null && !bitmap.isRecycled) {
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = fileName,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.InsertDriveFile,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
 
@@ -786,9 +810,18 @@ private fun CompactFileRow(
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    val pagesStr = pluralStringResource(R.plurals.page_count_plural, pageCount, pageCount)
+                    val detailsStr = when {
+                        isText -> "$toolLabel · $fileSizeText · $formattedDate"
+                        isImage -> "Image · $fileSizeText · $formattedDate"
+                        pageCount > 0 -> "$toolLabel · $pagesStr · $fileSizeText · $formattedDate"
+                        else -> "$toolLabel · $fileSizeText · $formattedDate"
+                    }
                     Text(
-                        text = "$toolLabel · $pageCount page${if (pageCount == 1) "" else "s"} · $fileSizeText · $formattedDate",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = detailsStr,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFeatureSettings = "tnum"
+                        ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
@@ -852,9 +885,5 @@ fun FileInfoBottomSheet(
 }
 
 private fun formatSize(bytes: Long): String {
-    if (bytes <= 0) return "0 B"
-    val kb = bytes / 1024.0
-    if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb)
-    val mb = kb / 1024.0
-    return String.format(Locale.US, "%.1f MB", mb)
+    return com.adeelit.pdf.core.common.formatFileSize(bytes)
 }

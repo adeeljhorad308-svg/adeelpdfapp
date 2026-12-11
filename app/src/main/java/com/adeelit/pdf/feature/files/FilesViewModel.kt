@@ -173,10 +173,49 @@ class FilesViewModel @Inject constructor(
 
         list.map { item ->
             val isExists = availabilityMap[item.id] ?: true
+            var effectiveSize = item.fileSize
+            if (effectiveSize <= 0L) {
+                try {
+                    val file = File(item.filePath)
+                    if (file.exists() && file.length() > 0L) {
+                        effectiveSize = file.length()
+                    } else {
+                        val uri = Uri.parse(item.fileUri)
+                        val pfd = getApplication<Application>().contentResolver.openFileDescriptor(uri, "r")
+                        pfd?.use {
+                            if (it.statSize > 0L) {
+                                effectiveSize = it.statSize
+                            }
+                        }
+                        if (effectiveSize <= 0L) {
+                            getApplication<Application>().contentResolver.openInputStream(uri)?.use { stream ->
+                                val available = stream.available().toLong()
+                                if (available > 0L) effectiveSize = available
+                            }
+                        }
+                    }
+                } catch (_: Exception) {}
+
+                if (effectiveSize > 0L) {
+                    viewModelScope.launch(Dispatchers.IO) {
+                        pdfHistoryDao.updateFileDetails(
+                            id = item.id,
+                            newName = item.fileName,
+                            newPath = item.filePath,
+                            newUri = item.fileUri,
+                            fileSize = effectiveSize,
+                            pageCount = item.pageCount
+                        )
+                    }
+                }
+            }
+
+            val updatedEntity = if (effectiveSize != item.fileSize) item.copy(fileSize = effectiveSize) else item
+
             FileHistoryUiItem(
-                entity = item,
+                entity = updatedEntity,
                 parsedUri = Uri.parse(item.fileUri),
-                fileSizeText = formatSize(item.fileSize),
+                fileSizeText = formatSize(effectiveSize),
                 formattedDate = formatShortDate(item.timestamp),
                 toolLabel = getToolLabel(item.toolTypeCode),
                 dateGroup = getDateGroup(item.timestamp),
@@ -624,11 +663,7 @@ class FilesViewModel @Inject constructor(
 
     companion object {
         private fun formatSize(bytes: Long): String {
-            if (bytes <= 0) return "0 B"
-            val kb = bytes / 1024.0
-            if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb)
-            val mb = kb / 1024.0
-            return String.format(Locale.US, "%.1f MB", mb)
+            return com.adeelit.pdf.core.common.formatFileSize(bytes)
         }
 
         private fun formatShortDate(timestamp: Long): String {

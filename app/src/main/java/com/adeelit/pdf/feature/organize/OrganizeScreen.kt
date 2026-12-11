@@ -1,16 +1,24 @@
 package com.adeelit.pdf.feature.organize
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -30,9 +38,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -47,6 +62,7 @@ import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.ResultScreen
 import com.adeelit.pdf.core.designsystem.theme.Dimens
+import com.adeelit.pdf.core.pdf.PdfThumbnailHelper
 
 @Composable
 fun OrganizeScreen(
@@ -161,6 +177,7 @@ fun OrganizeScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
+                    val haptic = LocalHapticFeedback.current
                     LazyColumn(
                         modifier = Modifier
                             .weight(1f)
@@ -169,6 +186,10 @@ fun OrganizeScreen(
                     ) {
                         itemsIndexed(state.pageOrder, key = { index, pageIdx -> "$index-$pageIdx" }) { index, pageIdx ->
                             val rot = state.rotations[pageIdx] ?: 0
+                            val thumbnailBitmap by produceState<Bitmap?>(initialValue = null, key1 = state.documentInfo.uri, key2 = pageIdx) {
+                                value = PdfThumbnailHelper.getThumbnail(context, state.documentInfo.uri.toString(), pageIndex = pageIdx, targetWidthDp = 100)
+                            }
+
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(Dimens.RadiusMedium),
@@ -181,6 +202,33 @@ fun OrganizeScreen(
                                         .padding(Dimens.SpaceMd),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(width = 44.dp, height = 58.dp)
+                                            .clip(RoundedCornerShape(Dimens.RadiusSmall))
+                                            .background(Color.White)
+                                            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), RoundedCornerShape(Dimens.RadiusSmall)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        val bitmap = thumbnailBitmap
+                                        if (bitmap != null && !bitmap.isRecycled) {
+                                            Image(
+                                                bitmap = bitmap.asImageBitmap(),
+                                                contentDescription = "Page ${pageIdx + 1}",
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentScale = ContentScale.Fit
+                                            )
+                                        } else {
+                                            Text(
+                                                text = "${pageIdx + 1}",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.width(Dimens.SpaceMd))
+
                                     Text(
                                         text = "Page ${pageIdx + 1}",
                                         style = MaterialTheme.typography.titleSmall,
@@ -202,14 +250,20 @@ fun OrganizeScreen(
                                     }
 
                                     IconButton(
-                                        onClick = { viewModel.movePageUp(index) },
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            viewModel.movePageUp(index)
+                                        },
                                         enabled = index > 0
                                     ) {
                                         Icon(imageVector = Icons.Default.ArrowUpward, contentDescription = "Move up")
                                     }
 
                                     IconButton(
-                                        onClick = { viewModel.movePageDown(index) },
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            viewModel.movePageDown(index)
+                                        },
                                         enabled = index < state.pageOrder.size - 1
                                     ) {
                                         Icon(imageVector = Icons.Default.ArrowDownward, contentDescription = "Move down")

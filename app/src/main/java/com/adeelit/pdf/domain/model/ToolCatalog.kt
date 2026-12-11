@@ -1,17 +1,19 @@
 package com.adeelit.pdf.domain.model
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.filled.BrandingWatermark
+import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.Compress
-import androidx.compose.material.icons.filled.Crop
+import androidx.compose.material.icons.filled.CropOriginal
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.FormatListNumbered
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MergeType
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Reorder
 import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.ShortText
 import com.adeelit.pdf.R
@@ -42,7 +44,7 @@ object ToolCatalog {
         id = "split",
         nameResId = R.string.tool_split_name,
         descriptionResId = R.string.tool_split_desc,
-        icon = Icons.Default.Crop,
+        icon = Icons.AutoMirrored.Filled.CallSplit,
         category = ToolCategory.ORGANIZE,
         keywords = listOf("split", "separate", "extract", "todna", "alag", "تقسیم", "الگ", "توڑنا"),
         isAvailable = true
@@ -62,7 +64,7 @@ object ToolCatalog {
         id = "images_to_pdf",
         nameResId = R.string.tool_images_to_pdf_name,
         descriptionResId = R.string.tool_images_to_pdf_desc,
-        icon = Icons.Default.Image,
+        icon = Icons.Default.Collections,
         category = ToolCategory.CONVERT,
         keywords = listOf("image", "jpg", "png", "heic", "photo", "tasweer", "تصویر", "تصاویر", "فوٹو"),
         isAvailable = true
@@ -82,7 +84,7 @@ object ToolCatalog {
         id = "pdf_to_images",
         nameResId = R.string.tool_pdf_to_images_name,
         descriptionResId = R.string.tool_pdf_to_images_desc,
-        icon = Icons.Default.Image,
+        icon = Icons.Default.CropOriginal,
         category = ToolCategory.CONVERT,
         keywords = listOf("pdf to image", "export image", "jpg", "png", "پی ڈی ایف سے تصویر"),
         isAvailable = true
@@ -92,7 +94,7 @@ object ToolCatalog {
         id = "organize",
         nameResId = R.string.tool_organize_name,
         descriptionResId = R.string.tool_organize_desc,
-        icon = Icons.Default.Crop,
+        icon = Icons.Default.Reorder,
         category = ToolCategory.ORGANIZE,
         keywords = listOf("organize", "reorder", "delete page", "tartheeb", "tartib", "ترتیب"),
         isAvailable = true

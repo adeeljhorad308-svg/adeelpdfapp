@@ -58,7 +58,9 @@ fun ProgressCard(
                 )
                 Text(
                     text = "$progressPercent%",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFeatureSettings = "tnum"
+                    ),
                     color = MaterialTheme.colorScheme.primary
                 )
             }

@@ -2,6 +2,7 @@ package com.adeelit.pdf.feature.sign
 
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -150,7 +151,8 @@ fun SignScreen(
                                 .fillMaxWidth()
                                 .height(120.dp),
                             shape = RoundedCornerShape(Dimens.RadiusMedium),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                         ) {
                             Box(
                                 modifier = Modifier
@@ -202,9 +204,10 @@ fun SignScreen(
                         ) {
                             OutlinedButton(
                                 onClick = { viewModel.setDrawingMode(true) },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                             ) {
-                                Text("Draw New")
+                                Text("Draw New", maxLines = 1)
                             }
 
                             PrimaryButton(

@@ -19,6 +19,8 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = SurfaceContainerLight,
     onSurfaceVariant = OnSurfaceVariantLight,
     outline = OutlineLight,
+    outlineVariant = OutlineLightVariant,
+    surfaceContainer = SurfaceContainerLight,
     error = StatusError
 )
 
@@ -34,6 +36,8 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = SurfaceContainerDark,
     onSurfaceVariant = OnSurfaceVariantDark,
     outline = OutlineDark,
+    outlineVariant = OutlineDarkVariant,
+    surfaceContainer = SurfaceContainerDark,
     error = StatusError
 )
 

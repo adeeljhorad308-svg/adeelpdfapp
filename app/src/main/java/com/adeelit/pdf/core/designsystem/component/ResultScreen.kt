@@ -63,6 +63,17 @@ fun ResultScreen(
     var showRenameDialog by remember { mutableStateOf(false) }
     val topBarTitle = title ?: jobOutput.toolType.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
 
+    val isTextOutput = jobOutput.toolType == com.adeelit.pdf.domain.model.ToolType.OCR || jobOutput.outputFileName.endsWith(".txt", ignoreCase = true)
+    val isImageOutput = jobOutput.toolType == com.adeelit.pdf.domain.model.ToolType.PDF_TO_IMAGES || jobOutput.outputFileName.endsWith(".jpg", ignoreCase = true) || jobOutput.outputFileName.endsWith(".png", ignoreCase = true)
+    val isCompressTool = jobOutput.toolType == com.adeelit.pdf.domain.model.ToolType.COMPRESS
+    val isAlreadyOptimized = jobOutput.originalFileSize > 0 && jobOutput.fileSize >= jobOutput.originalFileSize
+
+    val primaryBtnText = when {
+        isTextOutput -> "Open Text"
+        isImageOutput -> "View Images"
+        else -> "Open PDF"
+    }
+
     Scaffold(
         topBar = {
             AdeelTopBar(
@@ -78,7 +89,7 @@ fun ResultScreen(
                 .padding(innerPadding)
                 .imePadding()
                 .navigationBarsPadding()
-                .padding(Dimens.SpaceLg)
+                .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
@@ -89,11 +100,12 @@ fun ResultScreen(
                 pageCount = jobOutput.pageCount,
                 fileUri = jobOutput.outputUri.toString(),
                 onClickPreview = onOpenClick,
-                summaryText = summaryText ?: jobOutput.summaryText
+                summaryText = summaryText ?: jobOutput.summaryText,
+                isAlreadyOptimized = isAlreadyOptimized
             )
 
             PrimaryButton(
-                text = "Open PDF",
+                text = primaryBtnText,
                 onClick = onOpenClick
             )
 
@@ -108,18 +120,20 @@ fun ResultScreen(
                     modifier = Modifier.weight(1f)
                 )
 
-                ResultActionButton(
-                    text = "Compress",
-                    icon = Icons.Default.Compress,
-                    onClick = {
-                        if (onCompressClick != null) {
-                            onCompressClick()
-                        } else {
-                            onShareClick()
-                        }
-                    },
-                    modifier = Modifier.weight(1f)
-                )
+                if (!isTextOutput && !isImageOutput && !isCompressTool) {
+                    ResultActionButton(
+                        text = "Compress",
+                        icon = Icons.Default.Compress,
+                        onClick = {
+                            if (onCompressClick != null) {
+                                onCompressClick()
+                            } else {
+                                onShareClick()
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
 
                 ResultActionButton(
                     text = "Rename",
@@ -129,7 +143,10 @@ fun ResultScreen(
                 )
             }
 
-            TextButton(onClick = onHomeClick) {
+            TextButton(
+                onClick = onHomeClick,
+                contentPadding = PaddingValues(0.dp)
+            ) {
                 Text(
                     text = actionButtonText,
                     style = MaterialTheme.typography.labelLarge,
