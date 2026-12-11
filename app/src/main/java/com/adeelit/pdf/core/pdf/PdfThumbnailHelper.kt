@@ -16,7 +16,18 @@ import java.io.FileOutputStream
 object PdfThumbnailHelper {
 
     private val mutex = Mutex()
-    private val memoryCache = LruCache<String, Bitmap>(30)
+    private val memoryCache = LruCache<String, Bitmap>(100)
+
+    fun getMemoryCached(
+        fileUri: String,
+        pageIndex: Int = 0,
+        targetWidthDp: Int = 120
+    ): Bitmap? {
+        val lastMod = if (fileUri.startsWith("/")) File(fileUri).lastModified() else 0L
+        val cacheKey = "$fileUri-$pageIndex-$targetWidthDp-$lastMod"
+        val bitmap = memoryCache.get(cacheKey)
+        return if (bitmap != null && !bitmap.isRecycled) bitmap else null
+    }
 
     suspend fun getThumbnail(
         context: Context,
@@ -24,8 +35,11 @@ object PdfThumbnailHelper {
         pageIndex: Int = 0,
         targetWidthDp: Int = 120
     ): Bitmap? = withContext(Dispatchers.IO) {
-        val cacheKey = "$fileUri-$pageIndex-$targetWidthDp"
-        memoryCache.get(cacheKey)?.let { return@withContext it }
+        val lastMod = if (fileUri.startsWith("/")) File(fileUri).lastModified() else 0L
+        val cacheKey = "$fileUri-$pageIndex-$targetWidthDp-$lastMod"
+        memoryCache.get(cacheKey)?.let {
+            if (!it.isRecycled) return@withContext it
+        }
 
         val hash = cacheKey.hashCode().toString()
         val diskFile = File(context.cacheDir, "thumbs/$hash.jpg")
@@ -38,7 +52,9 @@ object PdfThumbnailHelper {
         }
 
         mutex.withLock {
-            memoryCache.get(cacheKey)?.let { return@withLock it }
+            memoryCache.get(cacheKey)?.let {
+                if (!it.isRecycled) return@withLock it
+            }
 
             try {
                 val uri = Uri.parse(fileUri)

@@ -9,15 +9,22 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Folder
@@ -34,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -467,10 +475,29 @@ fun MainAppContent(
         pendingToolTarget = null
     }
 
+    val density = LocalDensity.current.density
+    val slidePx = (8 * density).toInt()
+
     NavHost(
         navController = navController,
         startDestination = HomeRoute,
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize(),
+        enterTransition = {
+            if (animScale == 0f) androidx.compose.animation.EnterTransition.None
+            else fadeIn(animationSpec = tween(180)) + slideInHorizontally(animationSpec = tween(180)) { slidePx }
+        },
+        exitTransition = {
+            if (animScale == 0f) androidx.compose.animation.ExitTransition.None
+            else fadeOut(animationSpec = tween(180)) + slideOutHorizontally(animationSpec = tween(180)) { -slidePx }
+        },
+        popEnterTransition = {
+            if (animScale == 0f) androidx.compose.animation.EnterTransition.None
+            else fadeIn(animationSpec = tween(180)) + slideInHorizontally(animationSpec = tween(180)) { -slidePx }
+        },
+        popExitTransition = {
+            if (animScale == 0f) androidx.compose.animation.ExitTransition.None
+            else fadeOut(animationSpec = tween(180)) + slideOutHorizontally(animationSpec = tween(180)) { slidePx }
+        }
     ) {
         composable<HomeRoute> {
             MainPagerScreen(
@@ -927,6 +954,7 @@ fun MainAppContent(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MainPagerScreen(
     onToolClick: (ToolItem) -> Unit,
@@ -939,15 +967,18 @@ fun MainPagerScreen(
     onSignInClick: () -> Unit = {},
     onTrashClick: () -> Unit = {}
 ) {
-    val bottomNavController = rememberNavController()
     val haptic = LocalHapticFeedback.current
-    val navBackStackEntry by bottomNavController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route ?: "tools_tab"
+    val coroutineScope = rememberCoroutineScope()
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
+
+    LaunchedEffect(pagerState.currentPage) {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
 
     val bottomItems = listOf(
-        BottomNavItem.Tools to "tools_tab",
-        BottomNavItem.Files to "files_tab",
-        BottomNavItem.Settings to "settings_tab"
+        BottomNavItem.Tools,
+        BottomNavItem.Files,
+        BottomNavItem.Settings
     )
 
     Scaffold(
@@ -958,19 +989,17 @@ fun MainPagerScreen(
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
-                bottomItems.forEach { (item, route) ->
-                    val isSelected = currentRoute == route
+                bottomItems.forEachIndexed { index, item ->
+                    val isSelected = pagerState.currentPage == index
                     NavigationBarItem(
                         selected = isSelected,
                         onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            if (currentRoute != route) {
-                                bottomNavController.navigate(route) {
-                                    popUpTo(bottomNavController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
+                            if (pagerState.currentPage != index) {
+                                coroutineScope.launch {
+                                    pagerState.animateScrollToPage(
+                                        index,
+                                        animationSpec = tween(250, easing = EaseOut)
+                                    )
                                 }
                             }
                         },
@@ -986,34 +1015,28 @@ fun MainPagerScreen(
             }
         }
     ) { innerPadding ->
-        NavHost(
-            navController = bottomNavController,
-            startDestination = "tools_tab",
+        HorizontalPager(
+            state = pagerState,
+            beyondViewportPageCount = 1,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = innerPadding.calculateBottomPadding()),
-            enterTransition = { fadeIn(androidx.compose.animation.core.tween(150)) },
-            exitTransition = { fadeOut(androidx.compose.animation.core.tween(150)) }
-        ) {
-            composable("tools_tab") {
-                HomeScreen(
+                .padding(bottom = innerPadding.calculateBottomPadding())
+        ) { page ->
+            when (page) {
+                0 -> HomeScreen(
                     onToolClick = onToolClick,
                     onOpenPdfClick = onOpenPdfClick,
                     onScanClick = onScanClick,
                     onAboutClick = onAboutClick,
                     onSignInClick = onSignInClick
                 )
-            }
-            composable("files_tab") {
-                FilesScreen(
+                1 -> FilesScreen(
                     onSelectFileClick = onOpenPdfClick,
                     onOpenFile = onOpenFile,
                     onToolSelected = onToolWithUriSelected,
                     onTrashClick = onTrashClick
                 )
-            }
-            composable("settings_tab") {
-                SettingsScreen(
+                2 -> SettingsScreen(
                     onAboutClick = onAboutClick,
                     onPrivacyClick = onPrivacyClick,
                     onSignInClick = onSignInClick,

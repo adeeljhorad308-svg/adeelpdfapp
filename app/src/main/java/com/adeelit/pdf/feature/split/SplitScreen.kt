@@ -178,6 +178,8 @@ fun SplitScreen(
                             fileName = state.documentInfo.fileName,
                             pageCount = state.documentInfo.pageCount,
                             fileSizeText = state.documentInfo.formattedFileSize,
+                            fileUri = state.documentInfo.uri.toString(),
+                            isEncrypted = state.documentInfo.isEncrypted,
                             onClick = onSelectFileClick
                         )
 

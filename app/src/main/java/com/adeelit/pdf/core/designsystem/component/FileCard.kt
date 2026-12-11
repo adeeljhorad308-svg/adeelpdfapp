@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,8 +65,14 @@ fun FileCard(
     val isText = fileName.endsWith(".txt", ignoreCase = true)
     val isImage = fileName.endsWith(".jpg", ignoreCase = true) || fileName.endsWith(".png", ignoreCase = true) || fileName.endsWith(".jpeg", ignoreCase = true)
 
-    val pdfBitmap by produceState<Bitmap?>(initialValue = null, key1 = fileUri, key2 = isEncrypted) {
+    val initialBitmap = remember(fileUri, isEncrypted) {
         if (!fileUri.isNullOrEmpty() && !isText && !isImage && !isEncrypted) {
+            PdfThumbnailHelper.getMemoryCached(fileUri, 0, 80)
+        } else null
+    }
+
+    val pdfBitmap by produceState<Bitmap?>(initialValue = initialBitmap, key1 = fileUri, key2 = isEncrypted) {
+        if (value == null && !fileUri.isNullOrEmpty() && !isText && !isImage && !isEncrypted) {
             value = PdfThumbnailHelper.getThumbnail(context, fileUri, pageIndex = 0, targetWidthDp = 80)
         }
     }

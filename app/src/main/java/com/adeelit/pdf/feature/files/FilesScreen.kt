@@ -696,8 +696,14 @@ private fun CompactFileRow(
     val isText = fileName.endsWith(".txt", ignoreCase = true) || toolLabel.contains("ocr", ignoreCase = true)
     val isImage = fileName.endsWith(".jpg", ignoreCase = true) || fileName.endsWith(".png", ignoreCase = true) || fileName.endsWith(".jpeg", ignoreCase = true) || toolLabel.contains("pdf to image", ignoreCase = true) || toolLabel.contains("exported", ignoreCase = true) || fileName.contains("pages)", ignoreCase = true)
 
-    val thumbnailBitmap by produceState<android.graphics.Bitmap?>(initialValue = null, key1 = fileUri) {
+    val initialBitmap = remember(fileUri) {
         if (!isText && !isImage) {
+            PdfThumbnailHelper.getMemoryCached(fileUri, 0, 40)
+        } else null
+    }
+
+    val thumbnailBitmap by produceState<android.graphics.Bitmap?>(initialValue = initialBitmap, key1 = fileUri) {
+        if (value == null && !isText && !isImage) {
             value = PdfThumbnailHelper.getThumbnail(context, fileUri, pageIndex = 0, targetWidthDp = 40)
         }
     }
@@ -886,4 +892,52 @@ fun FileInfoBottomSheet(
 
 private fun formatSize(bytes: Long): String {
     return com.adeelit.pdf.core.common.formatFileSize(bytes)
+}
+
+@Composable
+fun SkeletonFileRow(
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(72.dp),
+        shape = RoundedCornerShape(Dimens.RadiusMedium),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = Dimens.SpaceMd),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 40.dp, height = 52.dp)
+                    .clip(RoundedCornerShape(Dimens.RadiusSmall))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+            )
+            Spacer(modifier = Modifier.width(Dimens.SpaceMd))
+            Column(modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.6f)
+                        .height(16.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.4f)
+                        .height(12.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                )
+            }
+        }
+    }
 }

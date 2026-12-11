@@ -194,11 +194,18 @@ fun RotateScreen(
                             fileName = state.documentInfo.fileName,
                             pageCount = state.documentInfo.pageCount,
                             fileSizeText = state.documentInfo.formattedFileSize,
+                            fileUri = state.documentInfo.uri.toString(),
+                            isEncrypted = state.documentInfo.isEncrypted,
                             onClick = onSelectFileClick
                         )
 
-                        val previewBitmap by produceState<Bitmap?>(initialValue = null, key1 = state.documentInfo.uri) {
-                            value = PdfThumbnailHelper.getThumbnail(context, state.documentInfo.uri.toString(), pageIndex = 0, targetWidthDp = 160)
+                        val initialBmp = remember(state.documentInfo.uri) {
+                            PdfThumbnailHelper.getMemoryCached(state.documentInfo.uri.toString(), 0, 160)
+                        }
+                        val previewBitmap by produceState<Bitmap?>(initialValue = initialBmp, key1 = state.documentInfo.uri) {
+                            if (value == null) {
+                                value = PdfThumbnailHelper.getThumbnail(context, state.documentInfo.uri.toString(), pageIndex = 0, targetWidthDp = 160)
+                            }
                         }
                         val rotationDegrees = when(state.angle) {
                             RotationAngle.CLOCKWISE_90 -> 90f

@@ -168,25 +168,26 @@ fun CompressScreen(
                             fileName = state.documentInfo.fileName,
                             pageCount = state.documentInfo.pageCount,
                             fileSizeText = state.documentInfo.formattedFileSize,
+                            fileUri = state.documentInfo.uri.toString(),
+                            isEncrypted = state.documentInfo.isEncrypted,
                             onClick = onSelectFileClick
                         )
 
-                        val estMin = (state.documentInfo.fileSize * when(state.level) {
-                            CompressionLevel.LIGHT -> 0.80.toDouble()
-                            CompressionLevel.RECOMMENDED -> 0.60.toDouble()
-                            CompressionLevel.STRONG -> 0.40.toDouble()
-                            CompressionLevel.EXTREME -> 0.30.toDouble()
-                        }).toLong().coerceAtLeast(1024L)
-
-                        val estMax = (state.documentInfo.fileSize * when(state.level) {
-                            CompressionLevel.LIGHT -> 0.90.toDouble()
-                            CompressionLevel.RECOMMENDED -> 0.75.toDouble()
-                            CompressionLevel.STRONG -> 0.55.toDouble()
-                            CompressionLevel.EXTREME -> 0.45.toDouble()
-                        }).toLong().coerceAtLeast(estMin + 1024L)
+                        val estText = if (state.documentInfo.fileSize <= 50 * 1024L) {
+                            "This file is already small (${state.documentInfo.formattedFileSize})"
+                        } else {
+                            val estRatio = when (state.level) {
+                                CompressionLevel.LIGHT -> 0.85
+                                CompressionLevel.RECOMMENDED -> 0.65
+                                CompressionLevel.STRONG -> 0.45
+                                CompressionLevel.EXTREME -> 0.35
+                            }
+                            val estSize = (state.documentInfo.fileSize * estRatio).toLong().coerceAtLeast(1024L)
+                            "Estimated size: ~${com.adeelit.pdf.core.common.formatFileSize(estSize)}"
+                        }
 
                         Text(
-                            text = "Estimated size: ~${com.adeelit.pdf.core.common.formatFileSize(estMin)} - ${com.adeelit.pdf.core.common.formatFileSize(estMax)}",
+                            text = estText,
                             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.primary
                         )

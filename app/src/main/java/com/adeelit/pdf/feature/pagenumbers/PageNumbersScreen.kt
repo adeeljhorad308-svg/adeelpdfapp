@@ -137,7 +137,9 @@ fun PageNumbersScreen(
                             fileName = state.documentInfo.fileName,
                             pageCount = state.documentInfo.pageCount,
                             fileSizeText = state.documentInfo.formattedFileSize,
-                            onClick = {}
+                            fileUri = state.documentInfo.uri.toString(),
+                            isEncrypted = state.documentInfo.isEncrypted,
+                            onClick = onSelectFileClick
                         )
 
                         val previewBitmap by produceState<android.graphics.Bitmap?>(initialValue = null, key1 = state.documentInfo.uri) {

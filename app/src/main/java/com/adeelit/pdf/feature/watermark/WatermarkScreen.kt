@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -135,11 +136,19 @@ fun WatermarkScreen(
                             fileName = state.documentInfo.fileName,
                             pageCount = state.documentInfo.pageCount,
                             fileSizeText = state.documentInfo.formattedFileSize,
-                            onClick = {}
+                            fileUri = state.documentInfo.uri.toString(),
+                            isEncrypted = state.documentInfo.isEncrypted,
+                            onClick = onSelectFileClick
                         )
 
-                        val previewBitmap by produceState<android.graphics.Bitmap?>(initialValue = null, key1 = state.documentInfo.uri) {
-                            value = PdfThumbnailHelper.getThumbnail(context, state.documentInfo.uri.toString(), pageIndex = 0, targetWidthDp = 160)
+                        val initialBmp = remember(state.documentInfo.uri) {
+                            PdfThumbnailHelper.getMemoryCached(state.documentInfo.uri.toString(), 0, 160)
+                        }
+
+                        val previewBitmap by produceState<android.graphics.Bitmap?>(initialValue = initialBmp, key1 = state.documentInfo.uri) {
+                            if (value == null) {
+                                value = PdfThumbnailHelper.getThumbnail(context, state.documentInfo.uri.toString(), pageIndex = 0, targetWidthDp = 160)
+                            }
                         }
 
                         Box(
@@ -151,26 +160,33 @@ fun WatermarkScreen(
                                 .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), RoundedCornerShape(Dimens.RadiusMedium)),
                             contentAlignment = Alignment.Center
                         ) {
-                            val bmp = previewBitmap
-                            if (bmp != null && !bmp.isRecycled) {
-                                Image(
-                                    bitmap = bmp.asImageBitmap(),
-                                    contentDescription = "Page Preview",
-                                    modifier = Modifier.size(width = 100.dp, height = 140.dp),
-                                    contentScale = ContentScale.Fit
-                                )
-                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 100.dp, height = 140.dp)
+                                    .clipToBounds(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val bmp = previewBitmap
+                                if (bmp != null && !bmp.isRecycled) {
+                                    Image(
+                                        bitmap = bmp.asImageBitmap(),
+                                        contentDescription = "Page Preview",
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Fit
+                                    )
+                                }
 
-                            if (state.text.isNotBlank()) {
-                                Text(
-                                    text = state.text,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        color = MaterialTheme.colorScheme.primary.copy(alpha = state.opacity),
-                                        fontSize = (state.fontSize * 0.4f).sp
-                                    ),
-                                    modifier = Modifier
-                                        .graphicsLayer(rotationZ = state.rotationAngleDegrees)
-                                )
+                                if (state.text.isNotBlank()) {
+                                    Text(
+                                        text = state.text,
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            color = MaterialTheme.colorScheme.primary.copy(alpha = state.opacity),
+                                            fontSize = (state.fontSize * 0.4f).sp
+                                        ),
+                                        modifier = Modifier
+                                            .graphicsLayer(rotationZ = state.rotationAngleDegrees)
+                                    )
+                                }
                             }
                         }
 
