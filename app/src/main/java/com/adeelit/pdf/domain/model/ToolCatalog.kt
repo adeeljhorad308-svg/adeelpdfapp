@@ -1,21 +1,5 @@
 package com.adeelit.pdf.domain.model
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CallSplit
-import androidx.compose.material.icons.filled.BrandingWatermark
-import androidx.compose.material.icons.filled.Collections
-import androidx.compose.material.icons.filled.Compress
-import androidx.compose.material.icons.filled.CropOriginal
-import androidx.compose.material.icons.filled.Draw
-import androidx.compose.material.icons.filled.FormatListNumbered
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.MergeType
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Reorder
-import androidx.compose.material.icons.filled.RotateRight
-import androidx.compose.material.icons.filled.ShortText
 import com.adeelit.pdf.R
 
 object ToolCatalog {
@@ -24,7 +8,7 @@ object ToolCatalog {
         id = "rotate",
         nameResId = R.string.tool_rotate_name,
         descriptionResId = R.string.tool_rotate_desc,
-        icon = Icons.Default.RotateRight,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_rotate_right,
         category = ToolCategory.ORGANIZE,
         keywords = listOf("rotate", "turn", "orientation", "ghumana", "ghumayein", "daina", "baina", "روٹیٹ", "گھمائیں"),
         isAvailable = true
@@ -34,7 +18,7 @@ object ToolCatalog {
         id = "merge",
         nameResId = R.string.tool_merge_name,
         descriptionResId = R.string.tool_merge_desc,
-        icon = Icons.Default.MergeType,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_merge,
         category = ToolCategory.ORGANIZE,
         keywords = listOf("merge", "combine", "join", "jorna", "milan", "milana", "ایکجا", "جوڑنا", "ملانا"),
         isAvailable = true
@@ -44,7 +28,7 @@ object ToolCatalog {
         id = "split",
         nameResId = R.string.tool_split_name,
         descriptionResId = R.string.tool_split_desc,
-        icon = Icons.AutoMirrored.Filled.CallSplit,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_call_split,
         category = ToolCategory.ORGANIZE,
         keywords = listOf("split", "separate", "extract", "todna", "alag", "تقسیم", "الگ", "توڑنا"),
         isAvailable = true
@@ -54,7 +38,7 @@ object ToolCatalog {
         id = "compress",
         nameResId = R.string.tool_compress_name,
         descriptionResId = R.string.tool_compress_desc,
-        icon = Icons.Default.Compress,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_compress,
         category = ToolCategory.OPTIMIZE,
         keywords = listOf("compress", "reduce", "shrink", "chota", "size", "کم", "چھوٹا", "سائز"),
         isAvailable = true
@@ -64,7 +48,7 @@ object ToolCatalog {
         id = "images_to_pdf",
         nameResId = R.string.tool_images_to_pdf_name,
         descriptionResId = R.string.tool_images_to_pdf_desc,
-        icon = Icons.Default.Collections,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_add_photo_alternate,
         category = ToolCategory.CONVERT,
         keywords = listOf("image", "jpg", "png", "heic", "photo", "tasweer", "تصویر", "تصاویر", "فوٹو"),
         isAvailable = true
@@ -74,7 +58,7 @@ object ToolCatalog {
         id = "scan",
         nameResId = R.string.tool_scan_name,
         descriptionResId = R.string.tool_scan_desc,
-        icon = Icons.Default.QrCodeScanner,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_document_scanner,
         category = ToolCategory.CONVERT,
         keywords = listOf("scan", "camera", "scanner", "escan", "eskan", "اسکین", "کیمرہ"),
         isAvailable = true
@@ -84,7 +68,7 @@ object ToolCatalog {
         id = "pdf_to_images",
         nameResId = R.string.tool_pdf_to_images_name,
         descriptionResId = R.string.tool_pdf_to_images_desc,
-        icon = Icons.Default.CropOriginal,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_imagesmode,
         category = ToolCategory.CONVERT,
         keywords = listOf("pdf to image", "export image", "jpg", "png", "پی ڈی ایف سے تصویر"),
         isAvailable = true
@@ -94,7 +78,7 @@ object ToolCatalog {
         id = "organize",
         nameResId = R.string.tool_organize_name,
         descriptionResId = R.string.tool_organize_desc,
-        icon = Icons.Default.Reorder,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_reorder,
         category = ToolCategory.ORGANIZE,
         keywords = listOf("organize", "reorder", "delete page", "tartheeb", "tartib", "ترتیب"),
         isAvailable = true
@@ -104,7 +88,7 @@ object ToolCatalog {
         id = "protect",
         nameResId = R.string.tool_protect_name,
         descriptionResId = R.string.tool_protect_desc,
-        icon = Icons.Default.Lock,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_lock,
         category = ToolCategory.SECURITY,
         keywords = listOf("protect", "password", "encrypt", "lock", "passcode", "پاس ورڈ", "محفوظ"),
         isAvailable = true
@@ -114,7 +98,7 @@ object ToolCatalog {
         id = "unlock",
         nameResId = R.string.tool_unlock_name,
         descriptionResId = R.string.tool_unlock_desc,
-        icon = Icons.Default.LockOpen,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_lock_open,
         category = ToolCategory.SECURITY,
         keywords = listOf("unlock", "remove password", "decrypt", "پاس ورڈ ہٹائیں"),
         isAvailable = true
@@ -124,7 +108,7 @@ object ToolCatalog {
         id = "watermark",
         nameResId = R.string.tool_watermark_name,
         descriptionResId = R.string.tool_watermark_desc,
-        icon = Icons.Default.BrandingWatermark,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_branding_watermark,
         category = ToolCategory.EDIT,
         keywords = listOf("watermark", "stamp", "logo text", "نشان", "واٹرمارک"),
         isAvailable = true
@@ -134,7 +118,7 @@ object ToolCatalog {
         id = "page_numbers",
         nameResId = R.string.tool_page_numbers_name,
         descriptionResId = R.string.tool_page_numbers_desc,
-        icon = Icons.Default.FormatListNumbered,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_pin,
         category = ToolCategory.EDIT,
         keywords = listOf("page number", "numbering", "footer", "صفحہ نمبر", "نمبر شمار"),
         isAvailable = true
@@ -144,7 +128,7 @@ object ToolCatalog {
         id = "sign",
         nameResId = R.string.tool_sign_name,
         descriptionResId = R.string.tool_sign_desc,
-        icon = Icons.Default.Draw,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_signature,
         category = ToolCategory.EDIT,
         keywords = listOf("sign", "signature", "draw", "dastakhat", "دستخط"),
         isAvailable = true
@@ -154,7 +138,7 @@ object ToolCatalog {
         id = "ocr",
         nameResId = R.string.tool_ocr_name,
         descriptionResId = R.string.tool_ocr_desc,
-        icon = Icons.Default.ShortText,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_text_snippet,
         category = ToolCategory.EDIT,
         keywords = listOf("ocr", "extract text", "read text", "matan", "متن"),
         isAvailable = true
@@ -164,7 +148,7 @@ object ToolCatalog {
         id = "viewer",
         nameResId = R.string.tool_viewer_name,
         descriptionResId = R.string.tool_viewer_desc,
-        icon = Icons.Default.PictureAsPdf,
+        icon = com.adeelit.pdf.R.drawable.ic_sym_picture_as_pdf,
         category = ToolCategory.POPULAR,
         keywords = listOf("view", "read", "open", "dekhna", "پڑھیں", "دیکھیں"),
         isAvailable = true

@@ -1,4 +1,6 @@
 package com.adeelit.pdf.core.designsystem.component
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,7 +40,7 @@ fun AdeelDialog(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     message: String? = null,
-    icon: ImageVector? = null,
+    @DrawableRes icon: Int? = null,
     confirmText: String? = stringResource(id = R.string.action_confirm),
     onConfirm: (() -> Unit)? = null,
     dismissText: String? = stringResource(id = R.string.action_cancel),
@@ -65,7 +67,7 @@ fun AdeelDialog(
             ) {
                 if (icon != null) {
                     Icon(
-                        imageVector = icon,
+                        painter = painterResource(id = icon),
                         contentDescription = null,
                         tint = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                         modifier = Modifier

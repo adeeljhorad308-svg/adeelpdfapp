@@ -3,6 +3,8 @@ package com.adeelit.pdf.core.designsystem.component
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -23,7 +25,8 @@ fun PrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    minHeight: Dp = Dimens.ButtonHeightStandard
+    minHeight: Dp = Dimens.ButtonHeightStandard,
+    @androidx.annotation.DrawableRes icon: Int? = null
 ) {
     Button(
         onClick = onClick,
@@ -39,6 +42,14 @@ fun PrimaryButton(
         ),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
     ) {
+        if (icon != null) {
+            androidx.compose.material3.Icon(
+                painter = androidx.compose.ui.res.painterResource(id = icon),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(8.dp))
+        }
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,

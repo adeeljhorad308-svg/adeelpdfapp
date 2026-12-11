@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -21,7 +22,8 @@ fun <T> OptionChipGroup(
     options: List<Pair<T, String>>,
     selectedOption: T,
     onOptionSelected: (T) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconFor: (T) -> Int? = { null }
 ) {
     FlowRow(
         modifier = modifier.fillMaxWidth(),
@@ -40,6 +42,15 @@ fun <T> OptionChipGroup(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                },
+                leadingIcon = iconFor(value)?.let { iconRes ->
+                    {
+                        androidx.compose.material3.Icon(
+                            painter = androidx.compose.ui.res.painterResource(id = iconRes),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,

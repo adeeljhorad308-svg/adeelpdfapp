@@ -1,4 +1,6 @@
 package com.adeelit.pdf.core.designsystem.component
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,7 +30,7 @@ fun SecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    icon: ImageVector? = null,
+    @DrawableRes icon: Int? = null,
     minHeight: Dp = Dimens.ButtonHeightStandard
 ) {
     OutlinedButton(
@@ -44,7 +46,7 @@ fun SecondaryButton(
     ) {
         if (icon != null) {
             Icon(
-                imageVector = icon,
+                painter = painterResource(id = icon),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp)

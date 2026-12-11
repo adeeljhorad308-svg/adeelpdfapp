@@ -1,4 +1,5 @@
 package com.adeelit.pdf.feature.files
+import androidx.compose.ui.res.painterResource
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -26,27 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.Compress
-import androidx.compose.material.icons.filled.Crop
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FindInPage
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MergeType
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.RotateRight
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.ShortText
-import androidx.compose.material.icons.filled.Sort
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -193,17 +173,17 @@ fun FilesScreen(
                     title = { Text("Selected (${selectedItemIds.size})", style = MaterialTheme.typography.titleMedium) },
                     navigationIcon = {
                         IconButton(onClick = viewModel::clearSelection) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear Selection")
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_close), contentDescription = "Clear Selection")
                         }
                     },
                     actions = {
                         IconButton(onClick = {
                             viewModel.selectAll(historyUiList.map { it.entity })
                         }) {
-                            Icon(Icons.Default.SelectAll, contentDescription = "Select All")
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_select_all), contentDescription = "Select All")
                         }
                         IconButton(onClick = { showMultiTrashConfirm = true }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Move Selected to Trash", tint = MaterialTheme.colorScheme.error)
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = "Move Selected to Trash", tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 )
@@ -212,12 +192,12 @@ fun FilesScreen(
                     title = stringResource(id = R.string.files_title),
                     actions = {
                         IconButton(onClick = { importPdfsLauncher.launch(arrayOf("application/pdf")) }) {
-                            Icon(Icons.Default.InsertDriveFile, contentDescription = "Import PDFs")
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_draft), contentDescription = "Import PDFs")
                         }
 
                         Box {
                             IconButton(onClick = { showSortMenu = true }) {
-                                Icon(Icons.Default.Sort, contentDescription = "Sort Files")
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_sort), contentDescription = "Sort Files")
                             }
                             DropdownMenu(
                                 expanded = showSortMenu,
@@ -236,7 +216,7 @@ fun FilesScreen(
                         }
 
                         IconButton(onClick = onTrashClick) {
-                            Icon(Icons.Outlined.Delete, contentDescription = "Recently Deleted", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = "Recently Deleted", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 )
@@ -265,7 +245,7 @@ fun FilesScreen(
                             }
                         }) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.Share, contentDescription = "Share")
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_share), contentDescription = "Share")
                                 Text("Share", style = MaterialTheme.typography.labelSmall)
                             }
                         }
@@ -276,7 +256,7 @@ fun FilesScreen(
                             }
                         }) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.MergeType, contentDescription = "Merge")
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_merge), contentDescription = "Merge")
                                 Text("Merge", style = MaterialTheme.typography.labelSmall)
                             }
                         }
@@ -287,14 +267,14 @@ fun FilesScreen(
                             }
                         }) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.Compress, contentDescription = "Compress")
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_compress), contentDescription = "Compress")
                                 Text("Compress", style = MaterialTheme.typography.labelSmall)
                             }
                         }
 
                         IconButton(onClick = { showMultiTrashConfirm = true }) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.Delete, contentDescription = "Trash", tint = MaterialTheme.colorScheme.error)
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = "Trash", tint = MaterialTheme.colorScheme.error)
                                 Text("Trash", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                             }
                         }
@@ -371,7 +351,7 @@ fun FilesScreen(
                     EmptyState(
                         title = if (searchQuery.isNotEmpty()) stringResource(id = R.string.search_empty) else stringResource(id = R.string.files_empty_title),
                         description = if (searchQuery.isNotEmpty()) searchQuery else stringResource(id = R.string.files_empty_subtitle),
-                        icon = if (searchQuery.isNotEmpty()) Icons.Default.Search else Icons.Default.InsertDriveFile,
+                        icon = if (searchQuery.isNotEmpty()) com.adeelit.pdf.R.drawable.ic_sym_search else com.adeelit.pdf.R.drawable.ic_sym_draft,
                         actionButton = {
                             if (searchQuery.isEmpty()) {
                                 Column(
@@ -435,7 +415,7 @@ fun FilesScreen(
                                     actions = {
                                         Box {
                                             IconButton(onClick = { menuExpanded = true }) {
-                                                Icon(imageVector = Icons.Default.MoreVert, contentDescription = "More options")
+                                                Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_more_vert), contentDescription = "More options")
                                             }
 
                                             DropdownMenu(
@@ -445,7 +425,7 @@ fun FilesScreen(
                                                 if (uiItem.isMissingOnPhone) {
                                                     DropdownMenuItem(
                                                         text = { Text("Locate File") },
-                                                        leadingIcon = { Icon(Icons.Default.FindInPage, contentDescription = null) },
+                                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_find_in_page), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
                                                             relocatingItem = item
@@ -454,7 +434,7 @@ fun FilesScreen(
                                                     )
                                                     DropdownMenuItem(
                                                         text = { Text("Remove from List") },
-                                                        leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
                                                             itemToRemoveFromList = item
@@ -463,7 +443,7 @@ fun FilesScreen(
                                                 } else {
                                                     DropdownMenuItem(
                                                         text = { Text("Share") },
-                                                        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_share), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
                                                             ShareHelper.shareUri(context, uri)
@@ -471,7 +451,7 @@ fun FilesScreen(
                                                     )
                                                     DropdownMenuItem(
                                                         text = { Text("Compress") },
-                                                        leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null) },
+                                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_compress), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
                                                             onToolSelected(ToolCatalog.COMPRESS, uri)
@@ -479,7 +459,7 @@ fun FilesScreen(
                                                     )
                                                     DropdownMenuItem(
                                                         text = { Text("Split") },
-                                                        leadingIcon = { Icon(Icons.Default.Crop, contentDescription = null) },
+                                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_call_split), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
                                                             onToolSelected(ToolCatalog.SPLIT, uri)
@@ -487,7 +467,7 @@ fun FilesScreen(
                                                     )
                                                     DropdownMenuItem(
                                                         text = { Text("Rotate") },
-                                                        leadingIcon = { Icon(Icons.Default.RotateRight, contentDescription = null) },
+                                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_rotate_right), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
                                                             onToolSelected(ToolCatalog.ROTATE, uri)
@@ -495,7 +475,7 @@ fun FilesScreen(
                                                     )
                                                     DropdownMenuItem(
                                                         text = { Text("Organize Pages") },
-                                                        leadingIcon = { Icon(Icons.Default.Crop, contentDescription = null) },
+                                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_call_split), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
                                                             onToolSelected(ToolCatalog.ORGANIZE, uri)
@@ -503,7 +483,7 @@ fun FilesScreen(
                                                     )
                                                     DropdownMenuItem(
                                                         text = { Text("Protect PDF") },
-                                                        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_lock), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
                                                             onToolSelected(ToolCatalog.PROTECT, uri)
@@ -511,7 +491,7 @@ fun FilesScreen(
                                                     )
                                                     DropdownMenuItem(
                                                         text = { Text("Extract Text (OCR)") },
-                                                        leadingIcon = { Icon(Icons.Default.ShortText, contentDescription = null) },
+                                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_text_snippet), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
                                                             onToolSelected(ToolCatalog.OCR, uri)
@@ -519,7 +499,7 @@ fun FilesScreen(
                                                     )
                                                     DropdownMenuItem(
                                                         text = { Text("Rename") },
-                                                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_edit), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
                                                             renamingItem = item
@@ -527,7 +507,7 @@ fun FilesScreen(
                                                     )
                                                     DropdownMenuItem(
                                                         text = { Text("File Details") },
-                                                        leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
+                                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_info), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
                                                             detailsItem = item
@@ -535,7 +515,7 @@ fun FilesScreen(
                                                     )
                                                     DropdownMenuItem(
                                                         text = { Text("Move to Trash") },
-                                                        leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
                                                             itemToDeleteToTrash = item
@@ -752,7 +732,7 @@ private fun CompactFileRow(
                     )
                 } else if (isText) {
                     Icon(
-                        imageVector = Icons.Default.Description,
+                        painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_description),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
@@ -768,7 +748,7 @@ private fun CompactFileRow(
                         )
                     } else {
                         Icon(
-                            imageVector = Icons.Default.InsertDriveFile,
+                            painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_draft),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(24.dp)
@@ -793,7 +773,7 @@ private fun CompactFileRow(
                     if (isBackedUp) {
                         Spacer(modifier = Modifier.width(Dimens.SpaceXs))
                         Icon(
-                            imageVector = Icons.Default.CloudDone,
+                            painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_cloud_done),
                             contentDescription = "Backed up",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)

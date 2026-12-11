@@ -1,4 +1,5 @@
 package com.adeelit.pdf.feature.rotate
+import androidx.compose.ui.res.painterResource
 
 import android.graphics.Bitmap
 import android.net.Uri
@@ -26,8 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -235,7 +234,7 @@ fun RotateScreen(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = Icons.Default.PictureAsPdf,
+                                    painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_picture_as_pdf),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(48.dp)
@@ -254,7 +253,14 @@ fun RotateScreen(
                         OptionChipGroup(
                             options = angleOptions,
                             selectedOption = state.angle,
-                            onOptionSelected = { viewModel.setAngle(it) }
+                            onOptionSelected = { viewModel.setAngle(it) },
+                            iconFor = {
+                                when (it) {
+                                    RotationAngle.CLOCKWISE_90 -> com.adeelit.pdf.R.drawable.ic_sym_rotate_right
+                                    RotationAngle.COUNTER_CLOCKWISE_270 -> com.adeelit.pdf.R.drawable.ic_sym_rotate_left
+                                    else -> com.adeelit.pdf.R.drawable.ic_sym_flip
+                                }
+                            }
                         )
 
                         SectionHeader(title = "Target Pages")

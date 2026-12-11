@@ -1,4 +1,6 @@
 package com.adeelit.pdf.core.designsystem.component
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -18,10 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Compress
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -106,7 +104,8 @@ fun ResultScreen(
 
             PrimaryButton(
                 text = primaryBtnText,
-                onClick = onOpenClick
+                onClick = onOpenClick,
+                icon = com.adeelit.pdf.R.drawable.ic_sym_open_in_new
             )
 
             Row(
@@ -115,7 +114,7 @@ fun ResultScreen(
             ) {
                 ResultActionButton(
                     text = "Share",
-                    icon = Icons.Default.Share,
+                    icon = com.adeelit.pdf.R.drawable.ic_sym_share,
                     onClick = onShareClick,
                     modifier = Modifier.weight(1f)
                 )
@@ -123,7 +122,7 @@ fun ResultScreen(
                 if (!isTextOutput && !isImageOutput && !isCompressTool) {
                     ResultActionButton(
                         text = "Compress",
-                        icon = Icons.Default.Compress,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_compress,
                         onClick = {
                             if (onCompressClick != null) {
                                 onCompressClick()
@@ -137,7 +136,7 @@ fun ResultScreen(
 
                 ResultActionButton(
                     text = "Rename",
-                    icon = Icons.Default.Edit,
+                    icon = com.adeelit.pdf.R.drawable.ic_sym_edit,
                     onClick = { showRenameDialog = true },
                     modifier = Modifier.weight(1f)
                 )
@@ -192,7 +191,7 @@ fun ResultScreen(
 @Composable
 private fun ResultActionButton(
     text: String,
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -208,7 +207,7 @@ private fun ResultActionButton(
             verticalArrangement = Arrangement.Center
         ) {
             Icon(
-                imageVector = icon,
+                painter = painterResource(id = icon),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)

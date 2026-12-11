@@ -1,4 +1,5 @@
 package com.adeelit.pdf.core.designsystem.component
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,9 +9,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +53,7 @@ fun SearchField(
         },
         leadingIcon = {
             Icon(
-                imageVector = Icons.Default.Search,
+                painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_search),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -64,7 +62,7 @@ fun SearchField(
             if (query.isNotEmpty()) {
                 IconButton(onClick = onClearQuery) {
                     Icon(
-                        imageVector = Icons.Default.Clear,
+                        painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_close),
                         contentDescription = stringResource(id = R.string.cd_clear_search)
                     )
                 }

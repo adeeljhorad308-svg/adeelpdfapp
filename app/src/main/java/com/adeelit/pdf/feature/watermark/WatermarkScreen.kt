@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -23,8 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BrandingWatermark
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -97,7 +96,7 @@ fun WatermarkScreen(
                     EmptyState(
                         title = "Select PDF for Watermark",
                         description = "Choose a PDF file to add a custom text watermark with custom size, opacity, and angle.",
-                        icon = Icons.Default.BrandingWatermark,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_branding_watermark,
                         actionButton = {
                             PrimaryButton(
                                 text = "Select PDF File",
@@ -177,13 +176,26 @@ fun WatermarkScreen(
                                 }
 
                                 if (state.text.isNotBlank()) {
+                                    // The preview page is 100 dp wide for a 595 pt A4 page, so the text is
+                                    // drawn at the same proportion as in the exported PDF, on ONE line,
+                                    // and shrunk only if the rotated text would not fit inside the page.
+                                    val previewFont = state.fontSize * (100f / 595f)
+                                    val rad = Math.toRadians(state.rotationAngleDegrees.toDouble())
+                                    val textW = state.text.length * previewFont * 0.6f
+                                    val textH = previewFont * 1.2f
+                                    val extentW = (kotlin.math.abs(textW * kotlin.math.cos(rad)) + kotlin.math.abs(textH * kotlin.math.sin(rad))).toFloat()
+                                    val extentH = (kotlin.math.abs(textW * kotlin.math.sin(rad)) + kotlin.math.abs(textH * kotlin.math.cos(rad))).toFloat()
+                                    val fitScale = minOf(1f, 92f / extentW.coerceAtLeast(1f), 132f / extentH.coerceAtLeast(1f))
                                     Text(
                                         text = state.text,
+                                        maxLines = 1,
+                                        softWrap = false,
                                         style = MaterialTheme.typography.titleMedium.copy(
                                             color = MaterialTheme.colorScheme.primary.copy(alpha = state.opacity),
-                                            fontSize = (state.fontSize * 0.4f).sp
+                                            fontSize = (previewFont * fitScale).sp
                                         ),
                                         modifier = Modifier
+                                            .wrapContentSize(unbounded = true)
                                             .graphicsLayer(rotationZ = state.rotationAngleDegrees)
                                     )
                                 }

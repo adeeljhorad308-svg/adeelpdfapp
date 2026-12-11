@@ -1,4 +1,5 @@
 package com.adeelit.pdf.core.designsystem.component
+import androidx.compose.ui.res.painterResource
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
@@ -16,10 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -80,7 +77,7 @@ fun ResultCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Default.CheckCircle,
+                    painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_check_circle),
                     contentDescription = null,
                     tint = StatusSuccess,
                     modifier = Modifier.size(28.dp)
@@ -125,7 +122,7 @@ fun ResultCard(
                     )
                 } else if (isText) {
                     Icon(
-                        imageVector = Icons.Default.Description,
+                        painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_description),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(56.dp)
@@ -141,7 +138,7 @@ fun ResultCard(
                         )
                     } else {
                         Icon(
-                            imageVector = Icons.Default.PictureAsPdf,
+                            painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_picture_as_pdf),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(56.dp)

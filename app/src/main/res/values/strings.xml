@@ -117,6 +117,7 @@
     <string name="settings_about_app">About Adeel PDF</string>
     <string name="settings_contact_support">Contact Support</string>
     <string name="settings_licenses">Open-source licenses</string>
+    <string name="about_icons_license">Icons: Google Material Symbols, Apache License 2.0</string>
     <string name="settings_privacy_policy">Privacy Policy</string>
     <string name="settings_developer_info">Developer</string>
     <string name="settings_developer_value">Adeel IT Solution (Founder: Muhammad Adeel)</string>
@@ -124,7 +125,7 @@
 
     <!-- About Screen -->
     <string name="about_title">About Adeel PDF</string>
-    <string name="about_version_label">Version 1.0.0 (Offline PDF Toolkit)</string>
+    <string name="about_version_label">Version %1$s (Offline PDF Toolkit)</string>
     <string name="about_dev_label">Developed by Adeel IT Solution</string>
     <string name="about_founder_label">Founder: Muhammad Adeel</string>
     <string name="about_address_label">Address: Al-Kabir Town, Phase 2, Main Raiwind Road, Lahore, Pakistan</string>

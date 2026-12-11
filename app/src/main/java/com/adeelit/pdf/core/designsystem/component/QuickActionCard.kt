@@ -1,4 +1,6 @@
 package com.adeelit.pdf.core.designsystem.component
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,7 +29,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun QuickActionCard(
     title: String,
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     containerColor: Color,
     contentColor: Color,
     onClick: () -> Unit,
@@ -50,7 +52,7 @@ fun QuickActionCard(
             verticalArrangement = Arrangement.Center
         ) {
             Icon(
-                imageVector = icon,
+                painter = painterResource(id = icon),
                 contentDescription = null,
                 tint = contentColor,
                 modifier = Modifier.size(28.dp)

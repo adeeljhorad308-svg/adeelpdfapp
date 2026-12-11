@@ -1,4 +1,5 @@
 package com.adeelit.pdf.feature.auth
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -6,8 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +35,7 @@ fun SoftSignInPromptSheet(
             verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
         ) {
             Icon(
-                imageVector = Icons.Default.CloudSync,
+                painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_cloud_sync),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(Dimens.IconContainerHero)

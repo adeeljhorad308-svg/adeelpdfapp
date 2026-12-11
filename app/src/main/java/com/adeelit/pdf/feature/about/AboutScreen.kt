@@ -63,7 +63,12 @@ fun AboutScreen(
             )
 
             Text(
-                text = stringResource(id = R.string.about_version_label),
+                text = stringResource(
+                    id = R.string.about_version_label,
+                    androidx.compose.ui.platform.LocalContext.current.let { ctx ->
+                        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: ""
+                    }
+                ),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -119,6 +124,15 @@ fun AboutScreen(
                         text = stringResource(id = R.string.about_tagline_label),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(Dimens.SpaceMd))
+
+                    Text(
+                        text = stringResource(id = R.string.about_icons_license),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                 }

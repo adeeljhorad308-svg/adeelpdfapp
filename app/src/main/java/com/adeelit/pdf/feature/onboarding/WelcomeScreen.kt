@@ -1,4 +1,5 @@
 package com.adeelit.pdf.feature.onboarding
+import androidx.annotation.DrawableRes
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,10 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -89,17 +86,17 @@ fun WelcomeScreen(
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
             ) {
                 BenefitItem(
-                    icon = Icons.Default.Shield,
+                    icon = com.adeelit.pdf.R.drawable.ic_sym_shield,
                     title = "On-Device PDF Toolkit",
                     subtitle = "All PDF operations are processed locally on your device."
                 )
                 BenefitItem(
-                    icon = Icons.Default.CameraAlt,
+                    icon = com.adeelit.pdf.R.drawable.ic_sym_photo_camera,
                     title = "Fast Document Scanner",
                     subtitle = "Scan multi-page documents instantly with clear quality."
                 )
                 BenefitItem(
-                    icon = Icons.Default.Storage,
+                    icon = com.adeelit.pdf.R.drawable.ic_sym_storage,
                     title = "Complete Feature Suite",
                     subtitle = "Merge, Split, Compress, Protect, OCR & edit PDFs."
                 )
@@ -134,7 +131,7 @@ fun WelcomeScreen(
 
 @Composable
 private fun BenefitItem(
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     title: String,
     subtitle: String
 ) {
@@ -149,7 +146,7 @@ private fun BenefitItem(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = icon,
+                    painter = painterResource(id = icon),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(Dimens.IconStandard)

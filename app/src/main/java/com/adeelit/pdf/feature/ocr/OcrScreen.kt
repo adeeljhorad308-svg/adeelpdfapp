@@ -1,4 +1,5 @@
 package com.adeelit.pdf.feature.ocr
+import androidx.compose.ui.res.painterResource
 
 import android.net.Uri
 import android.widget.Toast
@@ -16,10 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -215,7 +212,7 @@ fun OcrScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Description,
+                            painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_description),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(32.dp)
@@ -266,7 +263,7 @@ fun OcrScreen(
                             },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(imageVector = Icons.Default.ContentCopy, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_content_copy), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Copy")
                         }
@@ -275,7 +272,7 @@ fun OcrScreen(
                             onClick = { onShareOutput(state.jobOutput.outputUri) },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_share), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Share")
                         }

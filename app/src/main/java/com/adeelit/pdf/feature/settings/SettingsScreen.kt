@@ -1,4 +1,5 @@
 package com.adeelit.pdf.feature.settings
+import androidx.compose.ui.res.painterResource
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -11,9 +12,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -312,7 +310,7 @@ fun SettingsScreen(
                             }
                             if (!uiState.userProfile.isGuest) {
                                 Icon(
-                                    imageVector = Icons.Default.ChevronRight,
+                                    painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_chevron_right),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -340,7 +338,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 SettingsGroup {
                     SettingsRow(
-                        icon = Icons.Default.Palette,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_palette,
                         title = stringResource(id = R.string.settings_theme),
                         subtitle = when (uiState.currentTheme) {
                             AppTheme.SYSTEM -> stringResource(id = R.string.settings_theme_system)
@@ -352,7 +350,7 @@ fun SettingsScreen(
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
-                        icon = Icons.Outlined.Delete,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_delete,
                         title = "Recently Deleted",
                         subtitle = "View and restore deleted files",
                         onClick = onRecentlyDeletedClick,
@@ -360,13 +358,13 @@ fun SettingsScreen(
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
-                        icon = Icons.Default.Folder,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_folder,
                         title = stringResource(id = R.string.settings_save_location),
                         subtitle = stringResource(id = R.string.settings_save_location_value)
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
-                        icon = Icons.Default.CleaningServices,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_cleaning_services,
                         title = stringResource(id = R.string.settings_clear_cache),
                         subtitle = uiState.cacheSizeText,
                         onClick = viewModel::showClearCacheDialog,
@@ -382,7 +380,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 SettingsGroup {
                     SettingsRow(
-                        icon = Icons.Default.Backup,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_cloud_upload,
                         title = "Export Backup",
                         subtitle = "Save a ZIP backup of history and settings",
                         onClick = {
@@ -392,7 +390,7 @@ fun SettingsScreen(
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
-                        icon = Icons.Default.Restore,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_history,
                         title = "Restore Backup",
                         subtitle = "Restore history and settings from backup file",
                         onClick = {
@@ -410,7 +408,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 SettingsGroup {
                     SettingsRow(
-                        icon = Icons.Default.Lock,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_lock,
                         title = "App Lock",
                         subtitle = "Biometric prompt on app open",
                         trailingContent = {
@@ -422,7 +420,7 @@ fun SettingsScreen(
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
-                        icon = Icons.Default.Shield,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_shield,
                         title = "Privacy & Data",
                         subtitle = "How your data is handled on-device",
                         onClick = onPrivacyClick,
@@ -430,7 +428,7 @@ fun SettingsScreen(
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
-                        icon = Icons.Default.PrivacyTip,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_policy,
                         title = "Privacy Policy",
                         subtitle = "adeelit.com/privacy-policy",
                         onClick = {
@@ -442,7 +440,7 @@ fun SettingsScreen(
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
-                        icon = Icons.Default.Gavel,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_gavel,
                         title = "Terms of Service",
                         subtitle = "adeelit.com/terms",
                         onClick = {
@@ -461,7 +459,7 @@ fun SettingsScreen(
                 SectionHeader(title = "ABOUT")
                 SettingsGroup {
                     SettingsRow(
-                        icon = Icons.Default.Info,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_info,
                         title = stringResource(id = R.string.settings_about_app),
                         subtitle = "Version 1.1.0",
                         onClick = onAboutClick,
@@ -469,7 +467,7 @@ fun SettingsScreen(
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
-                        icon = Icons.Default.Email,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_mail,
                         title = stringResource(id = R.string.settings_contact_support),
                         subtitle = stringResource(id = R.string.company_email),
                         onClick = {

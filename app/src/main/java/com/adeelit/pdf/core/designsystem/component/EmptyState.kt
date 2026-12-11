@@ -1,4 +1,6 @@
 package com.adeelit.pdf.core.designsystem.component
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,7 +32,7 @@ fun EmptyState(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Default.FolderOpen,
+    @DrawableRes icon: Int = com.adeelit.pdf.R.drawable.ic_sym_folder_open,
     actionButton: (@Composable () -> Unit)? = null
 ) {
     Column(
@@ -51,7 +51,7 @@ fun EmptyState(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = icon,
+                painter = painterResource(id = icon),
                 contentDescription = null,
                 modifier = Modifier.size(Dimens.IconContainerHero),
                 tint = MaterialTheme.colorScheme.primary

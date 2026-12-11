@@ -1,4 +1,5 @@
 package com.adeelit.pdf.feature.pdftoimages
+import androidx.compose.ui.res.painterResource
 
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -15,10 +16,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -80,7 +77,7 @@ fun PdfToImagesScreen(
                     EmptyState(
                         title = "Select PDF to Convert",
                         description = "Choose a PDF file to extract all pages as high quality JPEG images.",
-                        icon = Icons.Default.Image,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_image,
                         actionButton = {
                             PrimaryButton(
                                 text = "Select PDF File",
@@ -205,7 +202,7 @@ fun PdfToImagesScreen(
                             onClick = { ShareHelper.shareMultipleImages(context, imageUris) },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_share), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Share All")
                         }
@@ -214,7 +211,7 @@ fun PdfToImagesScreen(
                             onClick = { ShareHelper.openFolder(context, imageUris.first()) },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(imageVector = Icons.Default.FolderOpen, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_folder_open), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Open Folder")
                         }

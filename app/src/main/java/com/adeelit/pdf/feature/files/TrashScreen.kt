@@ -1,4 +1,5 @@
 package com.adeelit.pdf.feature.files
+import androidx.compose.ui.res.painterResource
 
 import android.graphics.Bitmap
 import android.net.Uri
@@ -22,13 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -106,7 +100,7 @@ fun TrashScreen(
                     title = { Text("Selected (${selectedItemIds.size})", style = MaterialTheme.typography.titleMedium) },
                     navigationIcon = {
                         IconButton(onClick = viewModel::clearSelection) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear Selection")
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_close), contentDescription = "Clear Selection")
                         }
                     },
                     actions = {
@@ -123,7 +117,7 @@ fun TrashScreen(
                                 )
                             })
                         }) {
-                            Icon(Icons.Default.SelectAll, contentDescription = "Select All")
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_select_all), contentDescription = "Select All")
                         }
                         IconButton(onClick = {
                             val selected = trashList.filter { selectedItemIds.contains(it.uuid.ifEmpty { it.id.toString() }) || selectedItemIds.contains(it.id.toString()) }
@@ -133,10 +127,10 @@ fun TrashScreen(
                                 snackbarHostState.showSnackbar("Restored ${selected.size} file(s)")
                             }
                         }) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Restore Selected")
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_restore_from_trash), contentDescription = "Restore Selected")
                         }
                         IconButton(onClick = { showMultiDeleteConfirm = true }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete Selected Forever", tint = MaterialTheme.colorScheme.error)
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = "Delete Selected Forever", tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 )
@@ -147,7 +141,7 @@ fun TrashScreen(
                     actions = {
                         Box {
                             IconButton(onClick = { showMenu = true }) {
-                                Icon(Icons.Default.MoreVert, contentDescription = "More Options")
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_more_vert), contentDescription = "More Options")
                             }
                             DropdownMenu(
                                 expanded = showMenu,
@@ -217,14 +211,14 @@ fun TrashScreen(
                             }
                         }) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.Refresh, contentDescription = "Restore", tint = MaterialTheme.colorScheme.primary)
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_restore_from_trash), contentDescription = "Restore", tint = MaterialTheme.colorScheme.primary)
                                 Text("Restore", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
                         }
 
                         IconButton(onClick = { showMultiDeleteConfirm = true }) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete forever", tint = MaterialTheme.colorScheme.error)
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = "Delete forever", tint = MaterialTheme.colorScheme.error)
                                 Text("Delete forever", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                             }
                         }
@@ -262,7 +256,7 @@ fun TrashScreen(
                     EmptyState(
                         title = "Trash is Empty",
                         description = "Deleted files stay here for 30 days.",
-                        icon = Icons.Default.Delete
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_delete
                     )
                 }
             } else {
@@ -465,7 +459,7 @@ private fun TrashItemRow(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Default.PictureAsPdf,
+                        painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_picture_as_pdf),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
@@ -495,7 +489,7 @@ private fun TrashItemRow(
 
             Box {
                 IconButton(onClick = { showRowMenu = true }) {
-                    Icon(imageVector = Icons.Default.MoreVert, contentDescription = "Actions", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_more_vert), contentDescription = "Actions", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 DropdownMenu(
                     expanded = showRowMenu,

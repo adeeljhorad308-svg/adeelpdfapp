@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -93,7 +91,7 @@ fun SignScreen(
                     EmptyState(
                         title = "Select PDF to Sign",
                         description = "Choose a PDF file to draw and place your encrypted signature.",
-                        icon = Icons.Default.Draw,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_draw,
                         actionButton = {
                             PrimaryButton(
                                 text = "Select PDF File",

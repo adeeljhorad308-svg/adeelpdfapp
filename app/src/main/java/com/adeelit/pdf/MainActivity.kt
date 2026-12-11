@@ -1,4 +1,5 @@
 package com.adeelit.pdf
+import androidx.annotation.DrawableRes
 
 import android.content.Intent
 import android.net.Uri
@@ -25,14 +26,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -109,12 +102,12 @@ import javax.inject.Inject
 
 private sealed class BottomNavItem(
     val titleResId: Int,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
+    @DrawableRes val selectedIcon: Int,
+    @DrawableRes val unselectedIcon: Int
 ) {
-    object Tools : BottomNavItem(R.string.nav_tools, Icons.Default.Build, Icons.Outlined.Build)
-    object Files : BottomNavItem(R.string.nav_files, Icons.Default.Folder, Icons.Outlined.Folder)
-    object Settings : BottomNavItem(R.string.nav_settings, Icons.Default.Settings, Icons.Outlined.Settings)
+    object Tools : BottomNavItem(R.string.nav_tools, R.drawable.ic_sym_handyman_fill, R.drawable.ic_sym_handyman)
+    object Files : BottomNavItem(R.string.nav_files, R.drawable.ic_sym_folder_fill, R.drawable.ic_sym_folder)
+    object Settings : BottomNavItem(R.string.nav_settings, R.drawable.ic_sym_settings_fill, R.drawable.ic_sym_settings)
 }
 
 @AndroidEntryPoint
@@ -305,7 +298,7 @@ fun AppLockedOverlay(onUnlockClick: () -> Unit) {
             verticalArrangement = Arrangement.Center
         ) {
             Icon(
-                imageVector = Icons.Default.Lock,
+                painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_lock),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(64.dp)
@@ -975,6 +968,14 @@ fun MainPagerScreen(
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
 
+    // Keep all three tabs composed once the first frame is done, so swiping never has to
+    // build a tab (Settings/Files) in the middle of a gesture. Startup only composes 1 neighbour.
+    var keepAllTabsAlive by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(900)
+        keepAllTabsAlive = true
+    }
+
     val bottomItems = listOf(
         BottomNavItem.Tools,
         BottomNavItem.Files,
@@ -1003,7 +1004,7 @@ fun MainPagerScreen(
                                 }
                             }
                         },
-                        icon = { Icon(imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon, contentDescription = null) },
+                        icon = { Icon(painter = painterResource(id = if (isSelected) item.selectedIcon else item.unselectedIcon), contentDescription = null) },
                         label = { Text(text = stringResource(id = item.titleResId)) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.primary,
@@ -1017,7 +1018,7 @@ fun MainPagerScreen(
     ) { innerPadding ->
         HorizontalPager(
             state = pagerState,
-            beyondViewportPageCount = 1,
+            beyondViewportPageCount = if (keepAllTabsAlive) 2 else 1,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(bottom = innerPadding.calculateBottomPadding())

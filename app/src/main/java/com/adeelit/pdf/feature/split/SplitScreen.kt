@@ -199,7 +199,13 @@ fun SplitScreen(
                         OptionChipGroup(
                             options = modeOptions,
                             selectedOption = state.mode,
-                            onOptionSelected = { viewModel.setMode(it) }
+                            onOptionSelected = { viewModel.setMode(it) },
+                            iconFor = {
+                                when (it) {
+                                    SplitMode.CUSTOM_RANGES -> com.adeelit.pdf.R.drawable.ic_sym_call_split
+                                    else -> com.adeelit.pdf.R.drawable.ic_sym_splitscreen
+                                }
+                            }
                         )
 
                         if (state.mode == SplitMode.CUSTOM_RANGES) {

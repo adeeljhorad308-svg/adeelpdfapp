@@ -24,8 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -98,7 +96,7 @@ fun PageNumbersScreen(
                     EmptyState(
                         title = "Select PDF for Page Numbers",
                         description = "Choose a PDF file to add page numbers in your preferred position and format.",
-                        icon = Icons.Default.FormatListNumbered,
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_pin,
                         actionButton = {
                             PrimaryButton(
                                 text = "Select PDF File",
@@ -210,7 +208,14 @@ fun PageNumbersScreen(
                         OptionChipGroup(
                             options = posOptions,
                             selectedOption = state.position,
-                            onOptionSelected = { viewModel.updatePosition(it) }
+                            onOptionSelected = { viewModel.updatePosition(it) },
+                            iconFor = {
+                                when (it) {
+                                    PageNumberPosition.BOTTOM_CENTER -> com.adeelit.pdf.R.drawable.ic_sym_vertical_align_bottom
+                                    PageNumberPosition.BOTTOM_RIGHT -> com.adeelit.pdf.R.drawable.ic_sym_align_horizontal_right
+                                    else -> com.adeelit.pdf.R.drawable.ic_sym_vertical_align_top
+                                }
+                            }
                         )
 
                         SectionHeader(title = "Format")

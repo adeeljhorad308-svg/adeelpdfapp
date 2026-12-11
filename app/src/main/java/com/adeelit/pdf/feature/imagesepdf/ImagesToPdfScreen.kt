@@ -1,4 +1,5 @@
 package com.adeelit.pdf.feature.imagesepdf
+import androidx.compose.ui.res.painterResource
 
 import android.content.Context
 import android.net.Uri
@@ -17,9 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -104,7 +102,7 @@ fun ImagesToPdfScreen(
                         EmptyState(
                             title = "Select Images",
                             description = "Choose JPG or PNG images to convert into a PDF document.",
-                            icon = Icons.Default.Image,
+                            icon = com.adeelit.pdf.R.drawable.ic_sym_image,
                             actionButton = {
                                 PrimaryButton(
                                     text = "Select Images",
@@ -179,7 +177,7 @@ fun ImagesToPdfScreen(
                                         IconButton(
                                             onClick = { viewModel.removeUri(uri) }
                                         ) {
-                                            Icon(imageVector = Icons.Default.Close, contentDescription = "Remove")
+                                            Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_close), contentDescription = "Remove")
                                         }
                                     }
                                 }

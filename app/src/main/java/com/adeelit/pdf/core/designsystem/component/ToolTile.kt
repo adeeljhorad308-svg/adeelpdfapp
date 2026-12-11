@@ -1,4 +1,6 @@
 package com.adeelit.pdf.core.designsystem.component
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -14,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -40,7 +40,7 @@ import com.adeelit.pdf.core.designsystem.theme.Dimens
 fun ToolTile(
     name: String,
     description: String,
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isAvailable: Boolean = true
@@ -69,7 +69,7 @@ fun ToolTile(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = icon,
+                    painter = painterResource(id = icon),
                     contentDescription = name,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(Dimens.IconStandard)
@@ -125,7 +125,7 @@ private fun ToolTilePreviewLight() {
         ToolTile(
             name = "Rotate PDF",
             description = "Rotate PDF pages left, right or upside down",
-            icon = Icons.Default.RotateRight,
+            icon = com.adeelit.pdf.R.drawable.ic_sym_rotate_right,
             onClick = {}
         )
     }

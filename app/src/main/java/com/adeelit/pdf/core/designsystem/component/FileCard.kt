@@ -1,4 +1,5 @@
 package com.adeelit.pdf.core.designsystem.component
+import androidx.compose.ui.res.painterResource
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
@@ -17,12 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -102,7 +97,7 @@ fun FileCard(
             ) {
                 if (isEncrypted) {
                     Icon(
-                        imageVector = Icons.Default.Lock,
+                        painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_lock),
                         contentDescription = "Protected",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
@@ -116,7 +111,7 @@ fun FileCard(
                     )
                 } else if (isText) {
                     Icon(
-                        imageVector = Icons.Default.Description,
+                        painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_description),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
@@ -132,7 +127,7 @@ fun FileCard(
                         )
                     } else {
                         Icon(
-                            imageVector = Icons.Default.PictureAsPdf,
+                            painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_picture_as_pdf),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(Dimens.IconStandard)
@@ -181,7 +176,7 @@ fun FileCard(
                         Spacer(modifier = Modifier.width(Dimens.SpaceSm))
                         val isCloud = badgeText == "Backed up"
                         Icon(
-                            imageVector = if (isCloud) Icons.Default.CloudDone else Icons.Default.PhoneAndroid,
+                            painter = painterResource(id = if (isCloud) com.adeelit.pdf.R.drawable.ic_sym_cloud_done else com.adeelit.pdf.R.drawable.ic_sym_smartphone),
                             contentDescription = badgeText,
                             tint = if (isCloud) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(16.dp)

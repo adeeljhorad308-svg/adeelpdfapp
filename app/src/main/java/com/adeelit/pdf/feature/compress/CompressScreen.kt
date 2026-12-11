@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
+import androidx.compose.foundation.layout.size
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.EmptyState
 import com.adeelit.pdf.core.designsystem.component.ErrorState
@@ -173,7 +174,8 @@ fun CompressScreen(
                             onClick = onSelectFileClick
                         )
 
-                        val estText = if (state.documentInfo.fileSize <= 50 * 1024L) {
+                        val isAlreadySmall = state.documentInfo.fileSize <= 50 * 1024L
+                        val estText = if (isAlreadySmall) {
                             "This file is already small (${state.documentInfo.formattedFileSize})"
                         } else {
                             val estRatio = when (state.level) {
@@ -198,7 +200,7 @@ fun CompressScreen(
                             CompressionOption(
                                 level = CompressionLevel.RECOMMENDED,
                                 title = "Recommended",
-                                description = "Balanced quality & file size (~30-50% smaller)"
+                                description = if (isAlreadySmall) "Balanced quality and file size" else "Balanced quality & file size (~30-50% smaller)"
                             ),
                             CompressionOption(
                                 level = CompressionLevel.LIGHT,
@@ -208,7 +210,7 @@ fun CompressScreen(
                             CompressionOption(
                                 level = CompressionLevel.STRONG,
                                 title = "Strong Compression",
-                                description = "Smallest file size (~50-70% smaller)"
+                                description = if (isAlreadySmall) "Smallest file, lower image quality" else "Smallest file size (~50-70% smaller)"
                             )
                         )
 
@@ -242,6 +244,19 @@ fun CompressScreen(
                                             )
                                         )
                                         Spacer(modifier = Modifier.width(Dimens.SpaceSm))
+                                        androidx.compose.material3.Icon(
+                                            painter = androidx.compose.ui.res.painterResource(
+                                                id = when (option.level) {
+                                                    CompressionLevel.LIGHT -> R.drawable.ic_sym_high_quality
+                                                    CompressionLevel.RECOMMENDED -> R.drawable.ic_sym_balance
+                                                    else -> R.drawable.ic_sym_speed
+                                                }
+                                            ),
+                                            contentDescription = null,
+                                            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(Dimens.SpaceMd))
                                         Column {
                                             Text(
                                                 text = option.title,

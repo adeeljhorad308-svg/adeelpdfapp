@@ -1,4 +1,6 @@
 package com.adeelit.pdf.feature.viewer
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 
 import android.graphics.Bitmap
 import android.net.Uri
@@ -34,22 +36,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Compress
-import androidx.compose.material.icons.filled.Crop
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.RotateRight
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -243,18 +229,18 @@ internal fun ViewerReadyContent(
                         actions = {
                             IconButton(onClick = onToggleNightMode) {
                                 Icon(
-                                    imageVector = Icons.Default.DarkMode,
+                                    painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_dark_mode),
                                     contentDescription = "Toggle Night Mode",
                                     tint = if (state.isNightMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             IconButton(onClick = onToggleSearch) {
-                                Icon(imageVector = Icons.Default.Search, contentDescription = "Search")
+                                Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_search), contentDescription = "Search")
                             }
                             var menuExpanded by remember { mutableStateOf(false) }
                             Box {
                                 IconButton(onClick = { menuExpanded = true }) {
-                                    Icon(imageVector = Icons.Default.MoreVert, contentDescription = "More options")
+                                    Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_more_vert), contentDescription = "More options")
                                 }
                                 DropdownMenu(
                                     expanded = menuExpanded,
@@ -262,6 +248,7 @@ internal fun ViewerReadyContent(
                                 ) {
                                     DropdownMenuItem(
                                         text = { Text("Jump to page") },
+                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_format_list_numbered), contentDescription = null) },
                                         onClick = {
                                             menuExpanded = false
                                             onShowJumpToPageDialog(true)
@@ -269,6 +256,7 @@ internal fun ViewerReadyContent(
                                     )
                                     DropdownMenuItem(
                                         text = { Text("File info") },
+                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_info), contentDescription = null) },
                                         onClick = {
                                             menuExpanded = false
                                             onShowFileInfoDialog(true)
@@ -276,6 +264,7 @@ internal fun ViewerReadyContent(
                                     )
                                     DropdownMenuItem(
                                         text = { Text("Night mode") },
+                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_dark_mode), contentDescription = null) },
                                         onClick = {
                                             menuExpanded = false
                                             onToggleNightMode()
@@ -306,7 +295,7 @@ internal fun ViewerReadyContent(
                                         modifier = Modifier.weight(1f)
                                     )
                                     IconButton(onClick = onPreviousSearchResult) {
-                                        Icon(imageVector = Icons.Default.ChevronLeft, contentDescription = "Previous match")
+                                        Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_chevron_left), contentDescription = "Previous match")
                                     }
                                     Text(
                                         text = if (state.searchResults.isNotEmpty()) {
@@ -315,10 +304,10 @@ internal fun ViewerReadyContent(
                                         style = MaterialTheme.typography.labelMedium
                                     )
                                     IconButton(onClick = onNextSearchResult) {
-                                        Icon(imageVector = Icons.Default.ChevronRight, contentDescription = "Next match")
+                                        Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_chevron_right), contentDescription = "Next match")
                                     }
                                     IconButton(onClick = onToggleSearch) {
-                                        Icon(imageVector = Icons.Default.Clear, contentDescription = "Close search")
+                                        Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_close), contentDescription = "Close search")
                                     }
                                 }
 
@@ -428,27 +417,27 @@ internal fun ViewerReadyContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ViewerBottomBarItem(
-                            icon = Icons.Default.Compress,
+                            icon = com.adeelit.pdf.R.drawable.ic_sym_compress,
                             label = "Compress",
                             onClick = { onToolSelected(ToolCatalog.COMPRESS, state.documentInfo.uri) }
                         )
                         ViewerBottomBarItem(
-                            icon = Icons.Default.Crop,
+                            icon = com.adeelit.pdf.R.drawable.ic_sym_call_split,
                             label = "Split",
                             onClick = { onToolSelected(ToolCatalog.SPLIT, state.documentInfo.uri) }
                         )
                         ViewerBottomBarItem(
-                            icon = Icons.Default.RotateRight,
+                            icon = com.adeelit.pdf.R.drawable.ic_sym_rotate_right,
                             label = "Rotate",
                             onClick = { onToolSelected(ToolCatalog.ROTATE, state.documentInfo.uri) }
                         )
                         ViewerBottomBarItem(
-                            icon = Icons.Default.Share,
+                            icon = com.adeelit.pdf.R.drawable.ic_sym_share,
                             label = "Share",
                             onClick = { ShareHelper.shareUri(context, state.documentInfo.uri) }
                         )
                         ViewerBottomBarItem(
-                            icon = Icons.Default.MoreHoriz,
+                            icon = com.adeelit.pdf.R.drawable.ic_sym_more_horiz,
                             label = "More",
                             onClick = { onShowToolsSheet(true) }
                         )
@@ -590,7 +579,7 @@ internal fun ViewerReadyContent(
                 ToolTile(
                     name = "Print Document",
                     description = "Send file to printer or save as PDF",
-                    icon = Icons.Default.Print,
+                    icon = com.adeelit.pdf.R.drawable.ic_sym_print,
                     isAvailable = true,
                     onClick = {
                         onShowToolsSheet(false)
@@ -601,7 +590,7 @@ internal fun ViewerReadyContent(
                 ToolTile(
                     name = "Rename File",
                     description = "Change the document file name",
-                    icon = Icons.Default.Edit,
+                    icon = com.adeelit.pdf.R.drawable.ic_sym_edit,
                     isAvailable = true,
                     onClick = {
                         onShowToolsSheet(false)
@@ -612,7 +601,7 @@ internal fun ViewerReadyContent(
                 ToolTile(
                     name = "Delete File",
                     description = "Move file to Recently Deleted",
-                    icon = Icons.Default.Delete,
+                    icon = com.adeelit.pdf.R.drawable.ic_sym_delete,
                     isAvailable = true,
                     onClick = {
                         onShowToolsSheet(false)
@@ -628,7 +617,7 @@ internal fun ViewerReadyContent(
 
 @Composable
 private fun ViewerBottomBarItem(
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -641,7 +630,7 @@ private fun ViewerBottomBarItem(
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            imageVector = icon,
+            painter = painterResource(id = icon),
             contentDescription = label,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(24.dp)

@@ -1,4 +1,5 @@
 package com.adeelit.pdf.feature.home
+import androidx.annotation.DrawableRes
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -26,9 +27,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -242,7 +240,7 @@ fun HomeScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.CameraAlt,
+                                        painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_document_scanner),
                                         contentDescription = null,
                                         tint = Color.White,
                                         modifier = Modifier.size(Dimens.IconStandard)
@@ -297,7 +295,7 @@ fun HomeScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.FolderOpen,
+                                        painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_folder_open),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(Dimens.IconStandard)
@@ -395,6 +393,7 @@ fun HomeScreen(
                 } else {
                     SecondaryButton(
                         text = "Sign out",
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_logout,
                         onClick = {
                             showAccountBottomSheet = false
                             viewModel.showSignOutDialog()
@@ -408,6 +407,13 @@ fun HomeScreen(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
+                        Icon(
+                            painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete_forever),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(Dimens.SpaceSm))
                         Text(
                             text = "Delete account",
                             style = MaterialTheme.typography.labelLarge,
@@ -466,7 +472,7 @@ fun CategoryChip(
 fun CompactToolCard(
     name: String,
     description: String,
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -497,7 +503,7 @@ fun CompactToolCard(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = icon,
+                    painter = painterResource(id = icon),
                     contentDescription = name,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(Dimens.IconStandard)

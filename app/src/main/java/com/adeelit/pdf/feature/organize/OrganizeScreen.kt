@@ -1,4 +1,5 @@
 package com.adeelit.pdf.feature.organize
+import androidx.compose.ui.res.painterResource
 
 import android.graphics.Bitmap
 import android.net.Uri
@@ -23,10 +24,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -246,7 +243,7 @@ fun OrganizeScreen(
                                     }
 
                                     IconButton(onClick = { viewModel.rotatePage(pageIdx) }) {
-                                        Icon(imageVector = Icons.Default.RotateRight, contentDescription = "Rotate")
+                                        Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_rotate_right), contentDescription = "Rotate")
                                     }
 
                                     IconButton(
@@ -256,7 +253,7 @@ fun OrganizeScreen(
                                         },
                                         enabled = index > 0
                                     ) {
-                                        Icon(imageVector = Icons.Default.ArrowUpward, contentDescription = "Move up")
+                                        Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_arrow_upward), contentDescription = "Move up")
                                     }
 
                                     IconButton(
@@ -266,7 +263,7 @@ fun OrganizeScreen(
                                         },
                                         enabled = index < state.pageOrder.size - 1
                                     ) {
-                                        Icon(imageVector = Icons.Default.ArrowDownward, contentDescription = "Move down")
+                                        Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_arrow_downward), contentDescription = "Move down")
                                     }
                                 }
                             }
