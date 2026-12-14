@@ -1,5 +1,6 @@
 package com.adeelit.pdf.core.designsystem.component
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -19,7 +20,8 @@ fun ProcessingScreen(
     progressPercent: Int,
     statusText: String,
     onCancelClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null
 ) {
     Scaffold(
         topBar = {
@@ -44,7 +46,8 @@ fun ProcessingScreen(
                 ProgressCard(
                     progressPercent = progressPercent,
                     statusText = statusText,
-                    onCancelClick = onCancelClick
+                    onCancelClick = onCancelClick,
+                    icon = icon
                 )
             }
         }

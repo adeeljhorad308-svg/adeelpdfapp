@@ -61,7 +61,7 @@ class OcrEngine @Inject constructor(
             var extractedText = stripper.getText(doc).trim()
 
             if (extractedText.isEmpty()) {
-                onProgress(20, "No text layer found. Running ML Kit Text Recognition...")
+                onProgress(20, "Reading scanned pages...")
                 val pfd = ParcelFileDescriptor.open(params.inputFile, ParcelFileDescriptor.MODE_READ_ONLY)
                 val renderer = PdfRenderer(pfd)
                 val pageCount = renderer.pageCount

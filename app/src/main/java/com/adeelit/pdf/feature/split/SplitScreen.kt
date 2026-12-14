@@ -358,6 +358,7 @@ fun SplitScreen(
         is SplitUiState.Processing -> {
             ProcessingScreen(
                 title = stringResource(id = R.string.tool_split_name),
+                icon = com.adeelit.pdf.R.drawable.ic_sym_call_split,
                 progressPercent = state.progressPercent,
                 statusText = state.statusMessage,
                 onCancelClick = { viewModel.cancelJob() }

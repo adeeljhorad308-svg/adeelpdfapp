@@ -192,6 +192,7 @@ fun OcrScreen(
         is OcrUiState.Processing -> {
             ProcessingScreen(
                 title = stringResource(id = R.string.tool_ocr_name),
+                icon = com.adeelit.pdf.R.drawable.ic_sym_text_snippet,
                 progressPercent = state.progressPercent,
                 statusText = state.statusMessage,
                 onCancelClick = { viewModel.cancelJob() }

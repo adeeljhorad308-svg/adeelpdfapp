@@ -1,16 +1,18 @@
 package com.adeelit.pdf.core.designsystem.component
 
-import androidx.compose.foundation.BorderStroke
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,76 +23,99 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.adeelit.pdf.R
 import com.adeelit.pdf.core.designsystem.theme.AdeelPdfTheme
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 
+/**
+ * Progress while a tool works: a ring with the tool's icon and the percentage, one short line saying what is
+ * happening, and a Cancel button. No card or border, so the screen stays calm.
+ */
 @Composable
 fun ProgressCard(
     progressPercent: Int,
     statusText: String,
     onCancelClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null
 ) {
     var showCancelDialog by remember { mutableStateOf(false) }
+    val percent = progressPercent.coerceIn(0, 100)
+    val animatedProgress by animateFloatAsState(
+        targetValue = percent / 100f,
+        animationSpec = tween(durationMillis = 300, easing = LinearEasing),
+        label = "progress"
+    )
+    val shortStatus = statusText.trim().trimEnd('.', '…', ' ')
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                contentDescription = "$shortStatus, $percent percent"
+                progressBarRangeInfo = ProgressBarRangeInfo(animatedProgress, 0f..1f)
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "$progressPercent%",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            LinearProgressIndicator(
-                progress = { progressPercent / 100f },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp),
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(176.dp)) {
+            CircularProgressIndicator(
+                progress = { animatedProgress },
+                modifier = Modifier.size(176.dp),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.primaryContainer,
+                strokeWidth = 10.dp,
+                strokeCap = StrokeCap.Round
             )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Spacer(modifier = Modifier.weight(1f))
-                TextButton(onClick = { showCancelDialog = true }) {
-                    Text(
-                        text = stringResource(id = R.string.action_cancel),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.error
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (icon != null) {
+                    Icon(
+                        painter = painterResource(id = icon),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(Dimens.IconLarge)
                     )
+                    Spacer(modifier = Modifier.height(Dimens.SpaceXs))
                 }
+                Text(
+                    text = "$percent%",
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
+        }
+
+        Spacer(modifier = Modifier.height(Dimens.SpaceXl))
+
+        Text(
+            text = shortStatus,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(Dimens.SpaceLg))
+
+        TextButton(onClick = { showCancelDialog = true }) {
+            Text(
+                text = stringResource(id = R.string.action_cancel),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.error
+            )
         }
     }
 
@@ -117,7 +142,21 @@ private fun ProgressCardPreviewLight() {
         ProgressCard(
             progressPercent = 45,
             statusText = "Rotating pages 5 of 12...",
-            onCancelClick = {}
+            onCancelClick = {},
+            icon = R.drawable.ic_sym_rotate_right
+        )
+    }
+}
+
+@Preview(name = "Dark Mode")
+@Composable
+private fun ProgressCardPreviewDark() {
+    AdeelPdfTheme(darkTheme = true) {
+        ProgressCard(
+            progressPercent = 45,
+            statusText = "Rotating pages 5 of 12...",
+            onCancelClick = {},
+            icon = R.drawable.ic_sym_rotate_right
         )
     }
 }

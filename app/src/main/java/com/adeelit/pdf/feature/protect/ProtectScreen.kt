@@ -277,6 +277,7 @@ fun ProtectScreen(
         is ProtectUiState.Processing -> {
             ProcessingScreen(
                 title = stringResource(id = R.string.tool_protect_name),
+                icon = com.adeelit.pdf.R.drawable.ic_sym_lock,
                 progressPercent = state.progressPercent,
                 statusText = state.statusMessage,
                 onCancelClick = { viewModel.cancelJob() }

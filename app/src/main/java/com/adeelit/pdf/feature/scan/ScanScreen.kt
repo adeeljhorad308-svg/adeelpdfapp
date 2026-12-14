@@ -125,6 +125,7 @@ fun ScanScreen(
     if (uiState.isSaving) {
         ProcessingScreen(
             title = "Generating Document",
+            icon = com.adeelit.pdf.R.drawable.ic_sym_document_scanner,
             progressPercent = uiState.saveProgressPercent,
             statusText = "Saving to Documents/Adeel PDF...",
             onCancelClick = { viewModel.cancelSave() }

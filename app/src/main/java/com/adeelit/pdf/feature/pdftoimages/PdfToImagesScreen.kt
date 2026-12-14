@@ -212,6 +212,7 @@ fun PdfToImagesScreen(
         is PdfToImagesUiState.Processing -> {
             ProcessingScreen(
                 title = "PDF to Images",
+                icon = com.adeelit.pdf.R.drawable.ic_sym_imagesmode,
                 progressPercent = state.progressPercent,
                 statusText = state.statusMessage,
                 onCancelClick = { viewModel.cancelJob() }

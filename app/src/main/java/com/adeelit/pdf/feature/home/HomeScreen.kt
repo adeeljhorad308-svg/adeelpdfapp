@@ -6,6 +6,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -64,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
+import com.adeelit.pdf.core.common.formatMiddleEllipsis
 import com.adeelit.pdf.core.designsystem.component.AccountAvatar
 import com.adeelit.pdf.core.designsystem.component.AdeelBottomSheet
 import com.adeelit.pdf.core.designsystem.component.AdeelDialog
@@ -71,10 +77,12 @@ import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.SearchField
 import com.adeelit.pdf.core.designsystem.component.SecondaryButton
 import com.adeelit.pdf.core.designsystem.component.SectionHeader
+import com.adeelit.pdf.core.designsystem.theme.AdeelMotion
 import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.core.pdf.PdfThumbnailHelper
 import com.adeelit.pdf.domain.model.ToolCatalog
 import com.adeelit.pdf.domain.model.ToolItem
+import com.adeelit.pdf.domain.model.hintResId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -229,11 +237,12 @@ fun HomeScreen(
 
                     ToolCatalog.HOME_GROUPS.forEach { (titleRes, tools) ->
                         item(key = "header_$titleRes", span = { GridItemSpan(2) }) {
-                            SectionHeader(title = stringResource(id = titleRes))
+                            SectionHeader(title = stringResource(id = titleRes), icon = groupIcon(titleRes))
                         }
                         items(tools, key = { it.id }, contentType = { "tool_tile" }) { tool ->
                             CompactToolCard(
                                 name = stringResource(id = tool.nameResId),
+                                hint = stringResource(id = tool.hintResId),
                                 icon = tool.icon,
                                 onClick = { onToolClick(tool) }
                             )
@@ -255,6 +264,7 @@ fun HomeScreen(
                     items(uiState.filteredTools, key = { it.id }, contentType = { "tool_tile" }) { tool ->
                         CompactToolCard(
                             name = stringResource(id = tool.nameResId),
+                            hint = stringResource(id = tool.hintResId),
                             icon = tool.icon,
                             onClick = { onToolClick(tool) }
                         )
@@ -518,7 +528,7 @@ private fun RecentFileCard(
             }
         }
         Text(
-            text = file.displayName,
+            text = formatMiddleEllipsis(file.displayName, 15),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
@@ -690,38 +700,60 @@ fun CategoryChip(
     }
 }
 
-/** One tool on Home: icon and name only. The description lives on the tool's own screen. */
+/** Icon shown in front of each group title on Home, so the groups are easy to tell apart. */
+private fun groupIcon(titleRes: Int): Int = when (titleRes) {
+    R.string.group_edit_pages -> R.drawable.ic_sym_edit
+    R.string.group_convert -> R.drawable.ic_sym_swap_horiz
+    R.string.group_protect_sign -> R.drawable.ic_sym_shield
+    else -> R.drawable.ic_sym_tune
+}
+
+/** One tool on Home: icon, name and one short line saying what it does. */
 @Composable
 fun CompactToolCard(
     name: String,
     icon: Int,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hint: String? = null
 ) {
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val animate = remember { AdeelMotion.isAnimationEnabled(context) }
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && animate) 0.97f else 1f,
+        animationSpec = tween(durationMillis = 120),
+        label = "tilePress"
+    )
     Card(
         onClick = {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onClick()
         },
+        interactionSource = interactionSource,
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 64.dp),
+            .defaultMinSize(minHeight = if (hint != null) 112.dp else 64.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
         shape = RoundedCornerShape(Dimens.RadiusLarge),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceSm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
+                .padding(Dimens.SpaceMd),
+            verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
         ) {
             Box(
                 modifier = Modifier
                     .size(Dimens.IconContainerList)
-                    .clip(RoundedCornerShape(Dimens.RadiusSmall))
+                    .clip(RoundedCornerShape(Dimens.RadiusMedium))
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
@@ -732,14 +764,24 @@ fun CompactToolCard(
                     modifier = Modifier.size(Dimens.IconStandard)
                 )
             }
-            Text(
-                text = name,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+            Column {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (hint != null) {
+                    Text(
+                        text = hint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }

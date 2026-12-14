@@ -280,6 +280,7 @@ fun PageNumbersScreen(
         is PageNumbersUiState.Processing -> {
             ProcessingScreen(
                 title = "Page Numbers",
+                icon = com.adeelit.pdf.R.drawable.ic_sym_pin,
                 progressPercent = state.progressPercent,
                 statusText = state.statusMessage,
                 onCancelClick = { viewModel.cancelJob() }

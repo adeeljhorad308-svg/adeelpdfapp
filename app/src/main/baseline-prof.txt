@@ -1,0 +1,10 @@
+# Baseline profile: tells ART which code to compile ahead of time, so the first start and the first scroll are smooth.
+HSPLandroidx/compose/**;->**(**)**
+HSPLandroidx/activity/**;->**(**)**
+HSPLandroidx/lifecycle/**;->**(**)**
+HSPLandroidx/navigation/**;->**(**)**
+HSPLcom/adeelit/pdf/**;->**(**)**
+Landroidx/compose/**;
+Landroidx/lifecycle/**;
+Landroidx/navigation/**;
+Lcom/adeelit/pdf/**;

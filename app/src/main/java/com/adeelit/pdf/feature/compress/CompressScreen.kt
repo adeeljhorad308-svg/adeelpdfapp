@@ -292,6 +292,7 @@ fun CompressScreen(
         is CompressUiState.Processing -> {
             ProcessingScreen(
                 title = stringResource(id = R.string.tool_compress_name),
+                icon = com.adeelit.pdf.R.drawable.ic_sym_compress,
                 progressPercent = state.progressPercent,
                 statusText = state.statusMessage,
                 onCancelClick = { viewModel.cancelJob() }

@@ -240,6 +240,7 @@ fun MergeScreen(
         is MergeUiState.Processing -> {
             ProcessingScreen(
                 title = stringResource(id = R.string.tool_merge_name),
+                icon = com.adeelit.pdf.R.drawable.ic_sym_merge,
                 progressPercent = state.progressPercent,
                 statusText = state.statusMessage,
                 onCancelClick = { viewModel.cancelMerge() }

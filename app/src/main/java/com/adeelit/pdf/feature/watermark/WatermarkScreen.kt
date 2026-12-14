@@ -307,6 +307,7 @@ fun WatermarkScreen(
         is WatermarkUiState.Processing -> {
             ProcessingScreen(
                 title = "Watermark PDF",
+                icon = com.adeelit.pdf.R.drawable.ic_sym_branding_watermark,
                 progressPercent = state.progressPercent,
                 statusText = state.statusMessage,
                 onCancelClick = { viewModel.cancelJob() }

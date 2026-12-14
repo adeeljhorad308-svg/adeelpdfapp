@@ -187,6 +187,7 @@ fun UnlockScreen(
         is UnlockUiState.Processing -> {
             ProcessingScreen(
                 title = stringResource(id = R.string.tool_unlock_name),
+                icon = com.adeelit.pdf.R.drawable.ic_sym_lock_open,
                 progressPercent = state.progressPercent,
                 statusText = state.statusMessage,
                 onCancelClick = { viewModel.cancelJob() }

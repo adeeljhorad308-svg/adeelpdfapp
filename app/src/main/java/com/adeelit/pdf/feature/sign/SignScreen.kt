@@ -256,6 +256,7 @@ fun SignScreen(
         is SignUiState.Processing -> {
             ProcessingScreen(
                 title = "Sign PDF",
+                icon = com.adeelit.pdf.R.drawable.ic_sym_signature,
                 progressPercent = state.progressPercent,
                 statusText = state.statusMessage,
                 onCancelClick = { viewModel.cancelJob() }

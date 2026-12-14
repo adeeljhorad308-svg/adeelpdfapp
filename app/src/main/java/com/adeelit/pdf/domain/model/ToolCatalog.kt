@@ -188,9 +188,9 @@ object ToolCatalog {
      * so SCAN and VIEWER are not repeated as tiles (they stay searchable).
      */
     val HOME_GROUPS: List<Pair<Int, List<ToolItem>>> = listOf(
-        R.string.group_edit_pages to listOf(ROTATE, ORGANIZE, SPLIT, MERGE),
-        R.string.group_convert to listOf(IMAGES_TO_PDF, PDF_TO_IMAGES, PDF_TO_WORD, OCR),
-        R.string.group_protect_sign to listOf(PROTECT, UNLOCK, SIGN, WATERMARK),
+        R.string.group_edit_pages to listOf(MERGE, SPLIT, ROTATE, ORGANIZE),
+        R.string.group_convert to listOf(PDF_TO_WORD, IMAGES_TO_PDF, PDF_TO_IMAGES, OCR),
+        R.string.group_protect_sign to listOf(SIGN, PROTECT, UNLOCK, WATERMARK),
         R.string.group_improve to listOf(COMPRESS, PAGE_NUMBERS)
     )
 

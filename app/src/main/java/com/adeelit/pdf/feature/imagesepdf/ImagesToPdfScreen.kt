@@ -162,6 +162,7 @@ fun ImagesToPdfScreen(
         is ImagesToPdfUiState.Processing -> {
             ProcessingScreen(
                 title = stringResource(id = R.string.tool_images_to_pdf_name),
+                icon = com.adeelit.pdf.R.drawable.ic_sym_add_photo_alternate,
                 progressPercent = state.progressPercent,
                 statusText = state.statusMessage,
                 onCancelClick = { viewModel.cancelJob() }

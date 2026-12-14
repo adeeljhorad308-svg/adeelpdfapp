@@ -37,7 +37,21 @@
     <string name="privacy_banner_title">Your files never leave your phone</string>
     <string name="privacy_banner_desc">Adeel PDF works 100% offline. All conversions and edits are done locally on your device.</string>
     <string name="search_empty">No matching tools found</string>
-    <string name="group_edit_pages">Edit pages</string>
+    <!-- One short line under each tool name on Home: what the tool does. -->
+    <string name="tool_rotate_hint">Turn pages around</string>
+    <string name="tool_merge_hint">Join files into one</string>
+    <string name="tool_split_hint">Cut out pages</string>
+    <string name="tool_compress_hint">Make the file smaller</string>
+    <string name="tool_images_to_pdf_hint">Photos into a PDF</string>
+    <string name="tool_pdf_to_images_hint">Save pages as pictures</string>
+    <string name="tool_organize_hint">Reorder or delete pages</string>
+    <string name="tool_protect_hint">Lock with a password</string>
+    <string name="tool_unlock_hint">Remove the password</string>
+    <string name="tool_watermark_hint">Stamp text on pages</string>
+    <string name="tool_page_numbers_hint">Number every page</string>
+    <string name="tool_sign_hint">Add your signature</string>
+    <string name="tool_ocr_hint">Copy text from scans</string>
+    <string name="tool_pdf_to_word_hint">Edit it in Word</string>    <string name="group_edit_pages">Edit pages</string>
     <string name="group_convert">Convert</string>
     <string name="group_protect_sign">Protect &amp; sign</string>
     <string name="group_improve">Improve</string>
@@ -94,7 +108,8 @@
     <string name="pdf_to_word_note">Text, headings, tables and pictures are converted so you can edit them in Word. Complex layouts such as columns or drawings are simplified. Scanned pages are read with text recognition.</string>
     <string name="pdf_to_word_action">Convert to Word</string>
     <string name="pdf_to_word_done_title">Word file ready</string>
-    <string name="pdf_to_word_open">Open in Word app</string>
+    <string name="pdf_to_word_open">Open in Word</string>
+    <string name="pdf_to_word_saved_in">Saved in Documents/Adeel PDF</string>
     <string name="pdf_to_word_share">Share</string>
     <string name="pdf_to_word_done">Done</string>
     <string name="pdf_to_word_no_app">No app on this phone can open Word files. Share the file or install a Word viewer.</string>
