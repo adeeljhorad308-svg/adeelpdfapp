@@ -9,6 +9,18 @@ import java.util.zip.ZipOutputStream
 /** A piece of the Word document: a paragraph, a table or a picture. */
 sealed interface DocxBlock
 
+/** A piece of text inside a paragraph that has its own look (bold, italic, colour, monospace). */
+data class DocxRun(
+    val text: String,
+    val bold: Boolean = false,
+    val italic: Boolean = false,
+    val mono: Boolean = false,
+    /** 0xRRGGBB, or -1 for the automatic (black) colour. */
+    val colorRgb: Int = -1,
+    /** Font size in points; null uses the paragraph size. */
+    val sizePt: Float? = null
+)
+
 /** One paragraph of the Word document. */
 data class DocxParagraph(
     val text: String,
@@ -16,11 +28,29 @@ data class DocxParagraph(
     /** Font size in points; null keeps the document default (11 pt). */
     val fontSizePt: Float? = null,
     /** Starts this paragraph on a new page (used for the first paragraph of every PDF page after the first). */
-    val pageBreakBefore: Boolean = false
+    val pageBreakBefore: Boolean = false,
+    /** Text pieces with their own look; when empty the whole [text] is written as one piece. */
+    val runs: List<DocxRun> = emptyList(),
+    /** "center" or "right"; null means left. */
+    val align: String? = null,
+    /** Left indent in points. */
+    val indentLeftPt: Float = 0f,
+    /** Grey background used for code. */
+    val shaded: Boolean = false,
+    /** No space after the paragraph (code lines, list items). */
+    val compact: Boolean = false
 ) : DocxBlock
 
-/** A table; every row has the same number of cells. */
-data class DocxTable(val rows: List<List<String>>) : DocxBlock
+/**
+ * A table; every row has the same number of cells.
+ * [columnWidthsPt] are the widths of the columns in the PDF (scaled to the page); null makes all columns equal.
+ * [headerFirstRow] writes the first row bold on a light background.
+ */
+data class DocxTable(
+    val rows: List<List<String>>,
+    val columnWidthsPt: List<Float>? = null,
+    val headerFirstRow: Boolean = false
+) : DocxBlock
 
 /** A JPEG picture stored in [file], shown [widthPt] x [heightPt] points big. [top] is its distance from the top of its PDF page. */
 data class DocxImage(
@@ -91,25 +121,46 @@ object DocxWriter {
 
     private fun appendParagraph(sb: StringBuilder, p: DocxParagraph) {
         sb.append("<w:p>")
-        if (p.pageBreakBefore) sb.append("<w:pPr><w:pageBreakBefore/></w:pPr>")
+        val hasProps = p.pageBreakBefore || p.shaded || p.compact || p.indentLeftPt > 0f || p.align != null
+        if (hasProps) {
+            sb.append("<w:pPr>")
+            if (p.pageBreakBefore) sb.append("<w:pageBreakBefore/>")
+            if (p.shaded) sb.append("""<w:shd w:val="clear" w:color="auto" w:fill="F1F3F5"/>""")
+            if (p.compact) sb.append("""<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>""")
+            if (p.indentLeftPt > 0f) sb.append("""<w:ind w:left="${(p.indentLeftPt * 20).toInt()}"/>""")
+            if (p.align != null) sb.append("""<w:jc w:val="${p.align}"/>""")
+            sb.append("</w:pPr>")
+        }
+        val runs = p.runs.ifEmpty { listOf(DocxRun(p.text)) }
+        for (run in runs) appendRun(sb, run, p)
+        sb.append("</w:p>")
+    }
+
+    private fun appendRun(sb: StringBuilder, run: DocxRun, p: DocxParagraph) {
+        if (run.text.isEmpty()) return
+        val bold = run.bold || p.bold
+        val size = run.sizePt ?: p.fontSizePt
         sb.append("<w:r>")
-        if (p.bold || p.fontSizePt != null) {
+        if (bold || run.italic || run.mono || run.colorRgb >= 0 || size != null) {
             sb.append("<w:rPr>")
-            if (p.bold) sb.append("<w:b/><w:bCs/>")
-            p.fontSizePt?.let {
+            if (run.mono) sb.append("""<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/>""")
+            if (bold) sb.append("<w:b/><w:bCs/>")
+            if (run.italic) sb.append("<w:i/><w:iCs/>")
+            if (run.colorRgb >= 0) sb.append("""<w:color w:val="${"%06X".format(run.colorRgb and 0xFFFFFF)}"/>""")
+            size?.let {
                 val halfPoints = (it * 2).toInt().coerceIn(2, 400)
                 sb.append("""<w:sz w:val="$halfPoints"/><w:szCs w:val="$halfPoints"/>""")
             }
             sb.append("</w:rPr>")
         }
-        sb.append("""<w:t xml:space="preserve">""").append(escapeXml(p.text)).append("</w:t>")
-        sb.append("</w:r></w:p>")
+        sb.append("""<w:t xml:space="preserve">""").append(escapeXml(run.text)).append("</w:t>")
+        sb.append("</w:r>")
     }
 
     private fun appendTable(sb: StringBuilder, table: DocxTable) {
         val columns = table.rows.maxOfOrNull { it.size } ?: return
         if (columns == 0) return
-        val cellWidth = CONTENT_WIDTH_TWIPS / columns
+        val widths = columnWidths(table, columns)
         sb.append("<w:tbl><w:tblPr>")
         sb.append("""<w:tblW w:w="$CONTENT_WIDTH_TWIPS" w:type="dxa"/>""")
         sb.append("<w:tblBorders>")
@@ -119,14 +170,19 @@ object DocxWriter {
         sb.append("</w:tblBorders>")
         sb.append("""<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar>""")
         sb.append("</w:tblPr><w:tblGrid>")
-        repeat(columns) { sb.append("""<w:gridCol w:w="$cellWidth"/>""") }
+        for (w in widths) sb.append("""<w:gridCol w:w="$w"/>""")
         sb.append("</w:tblGrid>")
-        for (row in table.rows) {
+        for ((rowIndex, row) in table.rows.withIndex()) {
+            val header = table.headerFirstRow && rowIndex == 0
             sb.append("<w:tr>")
             for (c in 0 until columns) {
                 val text = row.getOrElse(c) { "" }
-                sb.append("""<w:tc><w:tcPr><w:tcW w:w="$cellWidth" w:type="dxa"/></w:tcPr>""")
-                sb.append("""<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">""")
+                sb.append("""<w:tc><w:tcPr><w:tcW w:w="${widths[c]}" w:type="dxa"/>""")
+                if (header) sb.append("""<w:shd w:val="clear" w:color="auto" w:fill="F1F3F5"/>""")
+                sb.append("</w:tcPr>")
+                sb.append("""<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r>""")
+                if (header) sb.append("<w:rPr><w:b/><w:bCs/></w:rPr>")
+                sb.append("""<w:t xml:space="preserve">""")
                 sb.append(escapeXml(text))
                 sb.append("</w:t></w:r></w:p></w:tc>")
             }
@@ -134,6 +190,21 @@ object DocxWriter {
         }
         // Word wants a paragraph after a table; it also gives some space.
         sb.append("</w:tbl><w:p/>")
+    }
+
+    /** Column widths in twips that add up to the page width; follows the PDF's proportions when they are known. */
+    private fun columnWidths(table: DocxTable, columns: Int): List<Int> {
+        val given = table.columnWidthsPt
+        if (given == null || given.size != columns || given.any { it <= 0f }) {
+            return List(columns) { CONTENT_WIDTH_TWIPS / columns }
+        }
+        val total = given.sum()
+        val minTwips = 360
+        val raw = given.map { (it / total * CONTENT_WIDTH_TWIPS).toInt().coerceAtLeast(minTwips) }
+        // Make the widths add up to the page width exactly by adjusting the widest column.
+        val diff = CONTENT_WIDTH_TWIPS - raw.sum()
+        val widest = raw.indices.maxByOrNull { raw[it] } ?: 0
+        return raw.mapIndexed { i, w -> if (i == widest) (w + diff).coerceAtLeast(minTwips) else w }
     }
 
     private fun appendImage(sb: StringBuilder, image: DocxImage, number: Int) {

@@ -13,6 +13,48 @@ class ParagraphBuilderTest {
 
     private fun paragraphs(blocks: List<DocxBlock>) = blocks.filterIsInstance<DocxParagraph>()
 
+    private fun mono(text: String, y: Float) = TextLine(
+        text, 9f, false, y, runs = listOf(DocxRun(text, mono = true)), x = 50f, xEnd = 50f + text.length * 5f
+    )
+
+    @Test
+    fun monospaceLines_becomeShadedCodeLines_thatAreNotJoined() {
+        val result = paragraphs(ParagraphBuilder.buildPage(listOf(mono("val a = 1", 100f), mono("val b = 2", 110f)), 11f, false))
+        assertThat(result).hasSize(2)
+        assertThat(result.all { it.shaded && it.compact }).isTrue()
+        assertThat(result[0].runs.single().mono).isTrue()
+    }
+
+    @Test
+    fun listItems_stayOnTheirOwnLine() {
+        val lines = listOf(line("1. First point of the list that is quite long indeed", 100f), line("2. Second point", 113f))
+        val result = paragraphs(ParagraphBuilder.buildPage(lines, bodySize = 11f, startsNewPage = false))
+        assertThat(result).hasSize(2)
+    }
+
+    @Test
+    fun centredLine_isCentred_andIndentedLineKeepsItsIndent() {
+        val body = TextLine("Body text on the left side of the page", 11f, false, 200f, x = 50f, xEnd = 300f)
+        val title = TextLine("Centred title", 11f, false, 100f, x = 250f, xEnd = 362f)
+        val indented = TextLine("Indented note", 11f, false, 300f, x = 90f, xEnd = 200f)
+        val result = paragraphs(ParagraphBuilder.buildPage(listOf(body, title, indented), 11f, false, pageWidth = 612f))
+        assertThat(result.first { it.text == "Centred title" }.align).isEqualTo("center")
+        assertThat(result.first { it.text == "Indented note" }.indentLeftPt).isWithin(0.1f).of(40f)
+        assertThat(result.first { it.text.startsWith("Body") }.align).isNull()
+    }
+
+    @Test
+    fun runsOfALine_keepTheirLook() {
+        val l = TextLine(
+            "Plain bold", 11f, false, 100f,
+            runs = listOf(DocxRun("Plain "), DocxRun("bold", bold = true, colorRgb = 0x1F4E9A)), x = 50f, xEnd = 120f
+        )
+        val p = paragraphs(ParagraphBuilder.buildPage(listOf(l), 11f, false)).single()
+        assertThat(p.runs).hasSize(2)
+        assertThat(p.runs[1].bold).isTrue()
+        assertThat(p.runs[1].colorRgb).isEqualTo(0x1F4E9A)
+    }
+
     @Test
     fun bodyFontSize_isTheMedian() {
         val pages = listOf(listOf(line("a", 0f, 11f), line("b", 14f, 11f), line("c", 28f, 24f)))

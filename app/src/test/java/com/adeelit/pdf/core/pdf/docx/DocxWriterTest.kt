@@ -44,6 +44,29 @@ class DocxWriterTest {
     }
 
     @Test
+    fun documentXml_writesRunsWithItalicColorMonospaceAndLayout() {
+        val xml = DocxWriter.documentXml(
+            listOf(
+                DocxParagraph(
+                    "a b",
+                    runs = listOf(DocxRun("a ", italic = true, colorRgb = 0x1F4E9A), DocxRun("b", mono = true)),
+                    align = "center",
+                    indentLeftPt = 20f,
+                    shaded = true,
+                    compact = true
+                )
+            )
+        )
+        assertThat(xml).contains("<w:i/>")
+        assertThat(xml).contains("""<w:color w:val="1F4E9A"/>""")
+        assertThat(xml).contains("Courier New")
+        assertThat(xml).contains("""<w:jc w:val="center"/>""")
+        assertThat(xml).contains("""<w:ind w:left="400"/>""")
+        assertThat(xml).contains("""w:fill="F1F3F5"""")
+        assertThat(xml).contains("""<w:spacing w:after="0" """)
+    }
+
+    @Test
     fun escapeXml_escapesSpecialCharsAndDropsInvalidOnes() {
         assertThat(DocxWriter.escapeXml("a & b < c > \"d\"")).isEqualTo("a &amp; b &lt; c &gt; &quot;d&quot;")
         assertThat(DocxWriter.escapeXml("x\u0000y\u0008z")).isEqualTo("xyz")

@@ -86,13 +86,48 @@ object ShareHelper {
         shareContentUri(context, shareUri, title, DOCX_MIME_TYPE)
     }
 
-    /** Opens a Word (.docx) file in an installed app. Returns false when no app can open it. */
+    /** Word apps tried first, so the file opens straight in one of them without a chooser. */
+    private val WORD_APPS = listOf(
+        "com.microsoft.office.word",
+        "cn.wps.moffice_eng",
+        "cn.wps.moffice.lite.abroad.transsion",
+        "com.google.android.apps.docs.editors.docs",
+        "com.microsoft.office.officehubrow"
+    )
+
+    /**
+     * Opens a Word (.docx) file straight in Microsoft Word (or WPS Office / Google Docs when Word is not installed).
+     * Falls back to the system's choice of app. Returns false when no app can open it.
+     */
     fun openDocx(context: Context, uri: Uri): Boolean {
         val openUri = copyDocxToShareDir(context, uri) ?: uri
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(openUri, DOCX_MIME_TYPE)
             clipData = ClipData.newRawUri("Word document", openUri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_ACTIVITY_NEW_TASK
+            )
+        }
+        val installed = try {
+            context.packageManager.queryIntentActivities(intent, 0).map { it.activityInfo.packageName }.toSet()
+        } catch (_: Exception) {
+            emptySet()
+        }
+        val preferred = WORD_APPS.firstOrNull { it in installed }
+        if (preferred != null) {
+            try {
+                context.grantUriPermission(
+                    preferred,
+                    openUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+                context.startActivity(Intent(intent).setPackage(preferred))
+                return true
+            } catch (_: Exception) {
+                // Try the system's choice below.
+            }
         }
         return try {
             context.startActivity(intent)
