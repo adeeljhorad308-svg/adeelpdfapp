@@ -36,10 +36,23 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.adeelit.pdf.R
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.style.TextOverflow
+import com.adeelit.pdf.core.common.cleanDisplayName
+import com.adeelit.pdf.core.designsystem.component.OptionChipGroup
+import com.adeelit.pdf.core.designsystem.component.adeelFilterChipColors
+import com.adeelit.pdf.core.designsystem.component.PdfPageThumbnail
+import com.adeelit.pdf.core.pdf.PageSelection
 import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.EmptyState
 import com.adeelit.pdf.core.designsystem.component.ErrorState
 import com.adeelit.pdf.core.designsystem.component.FileCard
+import com.adeelit.pdf.core.designsystem.component.PasswordPromptDialog
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.theme.Dimens
@@ -61,6 +74,13 @@ fun PdfToImagesScreen(
     LaunchedEffect(initialUri) {
         initialUri?.let { viewModel.selectFile(it) }
     }
+
+    val passwordPrompt by viewModel.passwordPrompt.collectAsStateWithLifecycle()
+    PasswordPromptDialog(
+        prompt = passwordPrompt,
+        onSubmit = viewModel::submitPassword,
+        onDismiss = viewModel::dismissPasswordPrompt
+    )
 
     when (val state = uiState) {
         is PdfToImagesUiState.Idle -> {
@@ -94,33 +114,96 @@ fun PdfToImagesScreen(
                 topBar = { AdeelTopBar(title = "PDF to Images", onBackClick = onBackClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
+                val pageCount = state.documentInfo.pageCount
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
                         .imePadding()
                         .navigationBarsPadding()
-                        .padding(Dimens.SpaceLg),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
-                    Text(
-                        text = "Selected Document",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Column(
+                        modifier = Modifier.padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = cleanDisplayName(state.documentInfo.fileName),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = (if (pageCount == 1) "1 page" else "$pageCount pages") + " · " + state.documentInfo.formattedFileSize,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextButton(onClick = onSelectFileClick) {
+                                Text(text = "Change file", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
 
-                    FileCard(
-                        fileName = state.documentInfo.fileName,
-                        pageCount = state.documentInfo.pageCount,
-                        fileSizeText = state.documentInfo.formattedFileSize,
-                        onClick = {}
-                    )
+                        OptionChipGroup(
+                            options = ImageQuality.values().map { it to it.label },
+                            selectedOption = state.quality,
+                            onOptionSelected = { viewModel.setQuality(it) }
+                        )
 
-                    val pageCount = state.documentInfo.pageCount
-                    val pagesStr = pluralStringResource(R.plurals.page_count_plural, pageCount, pageCount)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            FilterChip(
+                                selected = state.selectedPages.size == pageCount,
+                                onClick = { viewModel.setSelectedPages(PageSelection.all(pageCount)) },
+                                label = { Text("All") },
+                                colors = adeelFilterChipColors()
+                            )
+                            if (state.selectedPages.isNotEmpty()) {
+                                TextButton(onClick = { viewModel.setSelectedPages(emptySet()) }) {
+                                    Text(text = "Clear", style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                        }
+                        Text(
+                            text = if (state.selectedPages.isEmpty()) "Tap the pages you want as pictures"
+                            else "Exporting " + PageSelection.describe(state.selectedPages),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(3),
+                        contentPadding = PaddingValues(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        items(
+                            items = (0 until pageCount).toList(),
+                            key = { it },
+                            contentType = { "page" }
+                        ) { index ->
+                            PdfPageThumbnail(
+                                uriString = state.documentInfo.uri.toString(),
+                                pageIndex = index,
+                                isSelected = index in state.selectedPages,
+                                onClick = { viewModel.togglePage(index) }
+                            )
+                        }
+                    }
+
                     PrimaryButton(
-                        text = "Extract $pagesStr as JPG",
-                        onClick = { viewModel.startConversion() }
+                        text = exportButtonLabel(state.selectedPages.size),
+                        onClick = { viewModel.startConversion() },
+                        enabled = state.selectedPages.isNotEmpty(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd)
                     )
                 }
             }
@@ -149,7 +232,7 @@ fun PdfToImagesScreen(
                     verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
                     Text(
-                        text = "${imageUris.size} pages exported to Pictures/Adeel PDF/",
+                        text = "${imageUris.size} ${if (imageUris.size == 1) "page" else "pages"} exported to Pictures/Adeel PDF/",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )

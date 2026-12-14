@@ -99,6 +99,12 @@ class ToolCatalogTest {
     }
 
     @Test
+    fun searchTools_word_ranksPdfToWordAbovePasswordTools() {
+        // "word" also appears inside "password" (Protect / Unlock); the real Word tool must come first.
+        assertThat(ToolCatalog.searchTools("word")[0]).isEqualTo(ToolCatalog.PDF_TO_WORD)
+    }
+
+    @Test
     fun searchTools_emptyQuery_returnsAllToolsInDebug() {
         val results = ToolCatalog.searchTools("", isDebug = true)
         assertThat(results.size).isEqualTo(ToolCatalog.ALL_TOOLS.size)

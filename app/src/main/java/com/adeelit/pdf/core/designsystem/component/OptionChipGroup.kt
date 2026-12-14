@@ -52,16 +52,20 @@ fun <T> OptionChipGroup(
                         )
                     }
                 },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    labelColor = MaterialTheme.colorScheme.onSurface
-                )
+                colors = adeelFilterChipColors()
             )
         }
     }
 }
+
+/** Brand chip colours (mint when selected). Use for every standalone FilterChip so none turns lavender. */
+@Composable
+fun adeelFilterChipColors() = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    containerColor = MaterialTheme.colorScheme.surface,
+    labelColor = MaterialTheme.colorScheme.onSurface
+)
 
 @Preview(name = "Light Mode")
 @Composable

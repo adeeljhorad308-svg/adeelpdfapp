@@ -24,7 +24,12 @@ sealed class AppError : Exception() {
             is NotEnoughStorage -> context.getString(R.string.error_not_enough_storage)
             is OutOfMemory -> context.getString(R.string.error_out_of_memory)
             is Cancelled -> context.getString(R.string.error_cancelled)
-            is Unknown -> causeException?.localizedMessage ?: context.getString(R.string.error_unknown)
+            // Never show raw exception text (it can contain paths and provider names).
+            is Unknown -> if (causeException is SecurityException) {
+                context.getString(R.string.error_file_access_lost)
+            } else {
+                context.getString(R.string.error_unknown)
+            }
         }
     }
 }

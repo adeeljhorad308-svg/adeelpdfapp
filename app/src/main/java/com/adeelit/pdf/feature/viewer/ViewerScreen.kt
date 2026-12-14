@@ -70,6 +70,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adeelit.pdf.R
 import com.adeelit.pdf.core.designsystem.component.AdeelBottomSheet
@@ -149,7 +150,8 @@ fun ViewerScreen(
                 onToggleBarsVisibility = viewModel::toggleBarsVisibility,
                 getPageBitmap = { idx, width -> viewModel.getPageBitmap(idx, width, state.isNightMode) },
                 modifier = modifier,
-                listState = listState
+                listState = listState,
+                onPageChanged = viewModel::onPageChanged
             )
         }
 
@@ -193,11 +195,40 @@ internal fun ViewerReadyContent(
     onToggleBarsVisibility: () -> Unit,
     getPageBitmap: (suspend (pageIndex: Int, widthPx: Int) -> Bitmap?)? = null,
     modifier: Modifier = Modifier,
-    listState: LazyListState = rememberLazyListState()
+    listState: LazyListState = rememberLazyListState(),
+    onPageChanged: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
     var showRenameDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    val scrollScope = androidx.compose.runtime.rememberCoroutineScope()
+
+    // Going to the next or previous search match scrolls to the page it is on.
+    LaunchedEffect(state.currentMatchIndex, state.searchResults) {
+        if (state.searchResults.isNotEmpty()) listState.scrollToItem(state.currentPageIndex)
+    }
+
+    // Keep the "1 / N" pill in step with the page being read.
+    LaunchedEffect(listState) {
+        // The page under the middle of the screen counts as "current"; at the very end of the
+        // list it is always the last page (the last pages can never reach the middle).
+        androidx.compose.runtime.snapshotFlow {
+            val info = listState.layoutInfo
+            val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
+            val atMiddle = info.visibleItemsInfo.firstOrNull { item ->
+                middle >= item.offset && middle < item.offset + item.size
+            }?.index
+            val last = info.visibleItemsInfo.lastOrNull()
+            // The last page is fully on screen (nothing left to scroll): it is the current page.
+            val lastPageFullyShown = last != null && last.index == info.totalItemsCount - 1 &&
+                last.offset + last.size <= info.viewportEndOffset + info.afterContentPadding
+            when {
+                lastPageFullyShown || (info.totalItemsCount > 0 && !listState.canScrollForward) ->
+                    info.totalItemsCount - 1
+                else -> atMiddle ?: listState.firstVisibleItemIndex
+            }
+        }.collect { onPageChanged(it) }
+    }
 
     // Handle scroll to hide/show action bar
     var previousIndex by remember { mutableIntStateOf(0) }
@@ -206,7 +237,10 @@ internal fun ViewerReadyContent(
     LaunchedEffect(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) {
         val currentIndex = listState.firstVisibleItemIndex
         val currentOffset = listState.firstVisibleItemScrollOffset
-        if (currentIndex > previousIndex || (currentIndex == previousIndex && currentOffset > previousScrollOffset + 15)) {
+        if (state.isSearchActive) {
+            // Keep the search bar and match counter on screen while jumping between matches.
+            onSetBarsVisibility(true)
+        } else if (currentIndex > previousIndex || (currentIndex == previousIndex && currentOffset > previousScrollOffset + 15)) {
             onSetBarsVisibility(false)
         } else if (currentIndex < previousIndex || (currentIndex == previousIndex && currentOffset < previousScrollOffset - 15)) {
             onSetBarsVisibility(true)
@@ -224,7 +258,7 @@ internal fun ViewerReadyContent(
             ) {
                 Column {
                     AdeelTopBar(
-                        title = state.documentInfo.fileName,
+                        title = com.adeelit.pdf.core.common.cleanDisplayName(state.documentInfo.fileName),
                         onBackClick = onBackClick,
                         actions = {
                             IconButton(onClick = onToggleNightMode) {
@@ -247,7 +281,7 @@ internal fun ViewerReadyContent(
                                     onDismissRequest = { menuExpanded = false }
                                 ) {
                                     DropdownMenuItem(
-                                        text = { Text("Jump to page") },
+                                        text = { Text("All pages") },
                                         leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_format_list_numbered), contentDescription = null) },
                                         onClick = {
                                             menuExpanded = false
@@ -260,14 +294,6 @@ internal fun ViewerReadyContent(
                                         onClick = {
                                             menuExpanded = false
                                             onShowFileInfoDialog(true)
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Night mode") },
-                                        leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_dark_mode), contentDescription = null) },
-                                        onClick = {
-                                            menuExpanded = false
-                                            onToggleNightMode()
                                         }
                                     )
                                 }
@@ -447,32 +473,62 @@ internal fun ViewerReadyContent(
         }
     }
 
-    // Jump to page dialog
+    // Page grid: tap a page to jump straight to it
     if (state.showJumpToPageDialog) {
-        var pageInput by remember { mutableStateOf("${state.currentPageIndex + 1}") }
-        val doJump = {
-            pageInput.toIntOrNull()?.let { targetPage ->
-                onJumpToPage(targetPage)
+        AdeelBottomSheet(
+            onDismissRequest = { onShowJumpToPageDialog(false) },
+            title = "Go to page"
+        ) {
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(420.dp),
+                contentPadding = PaddingValues(Dimens.SpaceMd),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceMd),
+                verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
+            ) {
+                items(state.totalPages, key = { it }) { pageIndex ->
+                    val thumb by produceState<Bitmap?>(initialValue = null, key1 = pageIndex) {
+                        value = getPageBitmap?.invoke(pageIndex, 240)
+                    }
+                    val isCurrent = pageIndex == state.currentPageIndex
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clickable {
+                            onJumpToPage(pageIndex + 1)
+                            scrollScope.launch { listState.scrollToItem(pageIndex) }
+                        }
+                    ) {
+                        Card(
+                            shape = RoundedCornerShape(Dimens.RadiusSmall),
+                            border = androidx.compose.foundation.BorderStroke(
+                                if (isCurrent) 2.dp else 1.dp,
+                                if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(130.dp)
+                        ) {
+                            val bmp = thumb
+                            if (bmp != null && !bmp.isRecycled) {
+                                Image(
+                                    bitmap = bmp.asImageBitmap(),
+                                    contentDescription = "Page ${pageIndex + 1}",
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                        Text(
+                            text = "${pageIndex + 1}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = Dimens.SpaceXs)
+                        )
+                    }
+                }
             }
         }
-        AdeelDialog(
-            title = "Jump to Page",
-            onDismissRequest = { onShowJumpToPageDialog(false) },
-            onConfirm = { doJump() },
-            confirmText = "Go",
-            dismissText = stringResource(id = R.string.action_cancel),
-            content = {
-                OutlinedTextField(
-                    value = pageInput,
-                    onValueChange = { pageInput = it },
-                    label = { Text("Page number (1 - ${state.totalPages})") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { doJump() }),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        )
     }
 
     // File Info Dialog

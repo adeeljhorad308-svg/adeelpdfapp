@@ -142,7 +142,7 @@ fun FileCard(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    text = fileName,
+                    text = com.adeelit.pdf.core.common.cleanDisplayName(fileName),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,

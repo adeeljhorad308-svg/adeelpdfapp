@@ -39,7 +39,33 @@ class ImagesToPdfViewModel @Inject constructor(
         val state = _uiState.value as? ImagesToPdfUiState.Ready ?: return
         val currentList = state.selectedUris.toMutableList()
         currentList.remove(uri)
-        _uiState.value = state.copy(selectedUris = currentList)
+        _uiState.value = state.copy(
+            selectedUris = currentList,
+            picked = state.picked?.takeIf { it != uri }
+        )
+    }
+
+    /** Picks a picture to move or remove; tapping the picked one again lets go of it. */
+    fun togglePicked(uri: Uri) {
+        val state = _uiState.value as? ImagesToPdfUiState.Ready ?: return
+        _uiState.value = state.copy(picked = if (state.picked == uri) null else uri)
+    }
+
+    fun movePickedEarlier() {
+        val state = _uiState.value as? ImagesToPdfUiState.Ready ?: return
+        val picked = state.picked ?: return
+        _uiState.value = state.copy(selectedUris = ImageListOps.moveEarlier(state.selectedUris, picked))
+    }
+
+    fun movePickedLater() {
+        val state = _uiState.value as? ImagesToPdfUiState.Ready ?: return
+        val picked = state.picked ?: return
+        _uiState.value = state.copy(selectedUris = ImageListOps.moveLater(state.selectedUris, picked))
+    }
+
+    fun removePicked() {
+        val state = _uiState.value as? ImagesToPdfUiState.Ready ?: return
+        state.picked?.let { removeUri(it) }
     }
 
     fun startConversion() {

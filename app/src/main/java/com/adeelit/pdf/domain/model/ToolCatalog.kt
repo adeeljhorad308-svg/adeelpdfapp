@@ -237,7 +237,14 @@ object ToolCatalog {
             }
             .sortedBy { tool ->
                 val name = SEARCH_TEXT[tool.id].orEmpty().lowercase()
-                if (name.startsWith(trimmed)) 0 else if (name.contains(trimmed)) 1 else 2
+                val words = searchableText(tool).split(Regex("[^\\p{L}\\p{N}]+"))
+                when {
+                    name.startsWith(trimmed) -> 0
+                    // Every typed word starts a word of the tool ("word" -> "PDF to Word").
+                    tokens.all { token -> words.any { it.startsWith(token) } } -> 1
+                    // Only found inside another word ("word" inside "password"): least relevant.
+                    else -> 2
+                }
             }
     }
 }

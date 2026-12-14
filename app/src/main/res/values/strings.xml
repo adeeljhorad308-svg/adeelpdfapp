@@ -166,6 +166,7 @@
     <string name="error_out_of_memory">Out of memory. Try processing fewer pages at a time.</string>
     <string name="error_cancelled">Processing was cancelled.</string>
     <string name="error_unknown">An unexpected error occurred. Please try again.</string>
+    <string name="error_file_access_lost">Adeel PDF can no longer open this file. Please pick it again from your phone.</string>
 
     <!-- Accessibility content descriptions -->
     <string name="cd_logo">Adeel PDF Logo</string>

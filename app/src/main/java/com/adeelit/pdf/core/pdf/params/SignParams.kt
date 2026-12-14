@@ -13,5 +13,6 @@ data class SignParams(
     val normY: Float = 0.5f,
     val normWidth: Float = 0.35f,
     val normHeight: Float = 0.15f,
-    val repeatMode: String = "SINGLE"
+    val repeatMode: String = "SINGLE",
+    val password: String? = null
 )

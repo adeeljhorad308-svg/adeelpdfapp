@@ -28,6 +28,14 @@ class FileNamesTest {
     }
 
     @Test
+    fun cleanDisplayName_stripsImagesToPdfAndPdfToWord() {
+        assertThat(cleanDisplayName("images_document_images_to_pdf_20261212_0659.pdf"))
+            .isEqualTo("images_document.pdf")
+        assertThat(cleanDisplayName("images_document_images_to_pdf_20261212_0659_pdf_to_word_20261212_0708.docx"))
+            .isEqualTo("images_document.docx")
+    }
+
+    @Test
     fun cleanDisplayName_neverReturnsEmpty() {
         assertThat(cleanDisplayName("_compress_20261211_1904.pdf")).isNotEmpty()
     }

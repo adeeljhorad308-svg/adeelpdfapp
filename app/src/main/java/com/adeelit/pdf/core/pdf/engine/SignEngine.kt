@@ -5,7 +5,9 @@ import android.graphics.Bitmap
 import com.adeelit.pdf.core.pdf.params.SignParams
 import com.adeelit.pdf.domain.model.AppError
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -68,7 +70,13 @@ class SignEngine @Inject constructor(
         }
 
         val doc = try {
-            PDDocument.load(params.inputFile)
+            if (!params.password.isNullOrEmpty()) {
+                PDDocument.load(params.inputFile, params.password, MemoryUsageSetting.setupTempFileOnly())
+            } else {
+                PDDocument.load(params.inputFile, MemoryUsageSetting.setupTempFileOnly())
+            }
+        } catch (_: InvalidPasswordException) {
+            throw if (params.password.isNullOrEmpty()) AppError.PasswordRequired else AppError.WrongPassword
         } catch (_: Exception) {
             throw AppError.CorruptedFile
         }
@@ -93,13 +101,24 @@ class SignEngine @Inject constructor(
                 val pageHeight = page.mediaBox.height
 
                 val drawWidth = pageWidth * params.normWidth.coerceIn(0.05f, 0.9f)
-                val drawHeight = pageHeight * params.normHeight.coerceIn(0.05f, 0.9f)
+                // normHeight <= 0 means "keep the signature's own shape" so it is never stretched.
+                val drawHeight = if (params.normHeight <= 0f) {
+                    (drawWidth * croppedSig.height / croppedSig.width.coerceAtLeast(1)).coerceAtMost(pageHeight * 0.9f)
+                } else {
+                    pageHeight * params.normHeight.coerceIn(0.05f, 0.9f)
+                }
 
                 val x = (pageWidth * params.normX.coerceIn(0f, 1f)) - (drawWidth / 2f)
                 val y = (pageHeight * (1f - params.normY.coerceIn(0f, 1f))) - (drawHeight / 2f)
 
                 PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
-                    cs.drawImage(pdImage, x.coerceIn(0f, pageWidth - drawWidth), y.coerceIn(0f, pageHeight - drawHeight), drawWidth, drawHeight)
+                    cs.drawImage(
+                        pdImage,
+                        x.coerceIn(0f, (pageWidth - drawWidth).coerceAtLeast(0f)),
+                        y.coerceIn(0f, (pageHeight - drawHeight).coerceAtLeast(0f)),
+                        drawWidth,
+                        drawHeight
+                    )
                 }
 
                 val progress = 30 + ((idx + 1) * 60) / pagesToSign.size
@@ -108,6 +127,8 @@ class SignEngine @Inject constructor(
 
             onProgress(95, "Saving signed PDF...")
             params.outputFile.parentFile?.mkdirs()
+            // PDFBox cannot re-save an encrypted document; the user supplied the password, so the output is saved unprotected.
+            if (doc.isEncrypted) doc.isAllSecurityToBeRemoved = true
             doc.save(params.outputFile)
             onProgress(100, "Signed PDF created!")
             params.outputFile

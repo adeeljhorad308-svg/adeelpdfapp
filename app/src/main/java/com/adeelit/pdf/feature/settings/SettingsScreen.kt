@@ -421,33 +421,9 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
                         icon = com.adeelit.pdf.R.drawable.ic_sym_shield,
-                        title = "Privacy & Data",
-                        subtitle = "How your data is handled on-device",
+                        title = "Privacy",
+                        subtitle = "Your data, privacy policy and terms",
                         onClick = onPrivacyClick,
-                        showChevron = true
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                    SettingsRow(
-                        icon = com.adeelit.pdf.R.drawable.ic_sym_policy,
-                        title = "Privacy Policy",
-                        subtitle = "adeelit.com/privacy-policy",
-                        onClick = {
-                            try {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://adeelit.com/privacy-policy")))
-                            } catch (_: ActivityNotFoundException) {}
-                        },
-                        showChevron = true
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                    SettingsRow(
-                        icon = com.adeelit.pdf.R.drawable.ic_sym_gavel,
-                        title = "Terms of Service",
-                        subtitle = "adeelit.com/terms",
-                        onClick = {
-                            try {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://adeelit.com/terms")))
-                            } catch (_: ActivityNotFoundException) {}
-                        },
                         showChevron = true
                     )
                 }

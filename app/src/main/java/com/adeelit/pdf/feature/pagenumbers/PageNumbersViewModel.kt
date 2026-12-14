@@ -3,6 +3,7 @@ package com.adeelit.pdf.feature.pagenumbers
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.adeelit.pdf.core.common.PasswordPrompt
 import com.adeelit.pdf.core.pdf.params.PageNumberFormat
 import com.adeelit.pdf.core.pdf.params.PageNumberPosition
 import com.adeelit.pdf.core.work.PdfJobRunner
@@ -29,11 +30,34 @@ class PageNumbersViewModel @Inject constructor(
 
     private var activeJob: Job? = null
 
+    private val _passwordPrompt = MutableStateFlow<PasswordPrompt?>(null)
+    val passwordPrompt: StateFlow<PasswordPrompt?> = _passwordPrompt.asStateFlow()
+    private var pendingUri: Uri? = null
+    private var currentPassword: String? = null
+
+    fun submitPassword(password: String) {
+        pendingUri?.let { selectFile(it, password) }
+    }
+
+    fun dismissPasswordPrompt() {
+        _passwordPrompt.value = null
+        pendingUri = null
+    }
+
     fun selectFile(uri: Uri, password: String? = null) {
         viewModelScope.launch {
             try {
                 val info = fileRepository.inspectPdf(uri, password)
+                currentPassword = password
+                pendingUri = null
+                _passwordPrompt.value = null
                 _uiState.value = PageNumbersUiState.FileSelected(info)
+            } catch (e: AppError.PasswordRequired) {
+                pendingUri = uri
+                _passwordPrompt.value = PasswordPrompt()
+            } catch (e: AppError.WrongPassword) {
+                pendingUri = uri
+                _passwordPrompt.value = PasswordPrompt("Incorrect password")
             } catch (e: AppError) {
                 _uiState.value = PageNumbersUiState.Error(e)
             } catch (e: Exception) {
@@ -61,7 +85,7 @@ class PageNumbersViewModel @Inject constructor(
         }
     }
 
-    fun startJob(password: String? = null) {
+    fun startJob(password: String? = currentPassword) {
         val state = _uiState.value as? PageNumbersUiState.FileSelected ?: return
         activeJob?.cancel()
         activeJob = viewModelScope.launch {

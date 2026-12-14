@@ -9,5 +9,6 @@ data class WatermarkParams(
     val text: String = "CONFIDENTIAL",
     val fontSize: Float = 48f,
     val opacity: Float = 0.3f,
-    val rotationAngleDegrees: Float = 45f
+    val rotationAngleDegrees: Float = 45f,
+    val password: String? = null
 )

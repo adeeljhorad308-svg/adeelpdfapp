@@ -10,6 +10,9 @@ import com.adeelit.pdf.core.files.FileNameGenerator
 import com.adeelit.pdf.core.pdf.params.PdfToImagesParams
 import com.adeelit.pdf.domain.model.AppError
 import com.adeelit.pdf.domain.model.ToolType
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -36,13 +39,46 @@ class PdfToImagesEngine @Inject constructor(
 
         params.outputDir.mkdirs()
 
+        // PdfRenderer cannot open password-protected files, so render from a temporary
+        // unprotected copy (deleted right after, never leaves the cache folder).
+        val decrypted = if (!params.password.isNullOrEmpty()) decryptedCopy(params) else null
+        try {
+            renderPages(params, decrypted ?: params.inputFile, onProgress)
+        } finally {
+            decrypted?.delete()
+        }
+    }
+
+    private fun decryptedCopy(params: PdfToImagesParams): File {
+        val copy = File(params.outputDir.parentFile ?: context.cacheDir, "decrypted_${params.jobId}.pdf")
+        try {
+            PDDocument.load(params.inputFile, params.password, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+                doc.isAllSecurityToBeRemoved = true
+                doc.save(copy)
+            }
+        } catch (_: InvalidPasswordException) {
+            copy.delete()
+            throw AppError.WrongPassword
+        } catch (e: Exception) {
+            copy.delete()
+            Timber.e(e, "Could not open protected PDF for export")
+            throw AppError.CorruptedFile
+        }
+        return copy
+    }
+
+    private suspend fun renderPages(
+        params: PdfToImagesParams,
+        source: File,
+        onProgress: (percent: Int, message: String) -> Unit
+    ): File {
         val pfd = try {
-            ParcelFileDescriptor.open(params.inputFile, ParcelFileDescriptor.MODE_READ_ONLY)
+            ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY)
         } catch (e: Exception) {
             throw AppError.CorruptedFile
         }
 
-        try {
+        return try {
             val renderer = PdfRenderer(pfd)
             val pageCount = renderer.pageCount
             if (pageCount <= 0) throw AppError.CorruptedFile
@@ -50,7 +86,10 @@ class PdfToImagesEngine @Inject constructor(
             val originalName = params.originalFileName.ifBlank { params.inputFile.name }
             val generatedFiles = mutableListOf<File>()
 
-            for (i in 0 until pageCount) {
+            val pagesToExport = (0 until pageCount).filter { params.selectedPages == null || it in params.selectedPages }
+            if (pagesToExport.isEmpty()) throw AppError.CorruptedFile
+
+            for ((position, i) in pagesToExport.withIndex()) {
                 if (!coroutineScope { isActive }) throw AppError.Cancelled
 
                 val page = renderer.openPage(i)
@@ -72,8 +111,8 @@ class PdfToImagesEngine @Inject constructor(
                 bitmap.recycle()
                 generatedFiles.add(imageFile)
 
-                val progress = ((i + 1) * 100) / pageCount
-                onProgress(progress, "Exported page ${i + 1} of $pageCount")
+                val progress = ((position + 1) * 100) / pagesToExport.size
+                onProgress(progress, "Exported page ${position + 1} of ${pagesToExport.size}")
             }
 
             renderer.close()

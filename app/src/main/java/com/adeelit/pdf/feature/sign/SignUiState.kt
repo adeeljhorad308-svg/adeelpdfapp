@@ -12,7 +12,8 @@ sealed interface SignUiState {
         val savedSignatureBitmap: Bitmap? = null,
         val targetPageIndex: Int = 0,
         val normX: Float = 0.5f,
-        val normY: Float = 0.5f,
+        val normY: Float = 0.75f,
+        val normWidth: Float = 0.3f,
         val repeatMode: String = "SINGLE",
         val isDrawingMode: Boolean = false
     ) : SignUiState

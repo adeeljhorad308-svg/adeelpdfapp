@@ -860,6 +860,8 @@ class PdfJobRunner @Inject constructor(
     suspend fun runPdfToImagesJob(
         docInfo: PdfDocumentInfo,
         password: String? = null,
+        selectedPages: Set<Int>? = null,
+        quality: Int = 85,
         onProgress: (percent: Int, message: String) -> Unit
     ): JobOutput = withContext(Dispatchers.IO) {
         val jobId = UUID.randomUUID().toString()
@@ -876,8 +878,10 @@ class PdfJobRunner @Inject constructor(
                 jobId = jobId,
                 inputFile = inputCopiedFile,
                 outputDir = outputSubDir,
+                quality = quality,
                 password = password,
-                originalFileName = docInfo.fileName
+                originalFileName = docInfo.fileName,
+                selectedPages = selectedPages
             )
 
             pdfToImagesEngine.process(params) { percent, msg ->
@@ -952,7 +956,8 @@ class PdfJobRunner @Inject constructor(
                 outputFile = outputFile,
                 position = position,
                 startNumber = startNumber,
-                format = format
+                format = format,
+                password = password
             )
 
             pageNumbersEngine.process(params) { percent, msg ->
@@ -1025,7 +1030,8 @@ class PdfJobRunner @Inject constructor(
                 text = text,
                 fontSize = fontSize,
                 opacity = opacity,
-                rotationAngleDegrees = rotationAngleDegrees
+                rotationAngleDegrees = rotationAngleDegrees,
+                password = password
             )
 
             watermarkEngine.process(params) { percent, msg ->
@@ -1104,7 +1110,8 @@ class PdfJobRunner @Inject constructor(
                 normY = normY,
                 normWidth = normWidth,
                 normHeight = normHeight,
-                repeatMode = repeatMode
+                repeatMode = repeatMode,
+                password = password
             )
 
             signEngine.process(params) { percent, msg ->

@@ -3,6 +3,8 @@ package com.adeelit.pdf.feature.pdftoimages
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.adeelit.pdf.core.common.PasswordPrompt
+import com.adeelit.pdf.core.pdf.PageSelection
 import com.adeelit.pdf.core.work.PdfJobRunner
 import com.adeelit.pdf.data.repository.FileRepository
 import com.adeelit.pdf.domain.model.AppError
@@ -26,11 +28,37 @@ class PdfToImagesViewModel @Inject constructor(
 
     private var activeJob: Job? = null
 
+    private val _passwordPrompt = MutableStateFlow<PasswordPrompt?>(null)
+    val passwordPrompt: StateFlow<PasswordPrompt?> = _passwordPrompt.asStateFlow()
+    private var pendingUri: Uri? = null
+    private var currentPassword: String? = null
+
+    fun submitPassword(password: String) {
+        pendingUri?.let { selectFile(it, password) }
+    }
+
+    fun dismissPasswordPrompt() {
+        _passwordPrompt.value = null
+        pendingUri = null
+    }
+
     fun selectFile(uri: Uri, password: String? = null) {
         viewModelScope.launch {
             try {
                 val info = fileRepository.inspectPdf(uri, password)
-                _uiState.value = PdfToImagesUiState.FileSelected(info)
+                currentPassword = password
+                pendingUri = null
+                _passwordPrompt.value = null
+                _uiState.value = PdfToImagesUiState.FileSelected(
+                    documentInfo = info,
+                    selectedPages = PageSelection.all(info.pageCount)
+                )
+            } catch (e: AppError.PasswordRequired) {
+                pendingUri = uri
+                _passwordPrompt.value = PasswordPrompt()
+            } catch (e: AppError.WrongPassword) {
+                pendingUri = uri
+                _passwordPrompt.value = PasswordPrompt("Incorrect password")
             } catch (e: AppError) {
                 _uiState.value = PdfToImagesUiState.Error(e)
             } catch (e: Exception) {
@@ -40,15 +68,33 @@ class PdfToImagesViewModel @Inject constructor(
         }
     }
 
-    fun startConversion(password: String? = null) {
+    fun togglePage(index: Int) {
         val state = _uiState.value as? PdfToImagesUiState.FileSelected ?: return
+        _uiState.value = state.copy(selectedPages = PageSelection.toggle(state.selectedPages, index))
+    }
+
+    fun setSelectedPages(pages: Set<Int>) {
+        val state = _uiState.value as? PdfToImagesUiState.FileSelected ?: return
+        _uiState.value = state.copy(selectedPages = pages)
+    }
+
+    fun setQuality(quality: ImageQuality) {
+        val state = _uiState.value as? PdfToImagesUiState.FileSelected ?: return
+        _uiState.value = state.copy(quality = quality)
+    }
+
+    fun startConversion(password: String? = currentPassword) {
+        val state = _uiState.value as? PdfToImagesUiState.FileSelected ?: return
+        if (state.selectedPages.isEmpty()) return
         activeJob?.cancel()
         activeJob = viewModelScope.launch {
             _uiState.value = PdfToImagesUiState.Processing(0, "Exporting pages as images...")
             try {
                 val output = pdfJobRunner.runPdfToImagesJob(
                     docInfo = state.documentInfo,
-                    password = password
+                    password = password,
+                    selectedPages = state.selectedPages,
+                    quality = state.quality.jpegQuality
                 ) { percent, msg ->
                     _uiState.value = PdfToImagesUiState.Processing(percent, msg)
                 }

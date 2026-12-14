@@ -14,6 +14,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.adeelit.pdf.R
+import com.adeelit.pdf.core.common.PasswordPrompt
+
+/** Shows the password dialog while [prompt] is not null (used by tools that open a PDF). */
+@Composable
+fun PasswordPromptDialog(
+    prompt: PasswordPrompt?,
+    onSubmit: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    if (prompt != null) {
+        PasswordDialog(
+            onDismissRequest = onDismiss,
+            onConfirmPassword = onSubmit,
+            errorMessage = prompt.error
+        )
+    }
+}
 
 @Composable
 fun PasswordDialog(

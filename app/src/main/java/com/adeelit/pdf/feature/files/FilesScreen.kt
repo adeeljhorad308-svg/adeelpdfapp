@@ -69,6 +69,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.adeelit.pdf.R
+import com.adeelit.pdf.core.common.cleanDisplayName
 import com.adeelit.pdf.core.common.formatMiddleEllipsis
 import com.adeelit.pdf.core.designsystem.component.AdeelBottomSheet
 import com.adeelit.pdf.core.designsystem.component.AdeelDialog
@@ -342,7 +343,38 @@ fun FilesScreen(
 
             Spacer(modifier = Modifier.height(Dimens.SpaceXs))
 
-            if (historyUiList.isEmpty()) {
+            val missingItems = historyUiList.filter { it.isMissingOnPhone }
+            val visibleList = historyUiList.filter { !it.isMissingOnPhone }
+
+            if (missingItems.isNotEmpty() && searchQuery.isEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(Dimens.RadiusMedium),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceXs)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = Dimens.SpaceMd, top = Dimens.SpaceXs, bottom = Dimens.SpaceXs),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (missingItems.size == 1) "1 file is no longer on this phone" else "${missingItems.size} files are no longer on this phone",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        androidx.compose.material3.TextButton(onClick = {
+                            missingItems.forEach { viewModel.removeHistoryItem(it.entity.id) }
+                            coroutineScope.launch { snackbarHostState.showSnackbar("Cleaned up. No files on your phone were touched.") }
+                        }) {
+                            Text("Clean up")
+                        }
+                    }
+                }
+            }
+
+            if (visibleList.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -369,7 +401,7 @@ fun FilesScreen(
                     )
                 }
             } else {
-                val grouped = historyUiList.groupBy { it.dateGroup }
+                val grouped = visibleList.groupBy { it.dateGroup }
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -769,7 +801,7 @@ private fun CompactFileRow(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = formatMiddleEllipsis(fileName, 28),
+                        text = formatMiddleEllipsis(cleanDisplayName(fileName), 28),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,

@@ -6,7 +6,9 @@ import com.adeelit.pdf.core.pdf.params.PageNumberPosition
 import com.adeelit.pdf.core.pdf.params.PageNumbersParams
 import com.adeelit.pdf.domain.model.AppError
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -37,7 +39,13 @@ class PageNumbersEngine @Inject constructor(
         }
 
         val doc = try {
-            PDDocument.load(params.inputFile)
+            if (!params.password.isNullOrEmpty()) {
+                PDDocument.load(params.inputFile, params.password, MemoryUsageSetting.setupTempFileOnly())
+            } else {
+                PDDocument.load(params.inputFile, MemoryUsageSetting.setupTempFileOnly())
+            }
+        } catch (_: InvalidPasswordException) {
+            throw if (params.password.isNullOrEmpty()) AppError.PasswordRequired else AppError.WrongPassword
         } catch (_: Exception) {
             throw AppError.CorruptedFile
         }
@@ -95,6 +103,8 @@ class PageNumbersEngine @Inject constructor(
             }
 
             params.outputFile.parentFile?.mkdirs()
+            // PDFBox cannot re-save an encrypted document; the user supplied the password, so the output is saved unprotected.
+            if (doc.isEncrypted) doc.isAllSecurityToBeRemoved = true
             doc.save(params.outputFile)
             params.outputFile
         } catch (e: AppError) {

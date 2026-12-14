@@ -50,6 +50,7 @@ import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.EmptyState
 import com.adeelit.pdf.core.designsystem.component.ErrorState
 import com.adeelit.pdf.core.designsystem.component.OptionChipGroup
+import com.adeelit.pdf.core.designsystem.component.adeelFilterChipColors
 import com.adeelit.pdf.core.designsystem.component.PasswordDialog
 import com.adeelit.pdf.core.designsystem.component.PdfPageThumbnail
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
@@ -226,17 +227,20 @@ fun SplitScreen(
                                 FilterChip(
                                     selected = state.selectedPages == PageSelection.all(pageCount),
                                     onClick = { viewModel.setSelectedPages(PageSelection.all(pageCount)) },
-                                    label = { Text("All") }
+                                    label = { Text("All") },
+                                    colors = adeelFilterChipColors()
                                 )
                                 FilterChip(
                                     selected = pageCount > 1 && state.selectedPages == PageSelection.odd(pageCount),
                                     onClick = { viewModel.setSelectedPages(PageSelection.odd(pageCount)) },
-                                    label = { Text("Odd") }
+                                    label = { Text("Odd") },
+                                    colors = adeelFilterChipColors()
                                 )
                                 FilterChip(
                                     selected = pageCount > 1 && state.selectedPages == PageSelection.even(pageCount),
                                     onClick = { viewModel.setSelectedPages(PageSelection.even(pageCount)) },
-                                    label = { Text("Even") }
+                                    label = { Text("Even") },
+                                    colors = adeelFilterChipColors()
                                 )
                                 if (state.selectedPages.isNotEmpty()) {
                                     TextButton(onClick = { viewModel.setSelectedPages(emptySet()) }) {

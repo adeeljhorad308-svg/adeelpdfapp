@@ -7,6 +7,21 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.IntOffset
+import com.adeelit.pdf.core.pdf.PdfThumbnailHelper
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +69,7 @@ import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.EmptyState
 import com.adeelit.pdf.core.designsystem.component.ErrorState
 import com.adeelit.pdf.core.designsystem.component.FileCard
+import com.adeelit.pdf.core.designsystem.component.PasswordPromptDialog
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.ResultScreen
@@ -75,6 +91,13 @@ fun SignScreen(
     LaunchedEffect(initialUri) {
         initialUri?.let { viewModel.selectFile(it) }
     }
+
+    val passwordPrompt by viewModel.passwordPrompt.collectAsStateWithLifecycle()
+    PasswordPromptDialog(
+        prompt = passwordPrompt,
+        onSubmit = viewModel::submitPassword,
+        onDismiss = viewModel::dismissPasswordPrompt
+    )
 
     when (val state = uiState) {
         is SignUiState.Idle -> {
@@ -108,22 +131,32 @@ fun SignScreen(
                 topBar = { AdeelTopBar(title = "Sign PDF", onBackClick = onBackClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
+                val showPlacement = !(state.isDrawingMode || state.savedSignatureBitmap == null)
+                val pageCount = state.documentInfo.pageCount
+                val previewPage = signPreviewPage(state.repeatMode, state.targetPageIndex, pageCount)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
                         .imePadding()
                         .navigationBarsPadding()
+                ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .padding(Dimens.SpaceLg),
                     verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
-                    FileCard(
-                        fileName = state.documentInfo.fileName,
-                        pageCount = state.documentInfo.pageCount,
-                        fileSizeText = state.documentInfo.formattedFileSize,
-                        onClick = {}
-                    )
+                    if (!showPlacement) {
+                        FileCard(
+                            fileName = state.documentInfo.fileName,
+                            pageCount = state.documentInfo.pageCount,
+                            fileSizeText = state.documentInfo.formattedFileSize,
+                            onClick = {}
+                        )
+                    }
 
                     if (state.isDrawingMode || state.savedSignatureBitmap == null) {
                         Text(
@@ -139,41 +172,46 @@ fun SignScreen(
                         )
                     } else {
                         Text(
-                            text = "Signature Loaded (Encrypted)",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            text = "Drag the signature to where it should go. Pinch to make it bigger or smaller.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(120.dp),
-                            shape = RoundedCornerShape(Dimens.RadiusMedium),
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(Dimens.SpaceMd),
-                                contentAlignment = Alignment.Center
+                        state.savedSignatureBitmap?.let { sig ->
+                            SignaturePlacementPreview(
+                                documentUri = state.documentInfo.uri.toString(),
+                                pageIndex = previewPage,
+                                signature = sig,
+                                placement = SignPlacement(state.normX, state.normY, state.normWidth),
+                                onTransform = viewModel::transformSignature
+                            )
+                        }
+
+                        if (state.repeatMode == "SINGLE" && pageCount > 1) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                state.savedSignatureBitmap?.let { sig ->
-                                    Image(
-                                        bitmap = sig.asImageBitmap(),
-                                        contentDescription = "Saved Signature",
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Fit
-                                    )
+                                IconButton(
+                                    onClick = { viewModel.updatePage(previewPage - 1) },
+                                    enabled = previewPage > 0
+                                ) {
+                                    Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_chevron_left), contentDescription = "Previous page")
+                                }
+                                Text(
+                                    text = "Page ${previewPage + 1} of $pageCount",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                IconButton(
+                                    onClick = { viewModel.updatePage(previewPage + 1) },
+                                    enabled = previewPage < pageCount - 1
+                                ) {
+                                    Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_chevron_right), contentDescription = "Next page")
                                 }
                             }
                         }
-
-                        Text(
-                            text = "Placement & Page Choice",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -196,25 +234,21 @@ fun SignScreen(
                             }
                         }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
-                        ) {
-                            OutlinedButton(
-                                onClick = { viewModel.setDrawingMode(true) },
-                                modifier = Modifier.weight(1f),
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-                            ) {
-                                Text("Draw New", maxLines = 1)
-                            }
-
-                            PrimaryButton(
-                                text = "Apply signature",
-                                onClick = { viewModel.startJob() },
-                                modifier = Modifier.weight(1f)
-                            )
+                        TextButton(onClick = { viewModel.setDrawingMode(true) }) {
+                            Text("Draw a new signature", style = MaterialTheme.typography.labelLarge)
                         }
                     }
+                }
+
+                if (showPlacement) {
+                    PrimaryButton(
+                        text = signButtonLabel(state.repeatMode, previewPage + 1, pageCount),
+                        onClick = { viewModel.startJob() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd)
+                    )
+                }
                 }
             }
         }
@@ -256,6 +290,83 @@ fun SignScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+/** A page of the PDF with the signature on it. Drag anywhere to move the signature, pinch to resize it. */
+@Composable
+private fun SignaturePlacementPreview(
+    documentUri: String,
+    pageIndex: Int,
+    signature: Bitmap,
+    placement: SignPlacement,
+    onTransform: (panX: Float, panY: Float, zoom: Float) -> Unit
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val pageBitmap by produceState<Bitmap?>(
+        initialValue = PdfThumbnailHelper.getMemoryCached(documentUri, pageIndex, 320),
+        key1 = documentUri,
+        key2 = pageIndex
+    ) {
+        value = PdfThumbnailHelper.getThumbnail(context, documentUri, pageIndex = pageIndex, targetWidthDp = 320)
+    }
+    val page = pageBitmap?.takeIf { !it.isRecycled }
+    val pageAspect = page?.let { it.width.toFloat() / it.height.coerceAtLeast(1) } ?: 0.707f
+    val signatureAspect = signature.height.toFloat() / signature.width.coerceAtLeast(1)
+
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        val previewWidth = minOf(maxWidth, 320.dp)
+        val previewHeight = previewWidth / pageAspect
+        val widthPx = with(density) { previewWidth.toPx() }
+        val heightPx = with(density) { previewHeight.toPx() }
+        val sigWidthPx = widthPx * placement.width
+        val sigHeightPx = sigWidthPx * signatureAspect
+
+        // The gesture handler outlives recompositions, so it always reads the newest values.
+        val currentOnTransform by rememberUpdatedState(onTransform)
+
+        Box(
+            modifier = Modifier
+                .size(previewWidth, previewHeight)
+                .background(Color.White)
+                .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline))
+                .clipToBounds()
+                .pointerInput(widthPx, heightPx) {
+                    detectTransformGestures { _, pan, zoom, _ ->
+                        currentOnTransform(pan.x / widthPx, pan.y / heightPx, zoom)
+                    }
+                }
+        ) {
+            if (page != null) {
+                Image(
+                    bitmap = page.asImageBitmap(),
+                    contentDescription = "Page ${pageIndex + 1} preview",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
+            }
+            Image(
+                bitmap = signature.asImageBitmap(),
+                contentDescription = "Your signature on the page",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .offset {
+                        IntOffset(
+                            (widthPx * placement.x - sigWidthPx / 2f).roundToInt(),
+                            (heightPx * placement.y - sigHeightPx / 2f).roundToInt()
+                        )
+                    }
+                    .size(
+                        with(density) { sigWidthPx.toDp() },
+                        with(density) { sigHeightPx.toDp() }
+                    )
+                    .border(BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)))
+            )
         }
     }
 }

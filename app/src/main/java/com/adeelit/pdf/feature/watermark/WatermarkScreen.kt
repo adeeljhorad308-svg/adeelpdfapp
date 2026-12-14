@@ -9,6 +9,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,9 +62,11 @@ import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
 import com.adeelit.pdf.core.designsystem.component.EmptyState
 import com.adeelit.pdf.core.designsystem.component.ErrorState
 import com.adeelit.pdf.core.designsystem.component.FileCard
+import com.adeelit.pdf.core.designsystem.component.PasswordPromptDialog
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.ResultScreen
+import com.adeelit.pdf.core.designsystem.component.adeelFilterChipColors
 import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.core.pdf.PdfThumbnailHelper
 import kotlinx.coroutines.launch
@@ -80,6 +88,13 @@ fun WatermarkScreen(
     LaunchedEffect(initialUri) {
         initialUri?.let { viewModel.selectFile(it) }
     }
+
+    val passwordPrompt by viewModel.passwordPrompt.collectAsStateWithLifecycle()
+    PasswordPromptDialog(
+        prompt = passwordPrompt,
+        onSubmit = viewModel::submitPassword,
+        onDismiss = viewModel::dismissPasswordPrompt
+    )
 
     when (val state = uiState) {
         is WatermarkUiState.Idle -> {
@@ -153,7 +168,7 @@ fun WatermarkScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(180.dp)
+                                .height(240.dp)
                                 .clip(RoundedCornerShape(Dimens.RadiusMedium))
                                 .background(MaterialTheme.colorScheme.surfaceVariant)
                                 .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), RoundedCornerShape(Dimens.RadiusMedium)),
@@ -161,7 +176,7 @@ fun WatermarkScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(width = 100.dp, height = 140.dp)
+                                    .size(width = 150.dp, height = 212.dp)
                                     .clipToBounds(),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -176,16 +191,16 @@ fun WatermarkScreen(
                                 }
 
                                 if (state.text.isNotBlank()) {
-                                    // The preview page is 100 dp wide for a 595 pt A4 page, so the text is
+                                    // The preview page is 150 dp wide for a 595 pt A4 page, so the text is
                                     // drawn at the same proportion as in the exported PDF, on ONE line,
                                     // and shrunk only if the rotated text would not fit inside the page.
-                                    val previewFont = state.fontSize * (100f / 595f)
+                                    val previewFont = state.fontSize * (150f / 595f)
                                     val rad = Math.toRadians(state.rotationAngleDegrees.toDouble())
                                     val textW = state.text.length * previewFont * 0.6f
                                     val textH = previewFont * 1.2f
                                     val extentW = (kotlin.math.abs(textW * kotlin.math.cos(rad)) + kotlin.math.abs(textH * kotlin.math.sin(rad))).toFloat()
                                     val extentH = (kotlin.math.abs(textW * kotlin.math.sin(rad)) + kotlin.math.abs(textH * kotlin.math.cos(rad))).toFloat()
-                                    val fitScale = minOf(1f, 92f / extentW.coerceAtLeast(1f), 132f / extentH.coerceAtLeast(1f))
+                                    val fitScale = minOf(1f, 138f / extentW.coerceAtLeast(1f), 200f / extentH.coerceAtLeast(1f))
                                     Text(
                                         text = state.text,
                                         maxLines = 1,
@@ -215,40 +230,61 @@ fun WatermarkScreen(
                                 .onFocusChanged { if (it.isFocused) coroutineScope.launch { textRequester.bringIntoView() } }
                         )
 
-                        Column {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
+                            listOf("CONFIDENTIAL", "DRAFT", "COPY").forEach { preset ->
+                                FilterChip(
+                                    selected = state.text == preset,
+                                    onClick = { viewModel.updateText(preset) },
+                                    label = { Text(preset) },
+                                    colors = adeelFilterChipColors()
+                                )
+                            }
+                        }
+
+                        var showStyle by rememberSaveable { mutableStateOf(false) }
+                        TextButton(onClick = { showStyle = !showStyle }) {
                             Text(
-                                text = "Opacity: ${(state.opacity * 100).toInt()}%",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            AdeelSlider(
-                                value = state.opacity,
-                                onValueChange = viewModel::updateOpacity,
-                                valueRange = 0.1f..0.8f
+                                text = if (showStyle) "Hide style" else "Style (size, opacity, angle)",
+                                style = MaterialTheme.typography.labelLarge
                             )
                         }
 
-                        Column {
-                            Text(
-                                text = "Font Size: ${state.fontSize.toInt()} pt",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            AdeelSlider(
-                                value = state.fontSize,
-                                onValueChange = viewModel::updateFontSize,
-                                valueRange = 20f..80f
-                            )
-                        }
+                        if (showStyle) {
+                            Column {
+                                Text(
+                                    text = "Opacity: ${(state.opacity * 100).toInt()}%",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                AdeelSlider(
+                                    value = state.opacity,
+                                    onValueChange = viewModel::updateOpacity,
+                                    valueRange = 0.1f..0.8f
+                                )
+                            }
 
-                        Column {
-                            Text(
-                                text = "Rotation Angle: ${state.rotationAngleDegrees.toInt()}°",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            AdeelSlider(
-                                value = state.rotationAngleDegrees,
-                                onValueChange = viewModel::updateRotation,
-                                valueRange = 0f..90f
-                            )
+                            Column {
+                                Text(
+                                    text = "Font Size: ${state.fontSize.toInt()} pt",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                AdeelSlider(
+                                    value = state.fontSize,
+                                    onValueChange = viewModel::updateFontSize,
+                                    valueRange = 20f..80f
+                                )
+                            }
+
+                            Column {
+                                Text(
+                                    text = "Rotation Angle: ${state.rotationAngleDegrees.toInt()}°",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                AdeelSlider(
+                                    value = state.rotationAngleDegrees,
+                                    onValueChange = viewModel::updateRotation,
+                                    valueRange = 0f..90f
+                                )
+                            }
                         }
                     }
 

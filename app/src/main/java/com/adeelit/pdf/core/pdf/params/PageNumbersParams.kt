@@ -19,5 +19,6 @@ data class PageNumbersParams(
     val outputFile: File,
     val position: PageNumberPosition = PageNumberPosition.BOTTOM_CENTER,
     val startNumber: Int = 1,
-    val format: PageNumberFormat = PageNumberFormat.PAGE_N_OF_M
+    val format: PageNumberFormat = PageNumberFormat.PAGE_N_OF_M,
+    val password: String? = null
 )

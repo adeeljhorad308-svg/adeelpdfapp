@@ -53,6 +53,7 @@ import com.adeelit.pdf.core.designsystem.component.EmptyState
 import com.adeelit.pdf.core.designsystem.component.ErrorState
 import com.adeelit.pdf.core.designsystem.component.FileCard
 import com.adeelit.pdf.core.designsystem.component.OptionChipGroup
+import com.adeelit.pdf.core.designsystem.component.PasswordPromptDialog
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.SectionHeader
@@ -80,6 +81,13 @@ fun PageNumbersScreen(
     LaunchedEffect(initialUri) {
         initialUri?.let { viewModel.selectFile(it) }
     }
+
+    val passwordPrompt by viewModel.passwordPrompt.collectAsStateWithLifecycle()
+    PasswordPromptDialog(
+        prompt = passwordPrompt,
+        onSubmit = viewModel::submitPassword,
+        onDismiss = viewModel::dismissPasswordPrompt
+    )
 
     when (val state = uiState) {
         is PageNumbersUiState.Idle -> {
@@ -147,18 +155,24 @@ fun PageNumbersScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(180.dp)
+                                .height(240.dp)
                                 .clip(RoundedCornerShape(Dimens.RadiusMedium))
                                 .background(MaterialTheme.colorScheme.surfaceVariant)
                                 .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), RoundedCornerShape(Dimens.RadiusMedium)),
                             contentAlignment = Alignment.Center
                         ) {
+                          // The number is drawn inside the page itself, so it sits where it will print.
+                          Box(
+                              modifier = Modifier
+                                  .size(width = 150.dp, height = 212.dp)
+                                  .background(androidx.compose.ui.graphics.Color.White)
+                          ) {
                             val bmp = previewBitmap
                             if (bmp != null && !bmp.isRecycled) {
                                 Image(
                                     bitmap = bmp.asImageBitmap(),
                                     contentDescription = "Page Preview",
-                                    modifier = Modifier.size(width = 100.dp, height = 140.dp),
+                                    modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Fit
                                 )
                             }
@@ -179,7 +193,7 @@ fun PageNumbersScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(12.dp),
+                                    .padding(8.dp),
                                 contentAlignment = badgeAlignment
                             ) {
                                 Surface(
@@ -195,6 +209,7 @@ fun PageNumbersScreen(
                                     )
                                 }
                             }
+                          }
                         }
 
                         SectionHeader(title = "Position")

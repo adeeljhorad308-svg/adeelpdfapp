@@ -99,6 +99,8 @@ class RotateEngine @Inject constructor(
             }
 
             params.outputFile.parentFile?.mkdirs()
+            // PDFBox cannot re-save an encrypted document; the user supplied the password, so the output is saved unprotected.
+            if (doc.isEncrypted) doc.isAllSecurityToBeRemoved = true
             doc.save(params.outputFile)
             params.outputFile
         } catch (e: AppError) {

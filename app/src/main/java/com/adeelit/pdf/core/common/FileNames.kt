@@ -2,7 +2,7 @@ package com.adeelit.pdf.core.common
 
 private val TOOL_SUFFIX = Regex(
     "_(?:rotated?|merged?|split|compress(?:ed)?|comp|protect(?:ed)?|prot|unlock(?:ed)?|watermark(?:ed)?|" +
-        "pagenumbers?|page_numbers?|numbered|sign(?:ed)?|ocr|organi[sz]ed?|scan(?:ned)?|images?|pdf_to_images?|pdf_to_word)" +
+        "pagenumbers?|page_numbers?|numbered|sign(?:ed)?|ocr|organi[sz]ed?|scan(?:ned)?|images_to_pdf|images?|pdf_to_images?|pdf_to_word)" +
         "_\\d{8}_\\d{4}(?:_\\d+)?(?=\\.[A-Za-z0-9]+$|$)"
 )
 

@@ -16,7 +16,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import com.adeelit.pdf.core.designsystem.component.SecondaryButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -160,10 +163,22 @@ fun UnlockScreen(
                     )
 
                     if (!state.isPasswordRequired) {
-                        PrimaryButton(
-                            text = stringResource(id = R.string.tool_unlock_name),
-                            onClick = { viewModel.startUnlock() }
-                        )
+                        if (state.documentInfo.isEncrypted) {
+                            PrimaryButton(
+                                text = "Remove password",
+                                onClick = { viewModel.startUnlock() }
+                            )
+                        } else {
+                            Text(
+                                text = "This PDF has no password, so there is nothing to remove. Choose another file.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            SecondaryButton(
+                                text = "Choose another file",
+                                onClick = onSelectFileClick
+                            )
+                        }
                     }
                 }
             }

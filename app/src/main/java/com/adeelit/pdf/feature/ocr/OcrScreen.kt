@@ -152,24 +152,38 @@ fun OcrScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(Dimens.SpaceLg)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
                 ) {
-                    FileCard(
-                        fileName = state.documentInfo.fileName,
-                        pageCount = state.documentInfo.pageCount,
-                        fileSizeText = state.documentInfo.formattedFileSize,
-                        fileUri = state.documentInfo.uri.toString(),
-                        isEncrypted = state.documentInfo.isEncrypted,
-                        onClick = onSelectFileClick
-                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(Dimens.SpaceLg),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg)
+                    ) {
+                        FileCard(
+                            fileName = state.documentInfo.fileName,
+                            pageCount = state.documentInfo.pageCount,
+                            fileSizeText = state.documentInfo.formattedFileSize,
+                            fileUri = state.documentInfo.uri.toString(),
+                            isEncrypted = state.documentInfo.isEncrypted,
+                            onClick = onSelectFileClick
+                        )
 
-                    Spacer(modifier = Modifier.height(Dimens.SpaceLg))
+                        Text(
+                            text = "We will read the text on every page and save it as a .txt file. You can also copy it from the next screen.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
+                    // Pinned like every other tool so the main action is always in the same place.
                     PrimaryButton(
-                        text = stringResource(id = R.string.tool_ocr_name),
-                        onClick = { viewModel.startOcr() }
+                        text = "Extract text from " + (if (state.documentInfo.pageCount == 1) "1 page" else "${state.documentInfo.pageCount} pages"),
+                        onClick = { viewModel.startOcr() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd)
                     )
                 }
             }

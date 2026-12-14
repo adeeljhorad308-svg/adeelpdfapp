@@ -37,7 +37,7 @@ class UnlockViewModel @Inject constructor(
     private var currentUri: Uri? = null
     private var unlockJob: Job? = null
 
-    fun loadPdf(uri: Uri, password: String? = null) {
+    fun loadPdf(uri: Uri, password: String? = null, thenUnlock: Boolean = false) {
         currentUri = uri
 
         viewModelScope.launch {
@@ -52,6 +52,8 @@ class UnlockViewModel @Inject constructor(
                     isPasswordRequired = false,
                     passwordError = null
                 )
+                // The password was just typed in the dialog and it is right: go on without another tap.
+                if (thenUnlock && docInfo.isEncrypted) startUnlock()
             } catch (e: AppError.PasswordRequired) {
                 val docInfo = try {
                     fileRepository.getDocumentInfo(uri)
@@ -104,7 +106,7 @@ class UnlockViewModel @Inject constructor(
     fun submitPassword(password: String) {
         setPassword(password)
         currentUri?.let { uri ->
-            loadPdf(uri, password)
+            loadPdf(uri, password, thenUnlock = true)
         }
     }
 

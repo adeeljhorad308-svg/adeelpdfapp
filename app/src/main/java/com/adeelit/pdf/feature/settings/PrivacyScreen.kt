@@ -18,7 +18,7 @@ fun PrivacyScreen(
     Scaffold(
         topBar = {
             AdeelTopBar(
-                title = "Privacy & Data",
+                title = "Privacy",
                 onBackClick = onBackClick
             )
         },
@@ -68,6 +68,23 @@ fun PrivacyScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
+
+            Spacer(modifier = Modifier.height(Dimens.SpaceSm))
+
+            val context = androidx.compose.ui.platform.LocalContext.current
+            fun openLink(url: String) {
+                try {
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                } catch (_: android.content.ActivityNotFoundException) {}
+            }
+            OutlinedButton(
+                onClick = { openLink("https://adeelit.com/privacy-policy") },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Read the Privacy Policy") }
+            OutlinedButton(
+                onClick = { openLink("https://adeelit.com/terms") },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Read the Terms of Service") }
         }
     }
 }

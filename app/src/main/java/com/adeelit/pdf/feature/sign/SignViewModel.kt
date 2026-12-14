@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.adeelit.pdf.core.common.PasswordPrompt
 import com.adeelit.pdf.core.security.KeystoreHelper
 import com.adeelit.pdf.core.work.PdfJobRunner
 import com.adeelit.pdf.data.repository.FileRepository
@@ -37,16 +38,39 @@ class SignViewModel @Inject constructor(
 
     private var activeJob: Job? = null
 
+    private val _passwordPrompt = MutableStateFlow<PasswordPrompt?>(null)
+    val passwordPrompt: StateFlow<PasswordPrompt?> = _passwordPrompt.asStateFlow()
+    private var pendingUri: Uri? = null
+    private var currentPassword: String? = null
+
+    fun submitPassword(password: String) {
+        pendingUri?.let { selectFile(it, password) }
+    }
+
+    fun dismissPasswordPrompt() {
+        _passwordPrompt.value = null
+        pendingUri = null
+    }
+
     fun selectFile(uri: Uri, password: String? = null) {
         viewModelScope.launch {
             try {
                 val info = fileRepository.inspectPdf(uri, password)
+                currentPassword = password
+                pendingUri = null
+                _passwordPrompt.value = null
                 val savedSig = loadEncryptedSignature()
                 _uiState.value = SignUiState.FileSelected(
                     documentInfo = info,
                     savedSignatureBitmap = savedSig,
                     isDrawingMode = savedSig == null
                 )
+            } catch (e: AppError.PasswordRequired) {
+                pendingUri = uri
+                _passwordPrompt.value = PasswordPrompt()
+            } catch (e: AppError.WrongPassword) {
+                pendingUri = uri
+                _passwordPrompt.value = PasswordPrompt("Incorrect password")
             } catch (e: AppError) {
                 _uiState.value = SignUiState.Error(e)
             } catch (e: Exception) {
@@ -91,6 +115,16 @@ class SignViewModel @Inject constructor(
         }
     }
 
+    /** Drag and pinch on the page preview; [panX] and [panY] are fractions of the page. */
+    fun transformSignature(panX: Float, panY: Float, zoom: Float) {
+        _uiState.update { state ->
+            if (state is SignUiState.FileSelected) {
+                val next = SignPlacement(state.normX, state.normY, state.normWidth).transformed(panX, panY, zoom)
+                state.copy(normX = next.x, normY = next.y, normWidth = next.width)
+            } else state
+        }
+    }
+
     fun updatePage(pageIndex: Int) {
         _uiState.update { state ->
             if (state is SignUiState.FileSelected) state.copy(targetPageIndex = pageIndex) else state
@@ -103,7 +137,7 @@ class SignViewModel @Inject constructor(
         }
     }
 
-    fun startJob(password: String? = null) {
+    fun startJob(password: String? = currentPassword) {
         val state = _uiState.value as? SignUiState.FileSelected ?: return
         val signature = state.savedSignatureBitmap ?: return
         activeJob?.cancel()
@@ -116,8 +150,8 @@ class SignViewModel @Inject constructor(
                     targetPageIndex = state.targetPageIndex,
                     normX = state.normX,
                     normY = state.normY,
-                    normWidth = 0.35f,
-                    normHeight = 0.15f,
+                    normWidth = state.normWidth,
+                    normHeight = 0f,
                     repeatMode = state.repeatMode,
                     password = password
                 ) { percent, msg ->
