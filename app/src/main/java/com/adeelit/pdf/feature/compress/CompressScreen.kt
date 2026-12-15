@@ -174,18 +174,21 @@ fun CompressScreen(
                             onClick = onSelectFileClick
                         )
 
-                        val isAlreadySmall = state.documentInfo.fileSize <= 50 * 1024L
-                        val estText = if (isAlreadySmall) {
-                            "This file is already small (${state.documentInfo.formattedFileSize})"
-                        } else {
-                            val estRatio = when (state.level) {
-                                CompressionLevel.LIGHT -> 0.85
-                                CompressionLevel.RECOMMENDED -> 0.65
-                                CompressionLevel.STRONG -> 0.45
-                                CompressionLevel.EXTREME -> 0.35
-                            }
-                            val estSize = (state.documentInfo.fileSize * estRatio).toLong().coerceAtLeast(1024L)
-                            "Estimated size: ~${com.adeelit.pdf.core.common.formatFileSize(estSize)}"
+                        val analysis = state.analysis
+                        val original = state.documentInfo.fileSize
+                        fun sizeText(level: CompressionLevel): String {
+                            if (analysis == null) return if (state.analysisFailed) "Size is known after compressing" else "Measuring..."
+                            val est = analysis.estimatedSize[level] ?: return "Measuring..."
+                            if (original <= 0L || est >= original * 0.97) return "No real saving for this file"
+                            val saved = (((original - est) * 100) / original).toInt()
+                            return "About ${com.adeelit.pdf.core.common.formatFileSize(est)} (${saved}% smaller)"
+                        }
+                        val estText = when {
+                            original in 1..(50 * 1024L) -> "This file is already small (${state.documentInfo.formattedFileSize})"
+                            analysis == null -> if (state.analysisFailed) "Compress to see the new size." else "Measuring how much this file can shrink..."
+                            original > 0 && CompressionLevel.values().all { (analysis.estimatedSize[it] ?: original) >= original * 0.97 } -> "This PDF is already as small as it can reasonably get. Compressing it will save almost nothing."
+                            analysis.mostlyText -> "This PDF is mostly text, so it is already compact. Compression will save very little."
+                            else -> "Choose how small to make it. Sizes below are measured on your file."
                         }
 
                         Text(
@@ -200,20 +203,19 @@ fun CompressScreen(
                             CompressionOption(
                                 level = CompressionLevel.RECOMMENDED,
                                 title = "Recommended",
-                                description = if (isAlreadySmall) "Balanced quality and file size" else "Balanced quality & file size (~30-50% smaller)"
+                                description = sizeText(CompressionLevel.RECOMMENDED)
                             ),
                             CompressionOption(
                                 level = CompressionLevel.LIGHT,
                                 title = "Light Compression",
-                                description = "High image quality, modest size reduction"
+                                description = sizeText(CompressionLevel.LIGHT)
                             ),
                             CompressionOption(
                                 level = CompressionLevel.STRONG,
                                 title = "Strong Compression",
-                                description = if (isAlreadySmall) "Smallest file, lower image quality" else "Smallest file size (~50-70% smaller)"
+                                description = sizeText(CompressionLevel.STRONG)
                             )
                         )
-
                         Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
                             levels.forEach { option ->
                                 val isSelected = state.level == option.level

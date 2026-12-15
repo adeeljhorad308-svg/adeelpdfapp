@@ -137,6 +137,14 @@ dependencies {
     implementation(libs.coil.network.okhttp)
 
     implementation(libs.timber)
+
+    implementation(libs.camerax.core)
+
+    implementation(libs.camerax.camera2)
+
+    implementation(libs.camerax.lifecycle)
+
+    implementation(libs.camerax.view)
     implementation(libs.pdfbox.android)
     implementation(libs.playServicesMlkitDocumentScanner)
     implementation("com.google.mlkit:text-recognition:16.0.1")
@@ -162,6 +170,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.turbine)
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     testImplementation(libs.truth)
     testImplementation(libs.room.testing)
     testImplementation("org.robolectric:robolectric:4.14.1")

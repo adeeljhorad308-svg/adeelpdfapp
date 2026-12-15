@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.adeelit.pdf.core.files.OutputSaver
 import com.adeelit.pdf.core.work.SyncWorker
 import com.adeelit.pdf.core.pdf.engine.ImagesToPdfEngine
+import com.adeelit.pdf.core.scan.ScanPdfWriter
 import com.adeelit.pdf.core.pdf.params.ImagesToPdfParams
 import com.adeelit.pdf.data.local.dao.PdfHistoryDao
 import com.adeelit.pdf.data.local.entity.PdfHistoryEntity
@@ -32,6 +33,7 @@ data class ScanUiState(
     val savedPdfUri: Uri? = null,
     val fileName: String = "",
     val fileSizeText: String = "",
+    val fileSizeBytes: Long = 0L,
     val pageCount: Int = 0,
     val savedFolderText: String = "Documents/Adeel PDF/",
     val errorMessage: String? = null
@@ -41,6 +43,7 @@ data class ScanUiState(
 class ScanViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val imagesToPdfEngine: ImagesToPdfEngine,
+    private val scanPdfWriter: ScanPdfWriter,
     private val outputSaver: OutputSaver,
     private val pdfHistoryDao: PdfHistoryDao
 ) : ViewModel() {
@@ -121,6 +124,7 @@ class ScanViewModel @Inject constructor(
                     savedPdfUri = savedMediaStoreUri,
                     fileName = targetFileName,
                     fileSizeText = formattedSize,
+                    fileSizeBytes = fileSize,
                     pageCount = pageCount,
                     savedFolderText = "Documents/Adeel PDF/$targetFileName"
                 )
@@ -131,6 +135,65 @@ class ScanViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    /**
+     * Saves pages that the scanner already sized and compressed. The JPEGs go into the PDF
+     * as they are, so quality is not lost twice and the size stays inside the budget.
+     */
+    fun createPdfFromPreparedPages(pageFiles: List<File>, title: String) {
+        if (pageFiles.isEmpty()) return
+        activeJob?.cancel()
+        activeJob = viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isSaving = true, saveProgressPercent = 5, errorMessage = null)
+            try {
+                val targetFileName = safePdfName(title)
+                val tempDir = File(context.cacheDir, "work/scans").apply { mkdirs() }
+                val generated = scanPdfWriter.write(pageFiles, File(tempDir, targetFileName)) { percent ->
+                    _uiState.value = _uiState.value.copy(saveProgressPercent = 5 + (percent * 85) / 100)
+                }
+                val fileSize = generated.length()
+                _uiState.value = _uiState.value.copy(saveProgressPercent = 93)
+                val savedUri = outputSaver.saveToDocuments(generated, targetFileName)
+                pdfHistoryDao.insertHistory(
+                    PdfHistoryEntity(
+                        fileName = targetFileName,
+                        filePath = "Documents/Adeel PDF/$targetFileName",
+                        fileUri = savedUri.toString(),
+                        toolTypeCode = "scan",
+                        pageCount = pageFiles.size,
+                        fileSize = fileSize,
+                        timestamp = System.currentTimeMillis()
+                    )
+                )
+                SyncWorker.enqueueSync(context)
+                withContext(Dispatchers.IO) { generated.delete() }
+                _uiState.value = ScanUiState(
+                    isSaving = false,
+                    saveProgressPercent = 100,
+                    savedPdfUri = savedUri,
+                    fileName = targetFileName,
+                    fileSizeText = formatFileSize(fileSize),
+                    fileSizeBytes = fileSize,
+                    pageCount = pageFiles.size,
+                    savedFolderText = "Documents/Adeel PDF/$targetFileName"
+                )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                _uiState.value = _uiState.value.copy(isSaving = false)
+                throw e
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isSaving = false,
+                    errorMessage = e.localizedMessage ?: "Failed to save scanned document"
+                )
+            }
+        }
+    }
+    /** Makes a safe "<name>.pdf" from what the user typed. */
+    private fun safePdfName(title: String): String {
+        val cleaned = title.trim().replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "_").trim('.', ' ').take(80)
+        val base = if (cleaned.isEmpty()) "Scanned_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) else cleaned
+        return if (base.endsWith(".pdf", ignoreCase = true)) base else "$base.pdf"
     }
 
     fun processAndSaveScan(tempPdfUri: Uri, pageCount: Int) {
@@ -184,6 +247,7 @@ class ScanViewModel @Inject constructor(
                     savedPdfUri = savedMediaStoreUri,
                     fileName = targetFileName,
                     fileSizeText = formattedSize,
+                    fileSizeBytes = fileSize,
                     pageCount = pageCount,
                     savedFolderText = "Documents/Adeel PDF/$targetFileName"
                 )

@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.adeelit.pdf.core.backup.GoogleDriveBackupManager
 import com.adeelit.pdf.core.work.SyncWorker
 import com.adeelit.pdf.data.repository.AppTheme
+import com.adeelit.pdf.core.scan.ScanFilter
+import com.adeelit.pdf.core.scan.ScanQuality
 import com.adeelit.pdf.data.repository.UserPreferencesRepository
 import com.adeelit.pdf.domain.model.UserProfile
 import com.adeelit.pdf.domain.repository.AuthRepository
@@ -15,7 +17,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import android.net.Uri
 import com.adeelit.pdf.core.backup.LocalBackupManager
@@ -38,6 +43,14 @@ class SettingsViewModel @Inject constructor(
 
     private val _localUiState = MutableStateFlow(SettingsUiState())
 
+    private val isBackupRunningFlow = WorkManager.getInstance(application)
+        .getWorkInfosForUniqueWorkFlow(SyncWorker.WORK_NAME)
+        .map { infos ->
+            // A job waiting for its first run, or running now. A job in retry backoff is a failed
+            // attempt, so the status line shows "Backup failed" instead of spinning forever.
+            infos.any { it.state == WorkInfo.State.RUNNING || (it.state == WorkInfo.State.ENQUEUED && it.runAttemptCount == 0) }
+        }
+
     val uiState: StateFlow<SettingsUiState> = combine(
         _localUiState,
         preferencesRepository.appTheme,
@@ -45,7 +58,9 @@ class SettingsViewModel @Inject constructor(
         preferencesRepository.appLockEnabled,
         authRepository.currentUser,
         preferencesRepository.lastSuccessfulSyncAt,
-        preferencesRepository.lastSyncFailed
+        preferencesRepository.lastSyncFailed,
+        preferencesRepository.notifyOnComplete,
+        isBackupRunningFlow
     ) { flows: Array<Any?> ->
         val localState = flows[0] as SettingsUiState
         val theme = flows[1] as AppTheme
@@ -54,6 +69,8 @@ class SettingsViewModel @Inject constructor(
         val userProfile = flows[4] as? UserProfile
         val lastSyncAt = flows[5] as Long
         val syncFailed = flows[6] as Boolean
+        val notifyOnComplete = flows[7] as Boolean
+        val backupRunning = flows[8] as Boolean
 
         val profile = userProfile ?: UserProfile(uid = "GUEST", displayName = "Guest User", email = null, photoUrl = null, isGuest = true)
         val backupText = when {
@@ -76,7 +93,9 @@ class SettingsViewModel @Inject constructor(
             currentLanguage = language,
             appLockEnabled = appLock,
             userProfile = profile,
-            backupStatusText = if (localState.syncStatus is SyncStatus.Syncing) "Backing up…" else backupText
+            notificationsEnabled = notifyOnComplete,
+            isBackupRunning = backupRunning,
+            backupStatusText = if (backupRunning && !profile.isGuest) "Backing up…" else backupText
         )
     }.stateIn(
         scope = viewModelScope,
@@ -207,28 +226,44 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** Starts a real backup of the file list now. The status line follows the actual WorkManager job. */
     fun performCloudSync() {
-        viewModelScope.launch {
-            _localUiState.update { it.copy(syncStatus = SyncStatus.Syncing, backupStatusText = "Backing up…") }
-            try {
-                SyncWorker.enqueueSync(getApplication())
-                _localUiState.update {
-                    it.copy(
-                        syncStatus = SyncStatus.Success("Sync enqueued"),
-                        backupStatusText = "Backed up · Just now",
-                        userMessage = "Cloud Sync Enqueued!"
-                    )
-                }
-            } catch (error: Exception) {
-                _localUiState.update {
-                    it.copy(
-                        syncStatus = SyncStatus.Error(error.localizedMessage ?: "Cloud sync failed"),
-                        backupStatusText = "Backup failed · Retry",
-                        userMessage = error.localizedMessage ?: "Cloud sync failed"
-                    )
-                }
-            }
+        if (uiState.value.userProfile.isGuest) {
+            _localUiState.update { it.copy(userMessage = "Sign in with your university account to back up.") }
+            return
         }
+        SyncWorker.enqueueSync(getApplication(), replace = true)
+    }
+
+    val scannerSettings: StateFlow<ScannerSettings> = combine(
+        preferencesRepository.scanAutoCapture,
+        preferencesRepository.scanQuality,
+        preferencesRepository.scanDefaultFilter
+    ) { auto, quality, filter ->
+        ScannerSettings(
+            autoCapture = auto,
+            quality = ScanQuality.fromName(quality),
+            filter = runCatching { ScanFilter.valueOf(filter) }.getOrDefault(ScanFilter.ENHANCED)
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScannerSettings())
+
+    fun setScanAutoCapture(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setScanAutoCapture(enabled) }
+    }
+
+    fun setScanQuality(quality: ScanQuality) {
+        viewModelScope.launch { preferencesRepository.setScanQuality(quality.name) }
+    }
+
+    fun setScanFilter(filter: ScanFilter) {
+        viewModelScope.launch { preferencesRepository.setScanDefaultFilter(filter.name) }
+    }
+    fun setNotifyOnComplete(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setNotifyOnComplete(enabled) }
+    }
+
+    fun showMessage(message: String) {
+        _localUiState.update { it.copy(userMessage = message) }
     }
 
     fun showClearCacheDialog() {
@@ -271,24 +306,13 @@ class SettingsViewModel @Inject constructor(
 
     fun exportLocalBackup(uri: Uri) {
         viewModelScope.launch {
-            _localUiState.update { it.copy(backupStatusText = "Exporting backup...") }
             val result = localBackupManager.exportBackup(uri)
             result.fold(
                 onSuccess = {
-                    _localUiState.update {
-                        it.copy(
-                            backupStatusText = "Backed up · Just now",
-                            userMessage = "Local backup exported successfully!"
-                        )
-                    }
+                    _localUiState.update { it.copy(userMessage = "Backup file saved.") }
                 },
                 onFailure = { error ->
-                    _localUiState.update {
-                        it.copy(
-                            backupStatusText = "Export failed",
-                            userMessage = "Export failed: ${error.localizedMessage}"
-                        )
-                    }
+                    _localUiState.update { it.copy(userMessage = "Could not save the backup file.") }
                 }
             )
         }
@@ -307,26 +331,23 @@ class SettingsViewModel @Inject constructor(
     fun performRestore() {
         val uri = pendingRestoreUri ?: return
         viewModelScope.launch {
-            _localUiState.update { it.copy(showRestoreConfirmDialog = false, backupStatusText = "Restoring backup...") }
+            _localUiState.update { it.copy(showRestoreConfirmDialog = false) }
             val result = localBackupManager.validateAndRestoreBackup(uri)
             result.fold(
                 onSuccess = {
-                    _localUiState.update {
-                        it.copy(
-                            backupStatusText = "Backed up · Restored",
-                            userMessage = "Backup restored successfully! History and data updated."
-                        )
-                    }
+                    _localUiState.update { it.copy(userMessage = "Backup file imported. Your history is updated.") }
                 },
                 onFailure = { error ->
-                    _localUiState.update {
-                        it.copy(
-                            backupStatusText = "Restore failed",
-                            userMessage = "Restore failed: ${error.localizedMessage}"
-                        )
-                    }
+                    _localUiState.update { it.copy(userMessage = "This file is not a valid Adeel PDF backup.") }
                 }
             )
         }
     }
 }
+
+/** Scanner choices shown in Settings. */
+data class ScannerSettings(
+    val autoCapture: Boolean = true,
+    val quality: ScanQuality = ScanQuality.BALANCED,
+    val filter: ScanFilter = ScanFilter.ENHANCED
+)

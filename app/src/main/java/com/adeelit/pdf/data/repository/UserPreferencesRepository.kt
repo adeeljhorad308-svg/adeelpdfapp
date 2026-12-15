@@ -76,6 +76,43 @@ class UserPreferencesRepository @Inject constructor(
         preferences[LAST_SYNC_FAILED_KEY] ?: false
     }
 
+    private val NOTIFY_ON_COMPLETE_KEY = booleanPreferencesKey("notify_on_complete")
+
+    /** Show a notification when a task finishes while the app is in the background. On by default. */
+    val notifyOnComplete: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[NOTIFY_ON_COMPLETE_KEY] ?: true
+    }
+
+    suspend fun setNotifyOnComplete(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[NOTIFY_ON_COMPLETE_KEY] = enabled
+        }
+    }
+
+    private val SCAN_AUTO_CAPTURE_KEY = booleanPreferencesKey("scan_auto_capture")
+    private val SCAN_QUALITY_KEY = stringPreferencesKey("scan_quality")
+    private val SCAN_FILTER_KEY = stringPreferencesKey("scan_default_filter")
+
+    /** Scanner takes the photo by itself when a document is steady. On by default. */
+    val scanAutoCapture: Flow<Boolean> = context.dataStore.data.map { it[SCAN_AUTO_CAPTURE_KEY] ?: true }
+
+    /** Name of a ScanQuality value (SMALL, BALANCED, HIGH). */
+    val scanQuality: Flow<String> = context.dataStore.data.map { it[SCAN_QUALITY_KEY] ?: "BALANCED" }
+
+    /** Name of a ScanFilter value used for new pages. */
+    val scanDefaultFilter: Flow<String> = context.dataStore.data.map { it[SCAN_FILTER_KEY] ?: "ENHANCED" }
+
+    suspend fun setScanAutoCapture(enabled: Boolean) {
+        context.dataStore.edit { it[SCAN_AUTO_CAPTURE_KEY] = enabled }
+    }
+
+    suspend fun setScanQuality(name: String) {
+        context.dataStore.edit { it[SCAN_QUALITY_KEY] = name }
+    }
+
+    suspend fun setScanDefaultFilter(name: String) {
+        context.dataStore.edit { it[SCAN_FILTER_KEY] = name }
+    }
     suspend fun setAppTheme(theme: AppTheme) {
         context.dataStore.edit { preferences ->
             preferences[THEME_KEY] = theme.name

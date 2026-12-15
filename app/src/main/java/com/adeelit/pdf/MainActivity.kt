@@ -55,6 +55,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.adeelit.pdf.core.common.AppForegroundState
 import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.theme.AdeelPdfTheme
 import com.adeelit.pdf.core.files.ShareHelper
@@ -85,6 +86,7 @@ import com.adeelit.pdf.feature.sign.SignScreen
 import com.adeelit.pdf.feature.protect.ProtectScreen
 import com.adeelit.pdf.feature.rotate.RotateScreen
 import com.adeelit.pdf.feature.scan.ScanScreen
+import com.adeelit.pdf.feature.settings.LegalDocumentScreen
 import com.adeelit.pdf.feature.settings.PrivacyScreen
 import com.adeelit.pdf.feature.settings.SettingsScreen
 import com.adeelit.pdf.feature.split.SplitScreen
@@ -116,6 +118,7 @@ class MainActivity : FragmentActivity() {
 
     private val mainViewModel: MainViewModel by viewModels()
     private val incomingUriState = mutableStateOf<Uri?>(null)
+    private val launchScanState = mutableStateOf(false)
     private var backgroundTimestamp = 0L
     private var isAuthenticating = false
 
@@ -126,6 +129,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
 
         incomingUriState.value = extractIncomingUri(intent)
+        launchScanState.value = intent?.action == ACTION_SCAN
 
         setContent {
             val themeState by mainViewModel.appTheme.collectAsStateWithLifecycle()
@@ -140,18 +144,27 @@ class MainActivity : FragmentActivity() {
             windowInsetsController.isAppearanceLightStatusBars = !isDarkTheme
 
             val incomingUri by incomingUriState
+            val launchScan by launchScanState
 
             AdeelPdfTheme(darkTheme = isDarkTheme) {
                 MainAppContent(
                     mainViewModel = mainViewModel,
-                    incomingUri = incomingUri
+                    incomingUri = incomingUri,
+                    launchScan = launchScan,
+                    onLaunchScanHandled = { launchScanState.value = false }
                 )
             }
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        AppForegroundState.onActivityStarted()
+    }
+
     override fun onStop() {
         super.onStop()
+        AppForegroundState.onActivityStopped()
         backgroundTimestamp = System.currentTimeMillis()
     }
 
@@ -202,6 +215,12 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         incomingUriState.value = extractIncomingUri(intent)
+        launchScanState.value = intent.action == ACTION_SCAN
+    }
+
+    companion object {
+        /** Sent by the launcher shortcut and the home-screen widget to open the document scanner. */
+        const val ACTION_SCAN = "com.adeelit.pdf.action.SCAN"
     }
 
     private fun extractIncomingUri(intent: Intent?): Uri? {
@@ -329,7 +348,9 @@ fun AppLockedOverlay(onUnlockClick: () -> Unit) {
 fun MainAppContent(
     mainViewModel: MainViewModel = hiltViewModel(),
     navController: NavHostController = rememberNavController(),
-    incomingUri: Uri? = null
+    incomingUri: Uri? = null,
+    launchScan: Boolean = false,
+    onLaunchScanHandled: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val appLockEnabled by mainViewModel.appLockEnabled.collectAsStateWithLifecycle(initialValue = false)
@@ -415,6 +436,15 @@ fun MainAppContent(
     LaunchedEffect(incomingUri) {
         incomingUri?.let { uri ->
             navController.navigate(ViewerRoute(uriString = uri.toString())) {
+                launchSingleTop = true
+            }
+        }
+    }
+
+    LaunchedEffect(launchScan) {
+        if (launchScan) {
+            onLaunchScanHandled()
+            navController.navigate(ScanRoute) {
                 launchSingleTop = true
             }
         }
@@ -572,6 +602,15 @@ fun MainAppContent(
 
         composable<PrivacyRoute> {
             PrivacyScreen(
+                onBackClick = { navController.popBackStack() },
+                onOpenDocument = { documentId -> navController.navigate(LegalRoute(documentId)) }
+            )
+        }
+
+        composable<LegalRoute> { backStackEntry ->
+            val route: LegalRoute = backStackEntry.toRoute()
+            LegalDocumentScreen(
+                documentId = route.documentId,
                 onBackClick = { navController.popBackStack() }
             )
         }

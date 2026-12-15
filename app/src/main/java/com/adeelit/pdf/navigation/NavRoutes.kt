@@ -15,6 +15,9 @@ object SettingsRoute
 object PrivacyRoute
 
 @Serializable
+data class LegalRoute(val documentId: String)
+
+@Serializable
 object AuthRoute
 
 @Serializable

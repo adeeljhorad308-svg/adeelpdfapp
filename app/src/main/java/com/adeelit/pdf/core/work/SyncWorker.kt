@@ -22,7 +22,7 @@ class SyncWorker @AssistedInject constructor(
         return try {
             val result = cloudSyncRepository.performFullSync()
             if (result.isSuccess) {
-                preferencesRepository.setLastSuccessfulSyncAt()
+                // CloudSyncRepository records the sync time itself, and only for real (signed-in) syncs.
                 Result.success()
             } else {
                 preferencesRepository.setLastSyncFailed(true)
@@ -37,8 +37,25 @@ class SyncWorker @AssistedInject constructor(
 
     companion object {
         const val WORK_NAME = "AdeelPdfSyncWork"
+        const val PERIODIC_WORK_NAME = "AdeelPdfPeriodicSyncWork"
 
-        fun enqueueSync(context: Context) {
+        /** Automatic backup: once a day on any network. Does nothing for guests. */
+        fun schedulePeriodic(context: Context) {
+            val constraints = androidx.work.Constraints.Builder()
+                .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
+                .build()
+            val request = androidx.work.PeriodicWorkRequestBuilder<SyncWorker>(1, java.util.concurrent.TimeUnit.DAYS)
+                .setConstraints(constraints)
+                .build()
+            androidx.work.WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                PERIODIC_WORK_NAME,
+                androidx.work.ExistingPeriodicWorkPolicy.KEEP,
+                request
+            )
+        }
+
+        /** [replace] restarts a queued or failing job right now (used by the Back up now button). */
+        fun enqueueSync(context: Context, replace: Boolean = false) {
             val constraints = androidx.work.Constraints.Builder()
                 .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
                 .build()
@@ -55,7 +72,7 @@ class SyncWorker @AssistedInject constructor(
             androidx.work.WorkManager.getInstance(context)
                 .enqueueUniqueWork(
                     WORK_NAME,
-                    androidx.work.ExistingWorkPolicy.KEEP,
+                    if (replace) androidx.work.ExistingWorkPolicy.REPLACE else androidx.work.ExistingWorkPolicy.KEEP,
                     workRequest
                 )
         }

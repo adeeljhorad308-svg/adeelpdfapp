@@ -1,6 +1,7 @@
 package com.adeelit.pdf
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -18,7 +19,7 @@ class HomeRouteNavigationTest {
     fun tapMergeTileFromHome_doesNotCrash() {
         composeTestRule.waitForIdle()
         val mergeNode = composeTestRule.onNodeWithText("Merge PDF", substring = true, ignoreCase = true)
-        if (mergeNode.exists()) {
+        if (composeTestRule.onAllNodesWithText("Merge PDF", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()) {
             mergeNode.performClick()
             composeTestRule.waitForIdle()
         }
@@ -28,7 +29,7 @@ class HomeRouteNavigationTest {
     fun tapProtectTileFromHome_doesNotCrash() {
         composeTestRule.waitForIdle()
         val protectNode = composeTestRule.onNodeWithText("Protect PDF", substring = true, ignoreCase = true)
-        if (protectNode.exists()) {
+        if (composeTestRule.onAllNodesWithText("Protect PDF", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()) {
             protectNode.performClick()
             composeTestRule.waitForIdle()
         }

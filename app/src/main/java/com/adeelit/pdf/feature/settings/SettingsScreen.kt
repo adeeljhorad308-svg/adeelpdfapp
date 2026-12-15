@@ -1,6 +1,12 @@
 package com.adeelit.pdf.feature.settings
 import androidx.compose.ui.res.painterResource
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.adeelit.pdf.BuildConfig
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -42,6 +48,28 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    var permissionTick by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        permissionTick++
+        onPauseOrDispose { }
+    }
+    val hasNotificationPermission = remember(permissionTick) {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+    val notificationsOn = uiState.notificationsEnabled && hasNotificationPermission
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        permissionTick++
+        if (granted) {
+            viewModel.setNotifyOnComplete(true)
+        } else {
+            viewModel.showMessage("Notifications are blocked. Allow them in Android settings to get task alerts.")
+        }
+    }
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
@@ -98,6 +126,70 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(Dimens.SpaceMd))
                         Text(text = label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        }
+    }
+
+    val scanner by viewModel.scannerSettings.collectAsStateWithLifecycle()
+    var scanDialog by remember { mutableStateOf<String?>(null) }
+
+    if (scanDialog == "quality") {
+        AdeelDialog(
+            title = "PDF quality",
+            message = "Long scans are kept under about 90 MB automatically.",
+            onDismissRequest = { scanDialog = null },
+            dismissText = "Close",
+            confirmText = null,
+            onConfirm = null
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)) {
+                com.adeelit.pdf.core.scan.ScanQuality.entries.forEach { quality ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { viewModel.setScanQuality(quality); scanDialog = null }
+                            .padding(vertical = Dimens.SpaceSm),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = scanner.quality == quality, onClick = { viewModel.setScanQuality(quality); scanDialog = null })
+                        Spacer(modifier = Modifier.width(Dimens.SpaceMd))
+                        Column {
+                            Text(text = quality.label, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                text = quality.description,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (scanDialog == "filter") {
+        AdeelDialog(
+            title = "Default filter",
+            message = "Used for new pages. You can change it for each page while reviewing.",
+            onDismissRequest = { scanDialog = null },
+            dismissText = "Close",
+            confirmText = null,
+            onConfirm = null
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceXs)) {
+                com.adeelit.pdf.core.scan.ScanFilter.entries.forEach { filter ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { viewModel.setScanFilter(filter); scanDialog = null }
+                            .padding(vertical = Dimens.SpaceSm),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = scanner.filter == filter, onClick = { viewModel.setScanFilter(filter); scanDialog = null })
+                        Spacer(modifier = Modifier.width(Dimens.SpaceMd))
+                        Text(text = filter.label, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }
@@ -332,9 +424,9 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(Dimens.SpaceLg))
             }
 
-            // GENERAL
+            // PREFERENCES
             item {
-                SectionHeader(title = "GENERAL")
+                SectionHeader(title = "PREFERENCES")
                 Spacer(modifier = Modifier.height(8.dp))
                 SettingsGroup {
                     SettingsRow(
@@ -350,17 +442,133 @@ fun SettingsScreen(
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_notifications,
+                        title = "Task alerts",
+                        subtitle = if (notificationsOn) {
+                            "Notify me when a task finishes while I'm away"
+                        } else {
+                            "Off · You won't be notified"
+                        },
+                        trailingContent = {
+                            AdeelSwitch(
+                                checked = notificationsOn,
+                                onCheckedChange = { enable ->
+                                    if (enable && !hasNotificationPermission) {
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        }
+                                    } else {
+                                        viewModel.setNotifyOnComplete(enable)
+                                    }
+                                }
+                            )
+                        }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    SettingsRow(
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_tune,
+                        title = "Notification settings",
+                        subtitle = "Sound and channels in Android settings",
+                        onClick = {
+                            val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            }
+                            try {
+                                context.startActivity(intent)
+                            } catch (_: ActivityNotFoundException) {
+                                viewModel.showMessage("Could not open notification settings.")
+                            }
+                        },
+                        showChevron = true
+                    )
+                }
+                Spacer(modifier = Modifier.height(Dimens.SpaceLg))
+            }
+
+            // SCANNER
+            item {
+                SectionHeader(title = "SCANNER")
+                Spacer(modifier = Modifier.height(8.dp))
+                SettingsGroup {
+                    SettingsRow(
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_document_scanner,
+                        title = "Auto capture",
+                        subtitle = if (scanner.autoCapture) {
+                            "Takes the photo when a document is steady"
+                        } else {
+                            "Off · You press the shutter and set the corners"
+                        },
+                        trailingContent = {
+                            AdeelSwitch(checked = scanner.autoCapture, onCheckedChange = viewModel::setScanAutoCapture)
+                        }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    SettingsRow(
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_high_quality,
+                        title = "PDF quality",
+                        subtitle = "${scanner.quality.label} · ${scanner.quality.description}",
+                        onClick = { scanDialog = "quality" },
+                        showChevron = true
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    SettingsRow(
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_palette,
+                        title = "Default filter",
+                        subtitle = scanner.filter.label,
+                        onClick = { scanDialog = "filter" },
+                        showChevron = true
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    SettingsRow(
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_apps,
+                        title = "Add scan widget",
+                        subtitle = "One tap on your home screen opens the scanner",
+                        onClick = {
+                            if (!com.adeelit.pdf.widget.ScanPinHelper.requestWidget(context)) {
+                                viewModel.showMessage("Your launcher cannot add widgets from here. Long-press the home screen, choose Widgets, then Adeel PDF.")
+                            }
+                        },
+                        showChevron = true
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    SettingsRow(
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_open_in_new,
+                        title = "Add scan shortcut",
+                        subtitle = "Put a Scan icon on your home screen",
+                        onClick = {
+                            if (!com.adeelit.pdf.widget.ScanPinHelper.requestShortcut(context)) {
+                                viewModel.showMessage("Your launcher cannot add shortcuts from here. Long-press the Adeel PDF icon and drag Scan to the home screen.")
+                            }
+                        },
+                        showChevron = true
+                    )
+                }
+                Spacer(modifier = Modifier.height(Dimens.SpaceLg))
+            }
+
+            // FILES & STORAGE
+            item {
+                SectionHeader(title = "FILES & STORAGE")
+                Spacer(modifier = Modifier.height(8.dp))
+                SettingsGroup {
+                    SettingsRow(
+                        icon = com.adeelit.pdf.R.drawable.ic_sym_folder,
+                        title = stringResource(id = R.string.settings_save_location),
+                        subtitle = "Documents/Adeel PDF · Tap to open the folder",
+                        onClick = {
+                            if (!openSaveFolder(context)) {
+                                viewModel.showMessage("Open the Files app and look in Documents > Adeel PDF.")
+                            }
+                        },
+                        showChevron = true
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    SettingsRow(
                         icon = com.adeelit.pdf.R.drawable.ic_sym_delete,
                         title = "Recently Deleted",
                         subtitle = "View and restore deleted files",
                         onClick = onRecentlyDeletedClick,
                         showChevron = true
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                    SettingsRow(
-                        icon = com.adeelit.pdf.R.drawable.ic_sym_folder,
-                        title = stringResource(id = R.string.settings_save_location),
-                        subtitle = stringResource(id = R.string.settings_save_location_value)
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
@@ -374,15 +582,50 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(Dimens.SpaceLg))
             }
 
-            // BACKUP & RESTORE
+            // CLOUD BACKUP (automatic, university account)
             item {
-                SectionHeader(title = "BACKUP & RESTORE")
+                SectionHeader(title = "CLOUD BACKUP")
+                Spacer(modifier = Modifier.height(8.dp))
+                SettingsGroup {
+                    if (uiState.userProfile.isGuest) {
+                        SettingsRow(
+                            icon = com.adeelit.pdf.R.drawable.ic_sym_cloud_off,
+                            title = "Automatic backup is off",
+                            subtitle = "Sign in with your university account to back up your file list and restore it on a new phone",
+                            onClick = onSignInClick,
+                            showChevron = true
+                        )
+                    } else {
+                        SettingsRow(
+                            icon = if (uiState.backupStatusText.contains("failed", ignoreCase = true)) {
+                                com.adeelit.pdf.R.drawable.ic_sym_cloud_off
+                            } else {
+                                com.adeelit.pdf.R.drawable.ic_sym_cloud_done
+                            },
+                            title = "Automatic backup",
+                            subtitle = uiState.backupStatusText + " · Your file list only, never the files"
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                        SettingsRow(
+                            icon = com.adeelit.pdf.R.drawable.ic_sym_cloud_sync,
+                            title = "Back up now",
+                            subtitle = if (uiState.isBackupRunning) "Backing up…" else "Needs an internet connection",
+                            onClick = { if (!uiState.isBackupRunning) viewModel.performCloudSync() }
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(Dimens.SpaceLg))
+            }
+
+            // BACKUP FILE (manual export / import)
+            item {
+                SectionHeader(title = "BACKUP FILE")
                 Spacer(modifier = Modifier.height(8.dp))
                 SettingsGroup {
                     SettingsRow(
                         icon = com.adeelit.pdf.R.drawable.ic_sym_cloud_upload,
-                        title = "Export Backup",
-                        subtitle = "Save a ZIP backup of history and settings",
+                        title = "Export backup file",
+                        subtitle = "Save your history and settings as a ZIP file you keep",
                         onClick = {
                             exportBackupLauncher.launch("adeel_pdf_backup_${System.currentTimeMillis()}.zip")
                         },
@@ -391,8 +634,8 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
                         icon = com.adeelit.pdf.R.drawable.ic_sym_history,
-                        title = "Restore Backup",
-                        subtitle = "Restore history and settings from backup file",
+                        title = "Import backup file",
+                        subtitle = "Replace your history and settings from a ZIP backup",
                         onClick = {
                             restoreBackupLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "*/*"))
                         },
@@ -410,7 +653,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = com.adeelit.pdf.R.drawable.ic_sym_lock,
                         title = "App Lock",
-                        subtitle = "Biometric prompt on app open",
+                        subtitle = "Ask for fingerprint, face or screen lock on open",
                         trailingContent = {
                             AdeelSwitch(
                                 checked = uiState.appLockEnabled,
@@ -421,8 +664,8 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
                         icon = com.adeelit.pdf.R.drawable.ic_sym_shield,
-                        title = "Privacy",
-                        subtitle = "Your data, privacy policy and terms",
+                        title = "Privacy & legal",
+                        subtitle = "Privacy Policy, Terms of Service, permissions",
                         onClick = onPrivacyClick,
                         showChevron = true
                     )
@@ -433,11 +676,12 @@ fun SettingsScreen(
             // ABOUT
             item {
                 SectionHeader(title = "ABOUT")
+                Spacer(modifier = Modifier.height(8.dp))
                 SettingsGroup {
                     SettingsRow(
                         icon = com.adeelit.pdf.R.drawable.ic_sym_info,
                         title = stringResource(id = R.string.settings_about_app),
-                        subtitle = "Version 1.1.0",
+                        subtitle = "Version ${BuildConfig.VERSION_NAME}",
                         onClick = onAboutClick,
                         showChevron = true
                     )
@@ -456,8 +700,26 @@ fun SettingsScreen(
                             } catch (_: ActivityNotFoundException) {}
                         }
                     )
-                }
-            }
+                }            }
         }
+    }
+}
+
+/** Opens Documents/Adeel PDF in the system Files app. Returns false when no app can show it. */
+private fun openSaveFolder(context: android.content.Context): Boolean {
+    val folderUri = Uri.parse(
+        "content://com.android.externalstorage.documents/document/primary%3ADocuments%2FAdeel%20PDF"
+    )
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(folderUri, "vnd.android.document/directory")
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    return try {
+        context.startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
     }
 }

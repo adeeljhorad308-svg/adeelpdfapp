@@ -186,4 +186,16 @@
     <!-- Accessibility content descriptions -->
     <string name="cd_logo">Adeel PDF Logo</string>
     <string name="cd_clear_search">Clear search text</string>
+
+    <!-- Notifications, shortcut and widget -->
+    <string name="notification_done_title">Your file is ready</string>
+    <string name="notification_channel_done">Task finished</string>
+    <string name="notification_channel_done_desc">Tells you when a PDF task finishes while you are away from the app</string>
+    <string name="shortcut_scan_short">Scan</string>
+    <string name="shortcut_scan_long">Scan a document</string>
+    <string name="widget_scan_title">Scan document</string>
+    <string name="widget_scan_subtitle">Tap to open the camera</string>
+    <string name="pin_widget_added">Scan widget added to your home screen</string>
+    <string name="pin_shortcut_added">Scan shortcut added to your home screen</string>
+    <string name="widget_scan_description">Opens the document scanner in one tap</string>
 </resources>

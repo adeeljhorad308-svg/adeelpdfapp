@@ -1,18 +1,27 @@
 package com.adeelit.pdf.feature.scan
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,131 +30,100 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.adeelit.pdf.core.designsystem.component.AdeelTopBar
+import com.adeelit.pdf.R
+import com.adeelit.pdf.core.designsystem.component.ConfirmDialog
+import com.adeelit.pdf.core.designsystem.component.PrimaryButton
 import com.adeelit.pdf.core.designsystem.component.ProcessingScreen
 import com.adeelit.pdf.core.designsystem.component.ResultScreen
+import com.adeelit.pdf.core.designsystem.component.SecondaryButton
+import com.adeelit.pdf.core.designsystem.theme.Dimens
 import com.adeelit.pdf.core.files.ShareHelper
 import com.adeelit.pdf.domain.model.JobOutput
 import com.adeelit.pdf.domain.model.ToolType
-import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
-import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
-import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 
+/**
+ * Scan to PDF with the app's own camera: live document outline, auto-capture when steady,
+ * crop, filters and PDF export. Everything happens on the phone.
+ */
 @Composable
 fun ScanScreen(
     onBackClick: () -> Unit,
     onOpenPdf: (Uri) -> Unit,
     onCompressPdf: (Uri) -> Unit = {},
     modifier: Modifier = Modifier,
-    viewModel: ScanViewModel = hiltViewModel()
+    viewModel: ScanViewModel = hiltViewModel(),
+    session: ScanSessionViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val saveState by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by session.state.collectAsStateWithLifecycle()
 
-    var hasLaunchedScanner by remember { mutableStateOf(false) }
+    var useGoogleScanner by remember { mutableStateOf(false) }
+    var hasPermission by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+    }
+    var askedOnce by remember { mutableStateOf(false) }
+    var confirmDiscard by remember { mutableStateOf(false) }
 
-    val scannerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartIntentSenderForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            val scanningResult = GmsDocumentScanningResult.fromActivityResultIntent(result.data)
-            val pages = scanningResult?.pages
-            val pdf = scanningResult?.pdf
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        hasPermission = granted
+    }
 
-            if (pages != null && pages.isNotEmpty()) {
-                val imageUris = pages.map { it.imageUri }
-                viewModel.createMultiPagePdfFromScan(imageUris)
-            } else if (pdf != null) {
-                val count = pdf.pageCount
-                viewModel.processAndSaveScan(pdf.uri, count)
-            } else {
-                onBackClick()
-            }
-        } else {
-            onBackClick()
+    LaunchedEffect(Unit) {
+        if (!hasPermission && !askedOnce) {
+            askedOnce = true
+            permissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
-    fun launchMlKitScanner() {
-        val options = GmsDocumentScannerOptions.Builder()
-            .setGalleryImportAllowed(true)
-            .setPageLimit(50)
-            .setResultFormats(
-                GmsDocumentScannerOptions.RESULT_FORMAT_JPEG,
-                GmsDocumentScannerOptions.RESULT_FORMAT_PDF
-            )
-            .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
-            .build()
-
-        val activity = context as? Activity
-        if (activity == null) {
-            onBackClick()
-            return
-        }
-
-        GmsDocumentScanning.getClient(options)
-            .getStartScanIntent(activity)
-            .addOnSuccessListener { intentSender ->
-                scannerLauncher.launch(IntentSenderRequest.Builder(intentSender).build())
-            }
-            .addOnFailureListener { e ->
-                val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-                val network = connectivityManager?.activeNetwork
-                val caps = connectivityManager?.getNetworkCapabilities(network)
-                val isOnline = caps != null && (
-                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
-                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
-                )
-
-                val errorMsg = if (!isOnline) {
-                    "Connect to the internet once to set up the scanner"
-                } else {
-                    e.localizedMessage ?: "Failed to launch document scanner"
-                }
-                Toast.makeText(context, errorMsg, Toast.LENGTH_LONG).show()
-                onBackClick()
-            }
-    }
-
-    LaunchedEffect(uiState.savedPdfUri, uiState.isSaving) {
-        if (uiState.savedPdfUri == null && !uiState.isSaving && !hasLaunchedScanner) {
-            hasLaunchedScanner = true
-            launchMlKitScanner()
+    LaunchedEffect(state.message) {
+        state.message?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            session.clearMessage()
         }
     }
 
-    if (uiState.isSaving) {
+    if (useGoogleScanner) {
+        GoogleScanScreen(
+            onBackClick = { useGoogleScanner = false; onBackClick() },
+            onOpenPdf = onOpenPdf,
+            onCompressPdf = onCompressPdf,
+            modifier = modifier,
+            viewModel = viewModel
+        )
+        return
+    }
+
+    // ---- Saving and result ----
+    if (saveState.isSaving) {
         ProcessingScreen(
-            title = "Generating Document",
-            icon = com.adeelit.pdf.R.drawable.ic_sym_document_scanner,
-            progressPercent = uiState.saveProgressPercent,
+            title = "Creating PDF",
+            icon = R.drawable.ic_sym_document_scanner,
+            progressPercent = saveState.saveProgressPercent,
             statusText = "Saving to Documents/Adeel PDF...",
             onCancelClick = { viewModel.cancelSave() }
         )
         return
     }
-
-    val savedUri = uiState.savedPdfUri
+    val savedUri = saveState.savedPdfUri
     if (savedUri != null) {
         val jobOutput = JobOutput(
             jobId = "scan_result",
             toolType = ToolType.SCAN,
             outputUri = savedUri,
             localFilePath = savedUri.toString(),
-            outputFileName = uiState.fileName,
-            pageCount = uiState.pageCount,
-            fileSize = 0L,
+            outputFileName = saveState.fileName,
+            pageCount = saveState.pageCount,
+            fileSize = saveState.fileSizeBytes,
             executionTimeMs = 0L
         )
-
         ResultScreen(
             jobOutput = jobOutput,
             title = "Document saved",
@@ -156,17 +134,141 @@ fun ScanScreen(
             onCompressClick = { onCompressPdf(savedUri) },
             onRenameConfirm = { newName -> viewModel.renameScan(newName) },
             onHomeClick = {
-                hasLaunchedScanner = false
                 viewModel.resetState()
+                session.reset()
             },
             modifier = modifier
         )
-    } else {
-        Scaffold(
-            topBar = { AdeelTopBar(title = "Scan Document", onBackClick = onBackClick) },
-            modifier = modifier.fillMaxSize()
-        ) { innerPadding ->
-            Box(modifier = Modifier.padding(innerPadding).fillMaxSize(), contentAlignment = Alignment.Center) {}
+        return
+    }
+    state.renderProgress?.let { progress ->
+        ProcessingScreen(
+            title = "Preparing pages",
+            icon = R.drawable.ic_sym_document_scanner,
+            progressPercent = progress,
+            statusText = "Straightening and cleaning up your pages...",
+            onCancelClick = { session.cancelRender() }
+        )
+        return
+    }
+
+    // ---- Camera permission ----
+    if (!hasPermission) {
+        CameraPermissionContent(
+            onAllow = {
+                val activity = context as? Activity
+                val blocked = askedOnce && activity != null &&
+                    !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
+                if (blocked) {
+                    openAppSettings(context)
+                } else {
+                    askedOnce = true
+                    permissionLauncher.launch(Manifest.permission.CAMERA)
+                }
+            },
+            onUseGoogleScanner = { useGoogleScanner = true },
+            onBackClick = onBackClick,
+            modifier = modifier
+        )
+        return
+    }
+
+    val hasWork = state.pages.isNotEmpty()
+    fun leave() {
+        if (hasWork) confirmDiscard = true else onBackClick()
+    }
+
+    when (state.stage) {
+        ScanStage.CAMERA -> {
+            BackHandler { leave() }
+            ScanCameraContent(
+                session = session,
+                state = state,
+                onClose = { leave() },
+                onUseGoogleScanner = { useGoogleScanner = true },
+                modifier = modifier
+            )
+        }
+        ScanStage.REVIEW -> {
+            BackHandler { if (hasWork) session.backToCamera() else onBackClick() }
+            ScanReviewContent(
+                session = session,
+                state = state,
+                onSave = {
+                    session.renderAllPages { files, title -> viewModel.createPdfFromPreparedPages(files, title) }
+                },
+                modifier = modifier
+            )
+        }
+        ScanStage.CROP -> {
+            BackHandler { session.closeCrop() }
+            ScanCropContent(session = session, state = state, modifier = modifier)
         }
     }
+
+    if (confirmDiscard) {
+        ConfirmDialog(
+            title = "Discard this scan?",
+            message = "The pages you scanned will be deleted.",
+            confirmText = "Discard",
+            isDestructive = true,
+            onConfirm = {
+                confirmDiscard = false
+                session.reset()
+                onBackClick()
+            },
+            onDismiss = { confirmDiscard = false }
+        )
+    }
+}
+
+@Composable
+private fun CameraPermissionContent(
+    onAllow: () -> Unit,
+    onUseGoogleScanner: () -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BackHandler(onBack = onBackClick)
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .systemBarsPadding()
+            .padding(horizontal = Dimens.SpaceXl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_sym_photo_camera),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(Dimens.IconContainerHero)
+        )
+        Spacer(Modifier.height(Dimens.SpaceLg))
+        Text(
+            text = "Allow camera to scan",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(Dimens.SpaceSm))
+        Text(
+            text = "Adeel PDF uses the camera only while this screen is open. Photos are processed on your phone and are never uploaded.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(Dimens.SpaceXl))
+        PrimaryButton(text = "Allow camera", onClick = onAllow)
+        Spacer(Modifier.height(Dimens.SpaceSm))
+        SecondaryButton(text = "Use Google scanner instead", onClick = onUseGoogleScanner)
+        Spacer(Modifier.height(Dimens.SpaceSm))
+        SecondaryButton(text = "Go back", onClick = onBackClick)
+    }
+}
+
+private fun openAppSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(intent) }
 }

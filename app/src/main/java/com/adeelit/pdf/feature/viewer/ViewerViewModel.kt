@@ -224,8 +224,11 @@ class ViewerViewModel @Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
+        // The viewer's working copy (unprotected for a password-protected file) is removed when the viewer closes.
+        val folder = localFile?.parentFile?.takeIf { it.name.startsWith("temp_") }
         viewModelScope.launch {
             pdfRendererManager.close()
         }
+        Thread { folder?.deleteRecursively() }.start()
     }
 }

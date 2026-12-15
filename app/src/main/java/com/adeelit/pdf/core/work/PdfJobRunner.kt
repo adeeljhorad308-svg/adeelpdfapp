@@ -76,7 +76,8 @@ class PdfJobRunner @Inject constructor(
     private val watermarkEngine: WatermarkEngine,
     private val signEngine: SignEngine,
     private val outputSaver: OutputSaver,
-    private val pdfHistoryDao: PdfHistoryDao
+    private val pdfHistoryDao: PdfHistoryDao,
+    private val jobNotifier: JobNotifier
 ) {
 
     suspend fun runRotateJob(
@@ -153,6 +154,8 @@ class PdfJobRunner @Inject constructor(
                 )
             )
 
+            jobNotifier.notifyCompleted(jobOutput)
+
             jobOutput
         } catch (e: AppError) {
             throw e
@@ -228,6 +231,8 @@ class PdfJobRunner @Inject constructor(
                     fileSize = outputSize
                 )
             )
+
+            jobNotifier.notifyCompleted(jobOutput)
 
             jobOutput
         } catch (e: AppError) {
@@ -312,6 +317,8 @@ class PdfJobRunner @Inject constructor(
                 )
             )
 
+            jobNotifier.notifyCompleted(jobOutput)
+
             jobOutput
         } catch (e: AppError) {
             throw e
@@ -324,6 +331,19 @@ class PdfJobRunner @Inject constructor(
         }
     }
 
+    /** Measures what each compression level would save for this file (nothing is saved or shown to the user). */
+    suspend fun analyzeCompress(docInfo: PdfDocumentInfo, password: String?): com.adeelit.pdf.core.pdf.engine.CompressAnalysis = withContext(Dispatchers.IO) {
+        val jobId = UUID.randomUUID().toString()
+        val jobDir = File(context.cacheDir, "work/$jobId")
+        jobDir.mkdirs()
+        try {
+            fileRepository.checkFreeStorage(docInfo.fileSize)
+            val input = fileRepository.copyToCache(docInfo.uri, jobId, 0)
+            compressEngine.analyze(input, password)
+        } finally {
+            jobDir.deleteRecursively()
+        }
+    }
     suspend fun runCompressJob(
         docInfo: PdfDocumentInfo,
         level: CompressionLevel,
@@ -399,6 +419,8 @@ class PdfJobRunner @Inject constructor(
                     fileSize = outputSize
                 )
             )
+
+            jobNotifier.notifyCompleted(jobOutput)
 
             jobOutput
         } catch (e: AppError) {
@@ -481,6 +503,8 @@ class PdfJobRunner @Inject constructor(
                 )
             )
 
+            jobNotifier.notifyCompleted(jobOutput)
+
             jobOutput
         } catch (e: AppError) {
             throw e
@@ -560,6 +584,8 @@ class PdfJobRunner @Inject constructor(
                 )
             )
 
+            jobNotifier.notifyCompleted(jobOutput)
+
             jobOutput
         } catch (e: AppError) {
             throw e
@@ -630,6 +656,8 @@ class PdfJobRunner @Inject constructor(
                 )
             )
 
+            jobNotifier.notifyCompleted(jobOutput)
+
             jobOutput
         } catch (e: AppError) {
             throw e
@@ -698,6 +726,8 @@ class PdfJobRunner @Inject constructor(
                     fileSize = outputSize
                 )
             )
+
+            jobNotifier.notifyCompleted(jobOutput)
 
             jobOutput
         } catch (e: AppError) {
@@ -769,6 +799,8 @@ class PdfJobRunner @Inject constructor(
                     fileSize = outputSize
                 )
             )
+
+            jobNotifier.notifyCompleted(jobOutput)
 
             jobOutput
         } catch (e: AppError) {
@@ -845,6 +877,8 @@ class PdfJobRunner @Inject constructor(
                 )
             )
 
+            jobNotifier.notifyCompleted(jobOutput)
+
             jobOutput
         } catch (e: AppError) {
             throw e
@@ -919,6 +953,8 @@ class PdfJobRunner @Inject constructor(
                 )
             )
 
+            jobNotifier.notifyCompleted(jobOutput)
+
             jobOutput
         } catch (e: AppError) {
             throw e
@@ -989,6 +1025,8 @@ class PdfJobRunner @Inject constructor(
                     fileSize = outputSize
                 )
             )
+
+            jobNotifier.notifyCompleted(jobOutput)
 
             jobOutput
         } catch (e: AppError) {
@@ -1063,6 +1101,8 @@ class PdfJobRunner @Inject constructor(
                     fileSize = outputSize
                 )
             )
+
+            jobNotifier.notifyCompleted(jobOutput)
 
             jobOutput
         } catch (e: AppError) {
@@ -1143,6 +1183,8 @@ class PdfJobRunner @Inject constructor(
                     fileSize = outputSize
                 )
             )
+
+            jobNotifier.notifyCompleted(jobOutput)
 
             jobOutput
         } catch (e: AppError) {

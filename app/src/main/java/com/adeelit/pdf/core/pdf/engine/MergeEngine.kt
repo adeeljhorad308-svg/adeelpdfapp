@@ -35,6 +35,8 @@ class MergeEngine @Inject constructor(
 
         val merger = PDFMergerUtility()
         merger.destinationFileName = params.outputFile.absolutePath
+        // Shared objects (fonts, images) of one source are kept once instead of being copied for every page.
+        merger.documentMergeMode = PDFMergerUtility.DocumentMergeMode.OPTIMIZE_RESOURCES_MODE
 
         val totalFiles = params.inputFiles.size
         for ((index, file) in params.inputFiles.withIndex()) {

@@ -45,12 +45,21 @@ class FileRepository @Inject constructor(
 
             var pageCount = 0
             var isEncrypted = false
+            // Android's PdfRenderer cannot open a protected file, so after the password has been checked the page
+            // images come from an unprotected copy that lives only in the private cache.
+            var renderFile = tempFile
 
             try {
                 if (password != null) {
-                    PDDocument.load(tempFile, password).use { doc ->
+                    PDDocument.load(tempFile, password, com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly()).use { doc ->
                         pageCount = doc.numberOfPages
                         isEncrypted = doc.isEncrypted
+                        if (isEncrypted) {
+                            val plain = File(workDir, "view.pdf")
+                            doc.isAllSecurityToBeRemoved = true
+                            doc.save(plain)
+                            renderFile = plain
+                        }
                     }
                 } else {
                     PDDocument.load(tempFile).use { doc ->
@@ -71,7 +80,7 @@ class FileRepository @Inject constructor(
 
             var thumbnail: Bitmap? = null
             if (!isEncrypted || password != null) {
-                thumbnail = renderFirstPageThumbnail(tempFile)
+                thumbnail = renderFirstPageThumbnail(renderFile)
             }
 
             PdfDocumentInfo(
@@ -80,7 +89,7 @@ class FileRepository @Inject constructor(
                 fileSize = fileSize,
                 pageCount = pageCount,
                 isEncrypted = isEncrypted,
-                localCachePath = tempFile.absolutePath,
+                localCachePath = renderFile.absolutePath,
                 thumbnailBitmap = thumbnail
             )
         } finally {

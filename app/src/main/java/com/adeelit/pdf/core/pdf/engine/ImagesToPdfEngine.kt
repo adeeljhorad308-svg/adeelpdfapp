@@ -60,19 +60,16 @@ class ImagesToPdfEngine @Inject constructor(
 
                 if (origWidth <= 0 || origHeight <= 0) continue
 
-                // Decode bitmap at full quality (no inSampleSize = 2)
-                val rawBitmap = BitmapFactory.decodeFile(imageFile.absolutePath) ?: continue
+                // Decode no larger than needed (a 12 MP photo does not need all its pixels on an A4 page).
+                var sample = 1
+                while (maxOf(origWidth, origHeight) / (sample * 2) >= MAX_EDGE) sample *= 2
+                val rawBitmap = BitmapFactory.decodeFile(imageFile.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample }) ?: continue
 
-                // Cap long edge at 2480 px if larger
-                val maxEdge = maxOf(origWidth, origHeight)
-                val finalBitmap = if (maxEdge > 2480) {
-                    val scale = 2480f / maxEdge
-                    val targetW = (origWidth * scale).toInt()
-                    val targetH = (origHeight * scale).toInt()
-                    val scaled = Bitmap.createScaledBitmap(rawBitmap, targetW, targetH, true)
-                    if (scaled != rawBitmap) {
-                        rawBitmap.recycle()
-                    }
+                val longEdge = maxOf(rawBitmap.width, rawBitmap.height)
+                var finalBitmap = if (longEdge > MAX_EDGE) {
+                    val scale = MAX_EDGE.toFloat() / longEdge
+                    val scaled = Bitmap.createScaledBitmap(rawBitmap, (rawBitmap.width * scale).toInt(), (rawBitmap.height * scale).toInt(), true)
+                    if (scaled != rawBitmap) rawBitmap.recycle()
                     scaled
                 } else {
                     rawBitmap
@@ -81,10 +78,21 @@ class ImagesToPdfEngine @Inject constructor(
                 val page = PDPage(PDRectangle.A4)
                 doc.addPage(page)
 
-                val baos = ByteArrayOutputStream()
-                finalBitmap.compress(Bitmap.CompressFormat.JPEG, params.quality, baos)
-                val jpegBytes = baos.toByteArray()
-
+                // Keep each page inside the size budget: lower the quality, then the resolution, until it fits.
+                var quality = params.quality
+                var jpegBytes = jpeg(finalBitmap, quality)
+                while (jpegBytes.size > PAGE_TARGET_BYTES && quality > MIN_QUALITY) {
+                    quality -= 8
+                    jpegBytes = jpeg(finalBitmap, quality)
+                }
+                var shrinks = 0
+                while (jpegBytes.size > PAGE_TARGET_BYTES * 1.2 && shrinks < 3) {
+                    val smaller = Bitmap.createScaledBitmap(finalBitmap, (finalBitmap.width * 0.85f).toInt().coerceAtLeast(200), (finalBitmap.height * 0.85f).toInt().coerceAtLeast(200), true)
+                    if (smaller != finalBitmap) finalBitmap.recycle()
+                    finalBitmap = smaller
+                    jpegBytes = jpeg(finalBitmap, quality)
+                    shrinks++
+                }
                 val pdImage = JPEGFactory.createFromStream(doc, ByteArrayInputStream(jpegBytes))
 
                 val pageWidth = page.mediaBox.width
@@ -131,5 +139,19 @@ class ImagesToPdfEngine @Inject constructor(
                 Timber.w(e, "Error closing document")
             }
         }
+    }
+
+    private fun jpeg(bitmap: Bitmap, quality: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(MIN_QUALITY, 95), out)
+        return out.toByteArray()
+    }
+
+    private companion object {
+        /** About 150 dpi on A4: sharp text, small file. */
+        const val MAX_EDGE = 1754
+        /** Balanced quality budget (AGENTS.md: at most about 400 KB per page for normal phone photos). */
+        const val PAGE_TARGET_BYTES = 360_000
+        const val MIN_QUALITY = 50
     }
 }

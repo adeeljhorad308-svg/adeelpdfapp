@@ -38,6 +38,7 @@ class CompressViewModel @Inject constructor(
     private var currentUri: Uri? = null
     private var currentPassword: String? = null
     private var compressJob: Job? = null
+    private var analysisJob: Job? = null
 
     fun loadPdf(uri: Uri, password: String? = null) {
         currentUri = uri
@@ -54,6 +55,7 @@ class CompressViewModel @Inject constructor(
                     isPasswordRequired = false,
                     passwordError = null
                 )
+                analyze(uri, docInfo)
             } catch (e: AppError.PasswordRequired) {
                 _uiState.value = CompressUiState.Ready(
                     documentInfo = com.adeelit.pdf.domain.model.PdfDocumentInfo(
@@ -78,6 +80,31 @@ class CompressViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Error loading PDF for compression")
                 _uiState.value = CompressUiState.Error(AppError.Unknown(e))
+            }
+        }
+    }
+
+    private fun analyze(uri: Uri, docInfo: com.adeelit.pdf.domain.model.PdfDocumentInfo) {
+        analysisJob?.cancel()
+        analysisJob = viewModelScope.launch {
+            val result = try {
+                pdfJobRunner.analyzeCompress(docInfo, currentPassword)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Could not analyse PDF for compression")
+                null
+            }
+            _uiState.update { state ->
+                if (state is CompressUiState.Ready && state.documentInfo.uri == uri) {
+                    // Start on the mildest level that really saves something, instead of one that does nothing.
+                    val size = state.documentInfo.fileSize
+                    val useful = result != null && size > 0 && result.estimatedSize[state.level]?.let { it >= size * 0.97 } == true
+                    val better = if (useful) {
+                        listOf(CompressionLevel.RECOMMENDED, CompressionLevel.STRONG).firstOrNull { (result?.estimatedSize?.get(it) ?: size) < size * 0.9 }
+                    } else null
+                    state.copy(analysis = result, analysisFailed = result == null, level = better ?: state.level)
+                } else state
             }
         }
     }

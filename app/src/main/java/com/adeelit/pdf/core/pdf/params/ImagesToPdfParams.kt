@@ -6,5 +6,5 @@ data class ImagesToPdfParams(
     val jobId: String,
     val imageFiles: List<File>,
     val outputFile: File,
-    val quality: Int = 85
+    val quality: Int = 80
 )

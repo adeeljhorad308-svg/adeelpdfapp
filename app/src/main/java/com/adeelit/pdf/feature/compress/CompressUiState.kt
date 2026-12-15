@@ -1,5 +1,6 @@
 package com.adeelit.pdf.feature.compress
 
+import com.adeelit.pdf.core.pdf.engine.CompressAnalysis
 import com.adeelit.pdf.core.pdf.params.CompressionLevel
 import com.adeelit.pdf.domain.model.AppError
 import com.adeelit.pdf.domain.model.JobOutput
@@ -13,7 +14,10 @@ sealed interface CompressUiState {
         val documentInfo: PdfDocumentInfo,
         val level: CompressionLevel = CompressionLevel.RECOMMENDED,
         val isPasswordRequired: Boolean = false,
-        val passwordError: String? = null
+        val passwordError: String? = null,
+        /** Measured per-level sizes; null while the file is still being analysed. */
+        val analysis: CompressAnalysis? = null,
+        val analysisFailed: Boolean = false
     ) : CompressUiState
 
     data class Processing(
