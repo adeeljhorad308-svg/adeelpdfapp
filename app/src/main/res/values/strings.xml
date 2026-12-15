@@ -6,6 +6,8 @@
     <string name="company_email">adeelitsolution@gmail.com</string>
     <string name="company_address">Al-Kabir Town, Phase 2, Main Raiwind Road, Lahore, Pakistan</string>
     <string name="company_tagline">Build reliable software. Help businesses grow.</string>
+    <!-- Fill in the website address (https://...) when it is live. Settings shows a Website row only when this is not empty. -->
+    <string name="company_website" translatable="false"></string>
     <string name="custom_software_row">Need custom software or a POS? — Adeel IT Solution</string>
 
     <!-- Navigation -->

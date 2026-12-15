@@ -318,20 +318,9 @@ fun TrashScreen(
             isDestructive = true,
             onConfirm = {
                 itemToDeleteForever = null
-                viewModel.permanentlyDeleteTrash(
-                    context = context,
-                    trashEntity = item,
-                    onSuccess = {
-                        coroutineScope.launch {
-                            snackbarHostState.showSnackbar("Deleted forever")
-                        }
-                    },
-                    onError = { msg ->
-                        coroutineScope.launch {
-                            snackbarHostState.showSnackbar(msg)
-                        }
-                    }
-                )
+                viewModel.permanentlyDeleteTrash(context = context, trashEntity = item) { kept ->
+                    coroutineScope.launch { snackbarHostState.showSnackbar(deleteResultMessage(1, kept)) }
+                }
             }
         )
     }
@@ -345,19 +334,9 @@ fun TrashScreen(
             isDestructive = true,
             onConfirm = {
                 showEmptyTrashConfirm = false
-                viewModel.emptyTrash(
-                    context = context,
-                    onSuccess = { count ->
-                        coroutineScope.launch {
-                            snackbarHostState.showSnackbar("Emptied trash ($count files deleted)")
-                        }
-                    },
-                    onError = { msg ->
-                        coroutineScope.launch {
-                            snackbarHostState.showSnackbar(msg)
-                        }
-                    }
-                )
+                viewModel.emptyTrash(context = context) { deleted, kept ->
+                    coroutineScope.launch { snackbarHostState.showSnackbar(deleteResultMessage(deleted, kept)) }
+                }
             }
         )
     }
@@ -373,25 +352,24 @@ fun TrashScreen(
             onConfirm = {
                 showMultiDeleteConfirm = false
                 val selected = trashList.filter { selectedItemIds.contains(it.uuid.ifEmpty { it.id.toString() }) || selectedItemIds.contains(it.id.toString()) }
-                viewModel.permanentlyDeleteSelectedTrash(
-                    context = context,
-                    items = selected,
-                    onSuccess = { count ->
-                        coroutineScope.launch {
-                            snackbarHostState.showSnackbar("Deleted $count file(s) forever")
-                        }
-                    },
-                    onError = { msg ->
-                        coroutineScope.launch {
-                            snackbarHostState.showSnackbar(msg)
-                        }
-                    }
-                )
+                viewModel.permanentlyDeleteSelectedTrash(context = context, items = selected) { deleted, kept ->
+                    coroutineScope.launch { snackbarHostState.showSnackbar(deleteResultMessage(deleted, kept)) }
+                }
             }
         )
     }
 }
 
+/**
+ * Says what happened. A file that Android refuses to delete (one made by an earlier install of the app)
+ * still leaves the list; the person is told where it stays so they can remove it in the Files app.
+ */
+private fun deleteResultMessage(deleted: Int, kept: Int): String = when {
+    kept == 0 && deleted == 1 -> "Deleted forever"
+    kept == 0 -> "Deleted $deleted files forever"
+    kept == deleted -> "Removed from the list. Android kept the ${if (kept == 1) "file" else "files"} in Documents/Adeel PDF. Delete ${if (kept == 1) "it" else "them"} in the Files app."
+    else -> "Deleted ${deleted - kept} files. Android kept $kept in Documents/Adeel PDF; delete them in the Files app."
+}
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TrashItemRow(

@@ -22,13 +22,15 @@ object LegalContent {
     const val PRIVACY = "privacy"
     const val TERMS = "terms"
     const val PERMISSIONS = "permissions"
+    const val LICENSES = "licenses"
 
-    private const val UPDATED = "Last updated: 15 December 2026"
+    private const val UPDATED = "Last updated: 16 December 2026"
     private const val CONTACT = "adeelitsolution@gmail.com"
 
     fun byId(id: String): LegalDocument = when (id) {
         TERMS -> terms
         PERMISSIONS -> permissions
+        LICENSES -> licenses
         else -> privacy
     }
 
@@ -69,9 +71,10 @@ object LegalContent {
                         "never stored, logged or sent anywhere.",
                     "If you sign in with your university account: your name, email address, sign-in method, and " +
                         "the time you were last active.",
-                    "If you sign in and back up: the list of your processed files, limited to file name, tool used, " +
-                        "page count, size and date. File names can reveal information, so avoid putting sensitive " +
-                        "details in file names if you use cloud backup. The files themselves are never uploaded.",
+                    "If you sign in, backup is automatic: the list of your processed files, limited to file name, tool used, " +
+                        "page count, size and date, plus a few settings (theme, task alerts and scanner choices). " +
+                        "File names can reveal information, so avoid putting sensitive details in file names if you use " +
+                        "cloud backup. The files themselves are never uploaded.",
                     "Basic device details linked to your account when you back up (device model, Android version, " +
                         "app version, language). We keep at most five devices per account.",
                     "Diagnostics: anonymous crash reports and usage statistics (such as which screens are opened) " +
@@ -109,7 +112,8 @@ object LegalContent {
                     "Sign out at any time from Settings.",
                     "Delete your account from Settings: this removes your account, device records and backed-up " +
                         "file list from our cloud database. Files on your phone are not touched.",
-                    "Export or import a backup file of your history and settings at any time.",
+                    "Back up your file list on demand with Back up now. Deleting a file from the app also removes its " +
+                        "entry from your backup.",
                     "Clear temporary files or empty Recently Deleted whenever you like.",
                     "Switch notifications off in Settings, and withdraw the notification permission in Android settings.",
                     "Ask us for access to, correction of, or deletion of your data by writing to $CONTACT."
@@ -285,6 +289,50 @@ object LegalContent {
                 paragraphs = listOf(
                     "Used only if you turn on App Lock. Android performs the check; the app never receives your " +
                         "fingerprint, face data or PIN."
+                )
+            )
+        )
+    )
+
+    val licenses = LegalDocument(
+        id = LICENSES,
+        title = "Open-source licenses",
+        updated = UPDATED,
+        intro = "Adeel PDF is built with the open-source software below. We are grateful to the people who made it. " +
+            "Each project is used under the license named next to it; the full license texts are available from the " +
+            "project pages.",
+        sections = listOf(
+            LegalSection(
+                heading = "PDF and documents",
+                bullets = listOf(
+                    "PdfBox-Android (Tom Roush), Apache License 2.0. Reads and edits PDF files.",
+                    "Android PdfRenderer (Android Open Source Project), Apache License 2.0. Shows PDF pages."
+                )
+            ),
+            LegalSection(
+                heading = "Google libraries",
+                bullets = listOf(
+                    "Jetpack Compose, Material 3, Navigation, Lifecycle, Room, DataStore, WorkManager, CameraX and " +
+                        "Core (Android Open Source Project), Apache License 2.0.",
+                    "Dagger Hilt (Google), Apache License 2.0.",
+                    "Firebase and Google Play services, including ML Kit text recognition and the document scanner, " +
+                        "under the Google APIs Terms of Service and the Firebase terms."
+                )
+            ),
+            LegalSection(
+                heading = "Other libraries",
+                bullets = listOf(
+                    "Kotlin, Kotlin Coroutines and Kotlin Serialization (JetBrains), Apache License 2.0.",
+                    "Coil (Coil Contributors), Apache License 2.0. Loads pictures.",
+                    "OkHttp and Okio (Square), Apache License 2.0.",
+                    "Timber (Jake Wharton), Apache License 2.0."
+                )
+            ),
+            LegalSection(
+                heading = "Fonts and icons",
+                bullets = listOf(
+                    "Inter typeface (Rasmus Andersson), SIL Open Font License 1.1.",
+                    "Material Symbols (Google), Apache License 2.0."
                 )
             )
         )

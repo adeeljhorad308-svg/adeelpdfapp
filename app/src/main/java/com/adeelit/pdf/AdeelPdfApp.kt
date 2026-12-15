@@ -21,6 +21,9 @@ class AdeelPdfApp : Application(), Configuration.Provider {
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
 
+    @Inject
+    lateinit var autoBackupScheduler: com.adeelit.pdf.core.work.AutoBackupScheduler
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -59,6 +62,9 @@ class AdeelPdfApp : Application(), Configuration.Provider {
 
         // 3b. Automatic daily backup of the file list (no-op for guests)
         com.adeelit.pdf.core.work.SyncWorker.schedulePeriodic(this)
+
+        // 3c. Back up right after the list changes (new, renamed or removed file); waits for a network by itself
+        autoBackupScheduler.start()
 
         // 4. Preload Scanner module silently in background & stale cache cleanup on IO thread
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {

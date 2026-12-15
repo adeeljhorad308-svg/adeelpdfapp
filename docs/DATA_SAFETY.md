@@ -30,6 +30,7 @@ Use this file to answer the Google Play "Data safety" form. It must always match
 - PDF passwords: in memory only, never stored, logged, or put in Intents / navigation args / WorkManager data.
 - App Lock uses the Android biometric / screen-lock prompt (the app never sees biometric data).
 - Backup rules exclude cache, work files, trash and signatures. All components are non-exported except MainActivity and the launcher entry points.
+- Cloud backup (signed-in university accounts only, automatic): file name, tool, page count, size and dates of processed files, plus theme, task-alert and scanner settings. No PDF content, no passwords. Deleting a file marks its backup entry as deleted. Guests: nothing leaves the phone. There is no backup file export or import.
 
 ## Publisher
 Adeel IT Solution (Founder: Muhammad Adeel), Al-Kabir Town, Phase 2, Main Raiwind Road, Lahore, Pakistan. adeelitsolution@gmail.com

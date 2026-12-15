@@ -132,6 +132,14 @@ fun PrivacyScreen(
                     onClick = { onOpenDocument(LegalContent.PERMISSIONS) },
                     showChevron = true
                 )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                SettingsRow(
+                    icon = R.drawable.ic_sym_description,
+                    title = "Open-source licenses",
+                    subtitle = "Software this app is built with",
+                    onClick = { onOpenDocument(LegalContent.LICENSES) },
+                    showChevron = true
+                )
             }
 
             Spacer(modifier = Modifier.height(Dimens.SpaceLg))

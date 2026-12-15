@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -20,6 +21,23 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "us
 enum class AppTheme {
     SYSTEM, LIGHT, DARK
 }
+
+/** The choices that follow the person's account to a new phone. App lock is not one of them: it belongs to the device. */
+data class SyncedSettings(
+    val theme: String,
+    val notifyOnComplete: Boolean,
+    val scanAutoCapture: Boolean,
+    val scanQuality: String,
+    val scanFilter: String,
+    val updatedAt: Long
+)
+
+/** What the cloud backup remembers between runs. */
+data class CloudSyncState(
+    val lastPullAt: Long = 0L,
+    val lastHeartbeatAt: Long = 0L,
+    val settingsPushedAt: Long = 0L
+)
 
 @Singleton
 class UserPreferencesRepository @Inject constructor(
@@ -86,6 +104,71 @@ class UserPreferencesRepository @Inject constructor(
     suspend fun setNotifyOnComplete(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[NOTIFY_ON_COMPLETE_KEY] = enabled
+            touchSettings(preferences)
+        }
+    }
+
+    // --- Settings that follow the person's account (theme, task alerts, scanner choices) ---
+
+    private val SETTINGS_UPDATED_AT_KEY = longPreferencesKey("settings_updated_at")
+
+    /** Marks the synced settings as changed now, so the next backup uploads them. */
+    private fun touchSettings(preferences: androidx.datastore.preferences.core.MutablePreferences) {
+        preferences[SETTINGS_UPDATED_AT_KEY] = System.currentTimeMillis()
+    }
+
+    /** Changes whenever a setting that follows the account is changed on this phone or applied from the cloud. */
+    val syncedSettingsUpdatedAt: Flow<Long> = context.dataStore.data.map { it[SETTINGS_UPDATED_AT_KEY] ?: 0L }
+
+    suspend fun syncedSettings(): SyncedSettings {
+        val p = context.dataStore.data.first()
+        return SyncedSettings(
+            theme = (p[THEME_KEY] ?: AppTheme.SYSTEM.name),
+            notifyOnComplete = p[NOTIFY_ON_COMPLETE_KEY] ?: true,
+            scanAutoCapture = p[SCAN_AUTO_CAPTURE_KEY] ?: true,
+            scanQuality = p[SCAN_QUALITY_KEY] ?: "BALANCED",
+            scanFilter = p[SCAN_FILTER_KEY] ?: "ENHANCED",
+            updatedAt = p[SETTINGS_UPDATED_AT_KEY] ?: 0L
+        )
+    }
+
+    /** Applies settings that came from the cloud. They keep the cloud's timestamp so they are not uploaded again. */
+    suspend fun applySyncedSettings(settings: SyncedSettings) {
+        context.dataStore.edit { p ->
+            if (AppTheme.entries.any { it.name == settings.theme }) p[THEME_KEY] = settings.theme
+            p[NOTIFY_ON_COMPLETE_KEY] = settings.notifyOnComplete
+            p[SCAN_AUTO_CAPTURE_KEY] = settings.scanAutoCapture
+            p[SCAN_QUALITY_KEY] = settings.scanQuality
+            p[SCAN_FILTER_KEY] = settings.scanFilter
+            p[SETTINGS_UPDATED_AT_KEY] = settings.updatedAt
+            p[SETTINGS_PUSHED_AT_KEY] = settings.updatedAt
+        }
+    }
+
+    // --- Bookkeeping of the cloud backup ---
+
+    private val SYNC_UID_KEY = stringPreferencesKey("sync_uid")
+    private val SYNC_LAST_PULL_KEY = longPreferencesKey("sync_last_pull_at")
+    private val SYNC_HEARTBEAT_KEY = longPreferencesKey("sync_heartbeat_at")
+    private val SETTINGS_PUSHED_AT_KEY = longPreferencesKey("settings_pushed_at")
+
+    suspend fun cloudSyncState(uid: String): CloudSyncState {
+        val p = context.dataStore.data.first()
+        // A different account starts from scratch, so one person's list never leaks into another's.
+        if (p[SYNC_UID_KEY] != uid) return CloudSyncState()
+        return CloudSyncState(
+            lastPullAt = p[SYNC_LAST_PULL_KEY] ?: 0L,
+            lastHeartbeatAt = p[SYNC_HEARTBEAT_KEY] ?: 0L,
+            settingsPushedAt = p[SETTINGS_PUSHED_AT_KEY] ?: 0L
+        )
+    }
+
+    suspend fun saveCloudSyncState(uid: String, state: CloudSyncState) {
+        context.dataStore.edit { p ->
+            p[SYNC_UID_KEY] = uid
+            p[SYNC_LAST_PULL_KEY] = state.lastPullAt
+            p[SYNC_HEARTBEAT_KEY] = state.lastHeartbeatAt
+            p[SETTINGS_PUSHED_AT_KEY] = state.settingsPushedAt
         }
     }
 
@@ -103,19 +186,30 @@ class UserPreferencesRepository @Inject constructor(
     val scanDefaultFilter: Flow<String> = context.dataStore.data.map { it[SCAN_FILTER_KEY] ?: "ENHANCED" }
 
     suspend fun setScanAutoCapture(enabled: Boolean) {
-        context.dataStore.edit { it[SCAN_AUTO_CAPTURE_KEY] = enabled }
+        context.dataStore.edit {
+            it[SCAN_AUTO_CAPTURE_KEY] = enabled
+            touchSettings(it)
+        }
     }
 
     suspend fun setScanQuality(name: String) {
-        context.dataStore.edit { it[SCAN_QUALITY_KEY] = name }
+        context.dataStore.edit {
+            it[SCAN_QUALITY_KEY] = name
+            touchSettings(it)
+        }
     }
 
     suspend fun setScanDefaultFilter(name: String) {
-        context.dataStore.edit { it[SCAN_FILTER_KEY] = name }
+        context.dataStore.edit {
+            it[SCAN_FILTER_KEY] = name
+            touchSettings(it)
+        }
     }
+
     suspend fun setAppTheme(theme: AppTheme) {
         context.dataStore.edit { preferences ->
             preferences[THEME_KEY] = theme.name
+            touchSettings(preferences)
         }
     }
 

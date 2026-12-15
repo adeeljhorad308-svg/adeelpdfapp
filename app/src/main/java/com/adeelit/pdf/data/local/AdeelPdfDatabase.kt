@@ -4,8 +4,10 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.adeelit.pdf.data.local.dao.CloudDeletionDao
 import com.adeelit.pdf.data.local.dao.PdfHistoryDao
 import com.adeelit.pdf.data.local.dao.TrashDao
+import com.adeelit.pdf.data.local.entity.CloudDeletionEntity
 import com.adeelit.pdf.data.local.entity.PdfHistoryEntity
 import com.adeelit.pdf.data.local.entity.TrashEntity
 
@@ -34,12 +36,23 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS cloud_deletions (id TEXT NOT NULL, deletedAt INTEGER NOT NULL, PRIMARY KEY(id))")
+        // Files already waiting in Recently Deleted must also be marked as deleted in the cloud backup.
+        db.execSQL("INSERT OR IGNORE INTO cloud_deletions (id, deletedAt) SELECT uuid, deletedAt FROM trash_items WHERE uuid != ''")
+        // An old backup bug brought deleted files back into the list while they were still in Recently Deleted.
+        db.execSQL("DELETE FROM pdf_history WHERE id IN (SELECT uuid FROM trash_items WHERE uuid != '')")
+    }
+}
+
 @Database(
-    entities = [PdfHistoryEntity::class, TrashEntity::class],
-    version = 6,
+    entities = [PdfHistoryEntity::class, TrashEntity::class, CloudDeletionEntity::class],
+    version = 7,
     exportSchema = true
 )
 abstract class AdeelPdfDatabase : RoomDatabase() {
     abstract fun historyDao(): PdfHistoryDao
     abstract fun trashDao(): TrashDao
+    abstract fun cloudDeletionDao(): CloudDeletionDao
 }

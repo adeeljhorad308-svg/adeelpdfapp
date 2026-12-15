@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -64,17 +63,13 @@ class MainViewModel @Inject constructor(
                 authRepository.signInAnonymously()
             }
 
-            // Check if sync is needed (> 6h, non-anonymous only)
+            // Catch up with the cloud backup every time the app opens (signed-in accounts only).
+            // A run with nothing to do costs almost nothing, so no timer is needed.
             val user = authRepository.currentUser.value
-            val isNonAnonymous = user != null && !user.isGuest
-            if (isNonAnonymous) {
-                val lastSyncAt = preferencesRepository.lastSuccessfulSyncAt.first()
-                val elapsed = System.currentTimeMillis() - lastSyncAt
-                if (lastSyncAt == 0L || elapsed > 6 * 3600 * 1000L) {
-                    try {
-                        SyncWorker.enqueueSync(context)
-                    } catch (_: Exception) {}
-                }
+            if (user != null && !user.isGuest) {
+                try {
+                    SyncWorker.enqueueSync(context)
+                } catch (_: Exception) {}
             }
         }
     }

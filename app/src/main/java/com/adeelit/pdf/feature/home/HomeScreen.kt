@@ -98,6 +98,11 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // A file may have been deleted or moved while the app was in the background: check again on return.
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        viewModel.refreshRecents()
+        onPauseOrDispose { }
+    }
     var showAccountBottomSheet by remember { mutableStateOf(false) }
     var actionFile by remember { mutableStateOf<RecentFile?>(null) }
     val haptic = LocalHapticFeedback.current

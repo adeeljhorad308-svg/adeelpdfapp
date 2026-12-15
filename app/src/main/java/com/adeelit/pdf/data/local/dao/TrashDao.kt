@@ -18,6 +18,9 @@ interface TrashDao {
     @Query("SELECT * FROM trash_items WHERE expiresAt < :currentTime")
     suspend fun getExpiredItems(currentTime: Long): List<TrashEntity>
 
+    @Query("SELECT uuid FROM trash_items WHERE uuid != ''")
+    suspend fun getAllUuids(): List<String>
+
     @Query("DELETE FROM trash_items WHERE id = :id")
     suspend fun deleteById(id: Long)
 

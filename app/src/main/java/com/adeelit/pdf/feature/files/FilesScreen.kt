@@ -359,13 +359,13 @@ fun FilesScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (missingItems.size == 1) "1 file is no longer on this phone" else "${missingItems.size} files are no longer on this phone",
+                            text = if (missingItems.size == 1) "1 file is not on this phone" else "${missingItems.size} files are not on this phone",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
                         androidx.compose.material3.TextButton(onClick = {
-                            missingItems.forEach { viewModel.removeHistoryItem(it.entity.id) }
+                            viewModel.removeHistoryItems(missingItems.map { it.entity.id })
                             coroutineScope.launch { snackbarHostState.showSnackbar("Cleaned up. No files on your phone were touched.") }
                         }) {
                             Text("Clean up")

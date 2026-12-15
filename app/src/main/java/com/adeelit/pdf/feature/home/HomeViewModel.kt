@@ -37,7 +37,15 @@ class HomeViewModel @Inject constructor(
     private val _showDeleteAccountDialog = MutableStateFlow(false)
 
     /** The last few PDFs the person made, newest first, only files that are still on the phone. */
-    private val recentFiles: Flow<List<RecentFile>> = pdfHistoryDao.getAllHistoryFlow()
+    private val recentsRefresh = MutableStateFlow(0)
+
+    /** Called when Home comes back to the front: a file may have been deleted or moved meanwhile. */
+    fun refreshRecents() {
+        fileAvailabilityChecker.invalidate()
+        recentsRefresh.value++
+    }
+
+    private val recentFiles: Flow<List<RecentFile>> = combine(pdfHistoryDao.getAllHistoryFlow(), recentsRefresh) { history, _ -> history }
         .map { history ->
             history.asSequence()
                 .filter { it.fileName.endsWith(".pdf", ignoreCase = true) }

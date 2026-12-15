@@ -10,12 +10,12 @@ import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.adeelit.pdf.core.files.FileAvailabilityChecker
+import com.adeelit.pdf.data.local.dao.CloudDeletionDao
 import com.adeelit.pdf.data.local.dao.PdfHistoryDao
 import com.adeelit.pdf.data.local.dao.TrashDao
+import com.adeelit.pdf.data.local.entity.CloudDeletionEntity
 import com.adeelit.pdf.data.local.entity.PdfHistoryEntity
 import com.adeelit.pdf.data.local.entity.TrashEntity
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,6 +73,7 @@ class FilesViewModel @Inject constructor(
     application: Application,
     private val pdfHistoryDao: PdfHistoryDao,
     private val trashDao: TrashDao,
+    private val cloudDeletionDao: CloudDeletionDao,
     private val fileAvailabilityChecker: FileAvailabilityChecker
 ) : AndroidViewModel(application) {
 
@@ -110,15 +111,8 @@ class FilesViewModel @Inject constructor(
                 val context = getApplication<Application>()
                 val currentTime = System.currentTimeMillis()
                 val expired = trashDao.getExpiredItems(currentTime)
-                expired.forEach { item ->
-                    val success = deleteRealFile(context, item)
-                    if (success) {
-                        trashDao.deleteById(item.id)
-                        markCloudTombstone(item.uuid)
-                    } else {
-                        Timber.e("Auto-purge failed to delete real file for ${item.displayName}")
-                    }
-                }
+                // After 30 days the entry always leaves the trash, even if Android keeps the file.
+                expired.forEach { item -> removeFromTrashForGood(context, item) }
             } catch (e: Exception) {
                 Timber.e(e, "Failed to purge expired trash items")
             }
@@ -344,6 +338,8 @@ class FilesViewModel @Inject constructor(
             )
             trashDao.insertTrash(trashEntity)
             pdfHistoryDao.deleteById(item.id)
+            // Remember to mark it as deleted in the cloud backup, or the next backup brings it back.
+            cloudDeletionDao.insert(CloudDeletionEntity(id = item.id))
             fileAvailabilityChecker.invalidate(item.id)
             refreshAvailability()
             onUndoAvailable(trashEntity)
@@ -364,6 +360,7 @@ class FilesViewModel @Inject constructor(
                 )
                 trashDao.insertTrash(trashEntity)
                 pdfHistoryDao.deleteById(item.id)
+                cloudDeletionDao.insert(CloudDeletionEntity(id = item.id))
                 fileAvailabilityChecker.invalidate(item.id)
                 createdTrashEntities.add(trashEntity)
             }
@@ -383,8 +380,11 @@ class FilesViewModel @Inject constructor(
                 toolTypeCode = "restored",
                 pageCount = trashEntity.pageCount,
                 fileSize = trashEntity.sizeBytes,
-                timestamp = System.currentTimeMillis()
+                timestamp = System.currentTimeMillis(),
+                // Back it up again: the cloud copy was marked as deleted when it went to the trash.
+                syncStatus = "PENDING_UPLOAD"
             )
+            cloudDeletionDao.delete(historyItem.id)
             pdfHistoryDao.insertHistory(historyItem)
             trashDao.deleteById(trashEntity.id)
             fileAvailabilityChecker.invalidate(historyItem.id)
@@ -392,19 +392,20 @@ class FilesViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Tries to delete the real file. Returns true when it is gone from the phone afterwards.
+     * Android does not let an app delete a file that an earlier install of it created, so false is possible.
+     */
     private suspend fun deleteRealFile(context: Context, trashEntity: TrashEntity): Boolean = withContext(Dispatchers.IO) {
         try {
             var contentDeleteSuccess = false
             val uriString = trashEntity.fileUri.takeIf { it.isNotBlank() } ?: trashEntity.originalPath
             if (uriString.startsWith("content://")) {
                 try {
-                    val uri = Uri.parse(uriString)
-                    val rows = context.contentResolver.delete(uri, null, null)
-                    if (rows > 0) {
-                        contentDeleteSuccess = true
-                    }
+                    val rows = context.contentResolver.delete(Uri.parse(uriString), null, null)
+                    if (rows > 0) contentDeleteSuccess = true
                 } catch (e: Exception) {
-                    Timber.e(e, "Failed to delete content URI: $uriString")
+                    Timber.w(e, "Android did not allow deleting this file")
                 }
             }
 
@@ -415,112 +416,82 @@ class FilesViewModel @Inject constructor(
                 }
             }
 
-            val stillExists = fileAvailabilityChecker.computeExists(trashEntity.originalPath, trashEntity.fileUri)
-            !stillExists
+            !fileAvailabilityChecker.computeExists(trashEntity.originalPath, trashEntity.fileUri)
         } catch (e: Exception) {
-            Timber.e(e, "Error deleting real file for ${trashEntity.displayName}")
+            Timber.e(e, "Error deleting the file")
             false
         }
     }
 
-    fun permanentlyDeleteTrash(context: Context, trashEntity: TrashEntity, onSuccess: () -> Unit, onError: (String) -> Unit) {
+    /**
+     * Removes one item from Recently Deleted for good. The entry always leaves the list: the person asked for it
+     * to be gone, and a file Android refuses to delete must not stay stuck in the trash forever.
+     * Returns true when the file itself could not be deleted and is still in Documents/Adeel PDF.
+     */
+    private suspend fun removeFromTrashForGood(context: Context, trashEntity: TrashEntity): Boolean {
+        val deleted = deleteRealFile(context, trashEntity)
+        trashDao.deleteById(trashEntity.id)
+        if (trashEntity.uuid.isNotBlank()) {
+            // Normally already recorded when it went to the trash; this covers older entries.
+            cloudDeletionDao.insert(CloudDeletionEntity(id = trashEntity.uuid))
+        }
+        return !deleted
+    }
+
+    /** [onDone] gets how many files Android refused to delete (they are gone from the list but still on the phone). */
+    fun permanentlyDeleteTrash(context: Context, trashEntity: TrashEntity, onDone: (kept: Int) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
-            val success = deleteRealFile(context, trashEntity)
-            if (success) {
-                trashDao.deleteById(trashEntity.id)
-                markCloudTombstone(trashEntity.uuid)
-                withContext(Dispatchers.Main) {
-                    onSuccess()
-                }
-            } else {
-                Timber.e("Couldn't delete the real file for ${trashEntity.displayName}")
-                withContext(Dispatchers.Main) {
-                    onError("Couldn't delete the file")
-                }
-            }
+            val kept = if (removeFromTrashForGood(context, trashEntity)) 1 else 0
+            withContext(Dispatchers.Main) { onDone(kept) }
         }
     }
 
-    fun permanentlyDeleteSelectedTrash(context: Context, items: List<TrashEntity>, onSuccess: (Int) -> Unit, onError: (String) -> Unit) {
+    fun permanentlyDeleteSelectedTrash(context: Context, items: List<TrashEntity>, onDone: (deleted: Int, kept: Int) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
-            var deletedCount = 0
-            var hasError = false
-            items.forEach { trashEntity ->
-                val success = deleteRealFile(context, trashEntity)
-                if (success) {
-                    trashDao.deleteById(trashEntity.id)
-                    markCloudTombstone(trashEntity.uuid)
-                    deletedCount++
-                } else {
-                    hasError = true
-                    Timber.e("Couldn't delete the real file for ${trashEntity.displayName}")
-                }
-            }
+            var kept = 0
+            items.forEach { if (removeFromTrashForGood(context, it)) kept++ }
             withContext(Dispatchers.Main) {
                 clearSelection()
-                if (hasError && deletedCount == 0) {
-                    onError("Couldn't delete the file(s)")
-                } else {
-                    onSuccess(deletedCount)
-                }
+                onDone(items.size, kept)
             }
         }
     }
 
-    fun emptyTrash(context: Context, onSuccess: (Int) -> Unit, onError: (String) -> Unit) {
+    fun emptyTrash(context: Context, onDone: (deleted: Int, kept: Int) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             val allTrash = trashDao.getAllTrashFlow().first()
-            var deletedCount = 0
-            var hasError = false
-            allTrash.forEach { trashEntity ->
-                val success = deleteRealFile(context, trashEntity)
-                if (success) {
-                    trashDao.deleteById(trashEntity.id)
-                    markCloudTombstone(trashEntity.uuid)
-                    deletedCount++
-                } else {
-                    hasError = true
-                    Timber.e("Couldn't delete the real file for ${trashEntity.displayName}")
-                }
-            }
+            var kept = 0
+            allTrash.forEach { if (removeFromTrashForGood(context, it)) kept++ }
             withContext(Dispatchers.Main) {
                 clearSelection()
-                if (hasError && deletedCount == 0) {
-                    onError("Couldn't delete the files")
-                } else {
-                    onSuccess(deletedCount)
-                }
+                onDone(allTrash.size, kept)
             }
         }
     }
-
-    private fun markCloudTombstone(uuid: String) {
-        if (uuid.isBlank()) return
-        try {
-            val user = FirebaseAuth.getInstance().currentUser
-            if (user != null && !user.isAnonymous) {
-                val uid = user.uid
-                val firestore = FirebaseFirestore.getInstance()
-                firestore.collection("users").document(uid)
-                    .collection("history").document(uuid)
-                    .update("deleted", true, "updatedAt", System.currentTimeMillis())
-            }
-        } catch (e: Exception) {
-            Timber.w(e, "Could not update cloud tombstone for $uuid")
-        }
-    }
-
     fun removeHistoryItem(id: String) {
         viewModelScope.launch {
             pdfHistoryDao.deleteById(id)
+            cloudDeletionDao.insert(CloudDeletionEntity(id = id))
             fileAvailabilityChecker.invalidate(id)
+            refreshAvailability()
+        }
+    }
+
+    /** Removes several list entries at once (the "Clean up" button) with a single refresh. */
+    fun removeHistoryItems(ids: List<String>) {
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            ids.forEach { pdfHistoryDao.deleteById(it) }
+            cloudDeletionDao.insertAll(ids.map { CloudDeletionEntity(id = it) })
+            ids.forEach { fileAvailabilityChecker.invalidate(it) }
             refreshAvailability()
         }
     }
 
     fun restoreHistoryItem(entity: PdfHistoryEntity) {
         viewModelScope.launch(Dispatchers.IO) {
-            pdfHistoryDao.insertHistory(entity)
+            cloudDeletionDao.delete(entity.id)
+            pdfHistoryDao.insertHistory(entity.copy(syncStatus = "PENDING_UPLOAD"))
             fileAvailabilityChecker.invalidate(entity.id)
             refreshAvailability()
         }

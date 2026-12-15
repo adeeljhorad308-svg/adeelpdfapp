@@ -43,7 +43,7 @@ Account, backup and diagnostics features are provided by Google (Firebase Authen
 - Use the app as a guest: nothing is stored in the cloud.
 - Sign out at any time from Settings.
 - Delete your account from Settings: this removes your account, device records and backed-up file list from our cloud database. Files on your phone are not touched.
-- Export or import a backup file of your history and settings at any time.
+- Back up your file list and a few settings (theme, task alerts, scanner choices) automatically to your account, and start a backup yourself with Back up now. Your PDFs are never part of the backup. Files you delete are also removed from the backup list.
 - Clear temporary files or empty Recently Deleted whenever you like.
 - Switch notifications off in Settings, and withdraw the notification permission in Android settings.
 - Ask us for access to, correction of, or deletion of your data by writing to adeelitsolution@gmail.com.

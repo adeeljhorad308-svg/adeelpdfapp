@@ -25,17 +25,22 @@ class SyncWorker @AssistedInject constructor(
                 // CloudSyncRepository records the sync time itself, and only for real (signed-in) syncs.
                 Result.success()
             } else {
-                preferencesRepository.setLastSyncFailed(true)
-                Result.retry()
+                failed()
             }
         } catch (e: Exception) {
             Timber.e(e, "SyncWorker failed")
-            preferencesRepository.setLastSyncFailed(true)
-            Result.retry()
+            failed()
         }
     }
 
+    /** Tries again a few times with growing waits, then gives up until the next change or manual backup. */
+    private suspend fun failed(): Result {
+        preferencesRepository.setLastSyncFailed(true)
+        return if (runAttemptCount >= MAX_ATTEMPTS) Result.failure() else Result.retry()
+    }
+
     companion object {
+        private const val MAX_ATTEMPTS = 4
         const val WORK_NAME = "AdeelPdfSyncWork"
         const val PERIODIC_WORK_NAME = "AdeelPdfPeriodicSyncWork"
 
@@ -56,6 +61,17 @@ class SyncWorker @AssistedInject constructor(
 
         /** [replace] restarts a queued or failing job right now (used by the Back up now button). */
         fun enqueueSync(context: Context, replace: Boolean = false) {
+            enqueueSync(
+                context,
+                if (replace) androidx.work.ExistingWorkPolicy.REPLACE else androidx.work.ExistingWorkPolicy.KEEP
+            )
+        }
+
+        /**
+         * [policy] decides what happens when a backup is already queued or running. Automatic backups
+         * use APPEND_OR_REPLACE so changes made while one runs are still picked up by the next.
+         */
+        fun enqueueSync(context: Context, policy: androidx.work.ExistingWorkPolicy) {
             val constraints = androidx.work.Constraints.Builder()
                 .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
                 .build()
@@ -70,11 +86,7 @@ class SyncWorker @AssistedInject constructor(
                 .build()
 
             androidx.work.WorkManager.getInstance(context)
-                .enqueueUniqueWork(
-                    WORK_NAME,
-                    if (replace) androidx.work.ExistingWorkPolicy.REPLACE else androidx.work.ExistingWorkPolicy.KEEP,
-                    workRequest
-                )
+                .enqueueUniqueWork(WORK_NAME, policy, workRequest)
         }
     }
 }

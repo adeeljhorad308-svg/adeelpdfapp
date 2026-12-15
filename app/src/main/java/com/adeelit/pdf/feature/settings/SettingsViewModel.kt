@@ -4,42 +4,38 @@ import android.app.Application
 import androidx.biometric.BiometricManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.adeelit.pdf.core.backup.GoogleDriveBackupManager
-import com.adeelit.pdf.core.work.SyncWorker
-import com.adeelit.pdf.data.repository.AppTheme
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.adeelit.pdf.core.scan.ScanFilter
 import com.adeelit.pdf.core.scan.ScanQuality
+import com.adeelit.pdf.core.work.SyncWorker
+import com.adeelit.pdf.data.repository.AppTheme
 import com.adeelit.pdf.data.repository.UserPreferencesRepository
 import com.adeelit.pdf.domain.model.UserProfile
 import com.adeelit.pdf.domain.repository.AuthRepository
-import com.adeelit.pdf.domain.repository.CloudSyncRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import androidx.work.WorkInfo
-import androidx.work.WorkManager
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import android.net.Uri
-import com.adeelit.pdf.core.backup.LocalBackupManager
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     application: Application,
     private val preferencesRepository: UserPreferencesRepository,
-    private val googleDriveBackupManager: GoogleDriveBackupManager,
-    private val localBackupManager: LocalBackupManager,
-    private val authRepository: AuthRepository,
-    private val cloudSyncRepository: CloudSyncRepository
+    private val authRepository: AuthRepository
 ) : AndroidViewModel(application) {
-
-    private var pendingRestoreUri: Uri? = null
 
     private val _localUiState = MutableStateFlow(SettingsUiState())
 
@@ -54,7 +50,6 @@ class SettingsViewModel @Inject constructor(
     val uiState: StateFlow<SettingsUiState> = combine(
         _localUiState,
         preferencesRepository.appTheme,
-        preferencesRepository.appLanguage,
         preferencesRepository.appLockEnabled,
         authRepository.currentUser,
         preferencesRepository.lastSuccessfulSyncAt,
@@ -64,38 +59,29 @@ class SettingsViewModel @Inject constructor(
     ) { flows: Array<Any?> ->
         val localState = flows[0] as SettingsUiState
         val theme = flows[1] as AppTheme
-        val language = flows[2] as String
-        val appLock = flows[3] as Boolean
-        val userProfile = flows[4] as? UserProfile
-        val lastSyncAt = flows[5] as Long
-        val syncFailed = flows[6] as Boolean
-        val notifyOnComplete = flows[7] as Boolean
-        val backupRunning = flows[8] as Boolean
+        val appLock = flows[2] as Boolean
+        val userProfile = flows[3] as? UserProfile
+        val lastSyncAt = flows[4] as Long
+        val syncFailed = flows[5] as Boolean
+        val notifyOnComplete = flows[6] as Boolean
+        val backupRunning = flows[7] as Boolean
 
         val profile = userProfile ?: UserProfile(uid = "GUEST", displayName = "Guest User", email = null, photoUrl = null, isGuest = true)
-        val backupText = when {
-            profile.isGuest || profile.email.isNullOrEmpty() -> "Local mode · Files stay on phone"
-            syncFailed -> "Backup failed · Retry"
-            lastSyncAt > 0L -> {
-                val elapsed = System.currentTimeMillis() - lastSyncAt
-                when {
-                    elapsed < 60_000L -> "Backed up · Just now"
-                    elapsed < 3600_000L -> "Backed up · ${elapsed / 60_000L}m ago"
-                    elapsed < 86400_000L -> "Backed up · ${elapsed / 3600_000L}h ago"
-                    else -> "Backed up · ${java.text.SimpleDateFormat("d MMM", java.util.Locale.US).format(java.util.Date(lastSyncAt))}"
-                }
-            }
-            else -> "Not backed up yet"
+        val phase = when {
+            profile.isGuest || profile.email.isNullOrEmpty() -> BackupPhase.SIGNED_OUT
+            backupRunning -> BackupPhase.RUNNING
+            syncFailed -> BackupPhase.FAILED
+            lastSyncAt > 0L -> BackupPhase.UP_TO_DATE
+            else -> BackupPhase.NEVER
         }
 
         localState.copy(
             currentTheme = theme,
-            currentLanguage = language,
             appLockEnabled = appLock,
             userProfile = profile,
             notificationsEnabled = notifyOnComplete,
-            isBackupRunning = backupRunning,
-            backupStatusText = if (backupRunning && !profile.isGuest) "Backing up…" else backupText
+            backupPhase = phase,
+            backupStatusText = backupStatusText(phase, lastSyncAt)
         )
     }.stateIn(
         scope = viewModelScope,
@@ -109,22 +95,18 @@ class SettingsViewModel @Inject constructor(
 
     private fun loadCacheSize() {
         viewModelScope.launch {
-            try {
-                val context = getApplication<Application>()
-                val sizeBytes = calculateCacheSize(context.cacheDir)
-                val mb = sizeBytes / (1024.0 * 1024.0)
-                val sizeText = String.format(java.util.Locale.US, "%.1f MB temporary files", mb)
-                _localUiState.update { it.copy(cacheSizeText = sizeText) }
-            } catch (e: Exception) {
-                _localUiState.update { it.copy(cacheSizeText = "0.0 MB temporary files") }
+            val sizeBytes = withContext(Dispatchers.IO) {
+                runCatching { directorySize(getApplication<Application>().cacheDir) }.getOrDefault(0L)
             }
+            val text = if (sizeBytes < 100 * 1024L) "Nothing to clear" else "${formatMegabytes(sizeBytes)} of temporary files"
+            _localUiState.update { it.copy(cacheSizeText = text) }
         }
     }
 
-    private fun calculateCacheSize(dir: File): Long {
-        var length: Long = 0
+    private fun directorySize(dir: File): Long {
+        var length = 0L
         dir.listFiles()?.forEach { file ->
-            length += if (file.isDirectory) calculateCacheSize(file) else file.length()
+            length += if (file.isDirectory) directorySize(file) else file.length()
         }
         return length
     }
@@ -140,12 +122,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             if (enabled) {
                 val context = getApplication<Application>()
-                val biometricManager = BiometricManager.from(context)
-                val canAuth = biometricManager.canAuthenticate(
+                val canAuth = BiometricManager.from(context).canAuthenticate(
                     BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
                 )
                 if (canAuth != BiometricManager.BIOMETRIC_SUCCESS) {
-                    _localUiState.update { it.copy(userMessage = "Set a screen lock first in device settings.") }
+                    _localUiState.update { it.copy(userMessage = "Set a screen lock first in your phone's settings.") }
                     return@launch
                 }
             }
@@ -192,9 +173,7 @@ class SettingsViewModel @Inject constructor(
                 it.copy(
                     showSignOutDialog = false,
                     showAccountDetailsDialog = false,
-                    syncStatus = SyncStatus.Idle,
-                    backupStatusText = "Not backed up yet",
-                    userMessage = "Signed out of University Account"
+                    userMessage = "Signed out. Your files stay on this phone."
                 )
             }
         }
@@ -209,16 +188,15 @@ class SettingsViewModel @Inject constructor(
                         it.copy(
                             showDeleteAccountDialog = false,
                             showAccountDetailsDialog = false,
-                            backupStatusText = "Not backed up yet",
-                            userMessage = "Account deleted successfully"
+                            userMessage = "Your account and backup were deleted."
                         )
                     }
                 },
-                onFailure = { error ->
+                onFailure = {
                     _localUiState.update {
                         it.copy(
                             showDeleteAccountDialog = false,
-                            userMessage = "Failed to delete account: ${error.localizedMessage}"
+                            userMessage = "Could not delete the account. Check your internet connection and try again."
                         )
                     }
                 }
@@ -258,6 +236,7 @@ class SettingsViewModel @Inject constructor(
     fun setScanFilter(filter: ScanFilter) {
         viewModelScope.launch { preferencesRepository.setScanDefaultFilter(filter.name) }
     }
+
     fun setNotifyOnComplete(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setNotifyOnComplete(enabled) }
     }
@@ -274,28 +253,18 @@ class SettingsViewModel @Inject constructor(
         _localUiState.update { it.copy(showClearCacheDialog = false) }
     }
 
+    /** Clears every temporary file. Work folders touched in the last 10 minutes belong to a running task and stay. */
     fun clearCache() {
         viewModelScope.launch {
-            val context = getApplication<Application>()
-            try {
-                val workDir = File(context.cacheDir, "work")
-                if (workDir.exists()) {
-                    workDir.deleteRecursively()
-                }
-                loadCacheSize()
-                _localUiState.update {
-                    it.copy(
-                        showClearCacheDialog = false,
-                        userMessage = "Cache cleared successfully"
-                    )
-                }
-            } catch (e: Exception) {
-                _localUiState.update {
-                    it.copy(
-                        showClearCacheDialog = false,
-                        userMessage = "Failed to clear cache"
-                    )
-                }
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { clearTemporaryFiles(getApplication<Application>().cacheDir, System.currentTimeMillis()) }.isSuccess
+            }
+            loadCacheSize()
+            _localUiState.update {
+                it.copy(
+                    showClearCacheDialog = false,
+                    userMessage = if (ok) "Temporary files cleared" else "Could not clear all temporary files"
+                )
             }
         }
     }
@@ -304,43 +273,40 @@ class SettingsViewModel @Inject constructor(
         _localUiState.update { it.copy(userMessage = null) }
     }
 
-    fun exportLocalBackup(uri: Uri) {
-        viewModelScope.launch {
-            val result = localBackupManager.exportBackup(uri)
-            result.fold(
-                onSuccess = {
-                    _localUiState.update { it.copy(userMessage = "Backup file saved.") }
-                },
-                onFailure = { error ->
-                    _localUiState.update { it.copy(userMessage = "Could not save the backup file.") }
+    internal companion object {
+        private const val RUNNING_TASK_GRACE_MS = 10 * 60 * 1000L
+
+        fun clearTemporaryFiles(cacheDir: File, now: Long) {
+            cacheDir.listFiles()?.forEach { entry ->
+                if (entry.name == "work") {
+                    entry.listFiles()?.forEach { job ->
+                        if (now - job.lastModified() > RUNNING_TASK_GRACE_MS) job.deleteRecursively()
+                    }
+                } else {
+                    entry.deleteRecursively()
                 }
-            )
+            }
         }
-    }
 
-    fun confirmAndRestoreLocalBackup(uri: Uri) {
-        pendingRestoreUri = uri
-        _localUiState.update { it.copy(showRestoreConfirmDialog = true) }
-    }
+        fun formatMegabytes(bytes: Long): String =
+            String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
 
-    fun dismissRestoreDialog() {
-        pendingRestoreUri = null
-        _localUiState.update { it.copy(showRestoreConfirmDialog = false) }
-    }
+        fun backupStatusText(phase: BackupPhase, lastBackupAt: Long, now: Long = System.currentTimeMillis()): String = when (phase) {
+            BackupPhase.SIGNED_OUT -> "Sign in to back up automatically"
+            BackupPhase.RUNNING -> "Backing up..."
+            BackupPhase.FAILED -> "Backup failed. Check your internet connection and tap Back up now."
+            BackupPhase.UP_TO_DATE -> "Last backup: ${ageText(lastBackupAt, now)}"
+            BackupPhase.NEVER -> "Not backed up yet"
+        }
 
-    fun performRestore() {
-        val uri = pendingRestoreUri ?: return
-        viewModelScope.launch {
-            _localUiState.update { it.copy(showRestoreConfirmDialog = false) }
-            val result = localBackupManager.validateAndRestoreBackup(uri)
-            result.fold(
-                onSuccess = {
-                    _localUiState.update { it.copy(userMessage = "Backup file imported. Your history is updated.") }
-                },
-                onFailure = { error ->
-                    _localUiState.update { it.copy(userMessage = "This file is not a valid Adeel PDF backup.") }
-                }
-            )
+        fun ageText(then: Long, now: Long): String {
+            val elapsed = (now - then).coerceAtLeast(0L)
+            return when {
+                elapsed < 60_000L -> "just now"
+                elapsed < 3_600_000L -> "${elapsed / 60_000L} min ago"
+                elapsed < 86_400_000L -> "${elapsed / 3_600_000L} h ago"
+                else -> SimpleDateFormat("d MMM", Locale.US).format(Date(then))
+            }
         }
     }
 }
