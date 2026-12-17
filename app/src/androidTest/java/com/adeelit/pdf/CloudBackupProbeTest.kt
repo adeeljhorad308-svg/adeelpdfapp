@@ -25,6 +25,10 @@ class CloudBackupProbeTest {
         Log.i(TAG, "signedIn=${user != null} anonymous=${user?.isAnonymous}")
         if (user == null || user.isAnonymous) return
 
+        val tokenResult = Tasks.await(user.getIdToken(true), 30, TimeUnit.SECONDS)
+        val claims = tokenResult.claims
+        Log.i(TAG, "emailVerifiedClaim=${claims["email_verified"]} domainMatches=${(claims["email"] as? String)?.endsWith("@student.uol.edu.pk")} provider=${tokenResult.signInProvider}")
+
         val userRef = FirebaseFirestore.getInstance().collection("users").document(user.uid)
         val profile = Tasks.await(userRef.get(), 30, TimeUnit.SECONDS)
         Log.i(TAG, "profileKeys=${profile.data?.keys?.sorted()}")
@@ -36,6 +40,11 @@ class CloudBackupProbeTest {
         docs.filter { it.getString("fileName")?.startsWith("TEST_") == true }.forEach {
             Log.i(TAG, "test ${it.getString("fileName")} deleted=${it.getBoolean("deleted")} pages=${it.getLong("pageCount")} size=${it.getLong("sizeBytes")}")
         }
+
+        // Field names that appear in cloud entries but are not allowed by the rules (a merge keeps them).
+        val allowed = setOf("fileName", "toolType", "pageCount", "sizeBytes", "createdAt", "updatedAt", "deleted")
+        val odd = docs.filter { (it.data?.keys ?: emptySet()) .any { k -> k !in allowed } }
+        Log.i(TAG, "entriesWithExtraFields=${odd.size} extraKeys=${odd.flatMap { it.data?.keys.orEmpty() }.filter { it !in allowed }.toSet()}")
 
         val devices = Tasks.await(userRef.collection("devices").get(), 30, TimeUnit.SECONDS)
         Log.i(TAG, "devices=${devices.size()}")

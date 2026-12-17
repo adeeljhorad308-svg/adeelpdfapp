@@ -272,8 +272,13 @@ class CloudSyncRepositoryImpl @Inject constructor(
         }
     }
 
-    /** Marks one backed-up entry as deleted. An entry that was never backed up needs nothing. */
+    /**
+     * Marks one backed-up entry as deleted. An entry that was never backed up, or that is already gone from the
+     * cloud, needs nothing. The entry is read first on purpose: the cloud rules judge an update of a missing entry
+     * as an invalid write (PERMISSION_DENIED, not NOT_FOUND), which used to stop the whole backup for good.
+     */
     private suspend fun markDeletedInCloud(doc: DocumentReference, now: Long) {
+        if (!doc.get().await().exists()) return
         try {
             doc.update(mapOf("deleted" to true, "updatedAt" to now)).await()
         } catch (e: FirebaseFirestoreException) {

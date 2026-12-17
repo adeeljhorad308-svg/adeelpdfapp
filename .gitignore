@@ -35,3 +35,6 @@ test_evidence/
 FIREBASE_CONSOLE_AUDIT.md
 phase*_*.png
 /*.png
+
+# University submission files (zip, report, presentation)
+/submission/
