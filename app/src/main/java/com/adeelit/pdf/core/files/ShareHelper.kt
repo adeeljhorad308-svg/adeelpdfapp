@@ -38,8 +38,9 @@ object ShareHelper {
                 copied = false
             }
 
-            if (!copied && uri.scheme == "file" && uri.path != null) {
-                val sourceFile = File(uri.path!!)
+            val filePath = uri.path
+            if (!copied && uri.scheme == "file" && filePath != null) {
+                val sourceFile = File(filePath)
                 if (sourceFile.exists()) {
                     sourceFile.copyTo(tempFile, overwrite = true)
                     copied = true
@@ -66,8 +67,9 @@ object ShareHelper {
         return try {
             val sharedDir = File(context.cacheDir, "shared_pdfs").apply { mkdirs() }
             val tempFile = File(sharedDir, "Shared_Word_${System.currentTimeMillis()}.docx")
-            val input = if (uri.scheme == "file" && uri.path != null) {
-                java.io.FileInputStream(File(uri.path!!))
+            val filePath = uri.path
+            val input = if (uri.scheme == "file" && filePath != null) {
+                java.io.FileInputStream(File(filePath))
             } else {
                 context.contentResolver.openInputStream(uri)
             }
@@ -167,7 +169,11 @@ object ShareHelper {
             // Ignore
         }
 
-        context.startActivity(chooserIntent)
+        try {
+            context.startActivity(chooserIntent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            // No app can handle the share request.
+        }
     }
 
     fun shareMultipleUris(context: Context, uris: List<Uri>, title: String = "Share PDFs") {
@@ -216,7 +222,11 @@ object ShareHelper {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 
-        context.startActivity(chooserIntent)
+        try {
+            context.startActivity(chooserIntent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            // No app can handle the share request.
+        }
     }
 
     fun shareMultipleImages(context: Context, uris: List<Uri>, title: String = "Share Images") {
@@ -265,7 +275,11 @@ object ShareHelper {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 
-        context.startActivity(chooserIntent)
+        try {
+            context.startActivity(chooserIntent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            // No app can handle the share request.
+        }
     }
 
     fun openFolder(context: Context, uri: Uri) {

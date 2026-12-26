@@ -158,7 +158,7 @@ class ScanSessionViewModel @Inject constructor(
         if (good) {
             badFrames = 0
             val a = anchor
-            if (a == null || detected!!.maxShift(a) > STEADY_RADIUS) {
+            if (a == null || detected == null || detected.maxShift(a) > STEADY_RADIUS) {
                 anchor = detected
                 stableSince = now
             } else {

@@ -48,6 +48,7 @@ fun PasswordDialog(
         dismissText = stringResource(id = R.string.action_cancel),
         confirmEnabled = passwordText.isNotBlank(),
         content = {
+            SecureWindowEffect()
             Column(modifier = Modifier.fillMaxWidth()) {
                 PasswordField(
                     value = passwordText,

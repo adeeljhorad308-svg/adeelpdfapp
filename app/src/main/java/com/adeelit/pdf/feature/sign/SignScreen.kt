@@ -85,6 +85,7 @@ fun SignScreen(
     initialUri: Uri? = null,
     viewModel: SignViewModel = hiltViewModel()
 ) {
+    com.adeelit.pdf.core.designsystem.component.SecureWindowEffect()
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

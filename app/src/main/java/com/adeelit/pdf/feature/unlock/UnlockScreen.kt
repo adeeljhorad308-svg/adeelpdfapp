@@ -54,6 +54,7 @@ fun UnlockScreen(
     viewModel: UnlockViewModel = hiltViewModel(),
     initialUri: Uri? = null
 ) {
+    com.adeelit.pdf.core.designsystem.component.SecureWindowEffect()
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

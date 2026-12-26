@@ -62,6 +62,7 @@ fun ProtectScreen(
     viewModel: ProtectViewModel = hiltViewModel(),
     initialUri: Uri? = null
 ) {
+    com.adeelit.pdf.core.designsystem.component.SecureWindowEffect()
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
