@@ -486,4 +486,27 @@
     <string name="s_failed_to_add_watermark">Failed to Add Watermark</string>
     <string name="a11y_show_password">Show password</string>
     <string name="a11y_hide_password">Hide password</string>
+    <string name="msg_imported_count">Imported %1$d PDF(s)</string>
+    <string name="msg_file_located">File located successfully</string>
+    <string name="msg_locate_failed">Failed to locate file</string>
+    <string name="msg_cleaned_up">Cleaned up. No files on your phone were touched.</string>
+    <string name="msg_no_word_app">No app on this phone can open Word files.</string>
+    <string name="msg_removed_from_list">Removed from list</string>
+    <string name="msg_restored_count">Restored %1$d file(s)</string>
+    <string name="msg_restored">Restored</string>
+    <string name="msg_verification_resent">Verification email resent</string>
+    <string name="msg_text_copied">Text copied to clipboard</string>
+    <string name="msg_notifications_blocked">Notifications are blocked. Allow them in your phone\'s settings to get task alerts.</string>
+    <string name="msg_no_notification_settings">Could not open notification settings.</string>
+    <string name="msg_no_widgets">Your launcher cannot add widgets from here. Long-press the home screen, choose Widgets, then Adeel PDF.</string>
+    <string name="msg_no_shortcuts">Your launcher cannot add shortcuts from here. Long-press the Adeel PDF icon and drag Scan to the home screen.</string>
+    <string name="msg_find_files">Open the Files app and look in Documents &gt; Adeel PDF.</string>
+    <string name="msg_no_email_app">No email app found. Write to %1$s.</string>
+    <string name="msg_no_browser">No browser found.</string>
+    <string name="a11y_page_preview">Page preview</string>
+    <string name="a11y_camera_brightness">Camera brightness</string>
+    <string name="a11y_take_photo">Take photo</string>
+    <string name="a11y_compare_original">Press and hold to compare with the original photo</string>
+    <string name="job_channel_name">PDF Processing Service</string>
+    <string name="job_processing_background">Processing %1$s in background...</string>
 </resources>

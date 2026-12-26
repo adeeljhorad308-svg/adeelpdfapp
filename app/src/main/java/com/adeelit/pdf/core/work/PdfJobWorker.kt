@@ -40,7 +40,7 @@ class PdfJobWorker @AssistedInject constructor(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                "PDF Processing Service",
+                context.getString(R.string.job_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             )
             notificationManager.createNotificationChannel(channel)
@@ -48,7 +48,7 @@ class PdfJobWorker @AssistedInject constructor(
 
         val notification = NotificationCompat.Builder(context, channelId)
             .setContentTitle("Adeel PDF")
-            .setContentText("Processing $title in background...")
+            .setContentText(context.getString(R.string.job_processing_background, title))
             .setSmallIcon(R.drawable.ic_adeel_mark)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)

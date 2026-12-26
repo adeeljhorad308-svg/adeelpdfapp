@@ -126,7 +126,7 @@ fun TrashScreen(
                             selected.forEach { viewModel.restoreFromTrash(it) }
                             viewModel.clearSelection()
                             coroutineScope.launch {
-                                snackbarHostState.showSnackbar("Restored ${selected.size} file(s)")
+                                snackbarHostState.showSnackbar(context.getString(R.string.msg_restored_count, selected.size))
                             }
                         }) {
                             Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_restore_from_trash), contentDescription = stringResource(R.string.s_restore_selected))
@@ -203,7 +203,7 @@ fun TrashScreen(
                             viewModel.clearSelection()
                             coroutineScope.launch {
                                 val result = snackbarHostState.showSnackbar(
-                                    message = "Restored ${selected.size} file(s)",
+                                    message = context.getString(R.string.msg_restored_count, selected.size),
                                     actionLabel = "View",
                                     duration = SnackbarDuration.Short
                                 )
@@ -292,7 +292,7 @@ fun TrashScreen(
                                 viewModel.restoreFromTrash(trashItem)
                                 coroutineScope.launch {
                                     val result = snackbarHostState.showSnackbar(
-                                        message = "Restored",
+                                        message = context.getString(R.string.msg_restored),
                                         actionLabel = "View",
                                         duration = SnackbarDuration.Short
                                     )

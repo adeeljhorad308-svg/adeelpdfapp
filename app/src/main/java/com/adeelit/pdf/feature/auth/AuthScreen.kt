@@ -170,7 +170,7 @@ fun AuthScreen(
                                 if (resendCooldown == 0) {
                                     viewModel.resendVerificationEmail {
                                         resendCooldown = 60
-                                        Toast.makeText(context, "Verification email resent", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, context.getString(R.string.msg_verification_resent), Toast.LENGTH_SHORT).show()
                                     }
                                 }
                             },

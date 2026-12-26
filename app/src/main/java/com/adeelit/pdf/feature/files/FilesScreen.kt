@@ -143,7 +143,7 @@ fun FilesScreen(
         if (uris.isNotEmpty()) {
             viewModel.importPdfs(context, uris) { count ->
                 coroutineScope.launch {
-                    snackbarHostState.showSnackbar("Imported $count PDF(s)")
+                    snackbarHostState.showSnackbar(context.getString(R.string.msg_imported_count, count))
                 }
             }
         }
@@ -157,9 +157,9 @@ fun FilesScreen(
             viewModel.relocateFile(item, uri, context) { success, errorMsg ->
                 coroutineScope.launch {
                     if (success) {
-                        snackbarHostState.showSnackbar("File located successfully")
+                        snackbarHostState.showSnackbar(context.getString(R.string.msg_file_located))
                     } else {
-                        snackbarHostState.showSnackbar(errorMsg ?: "Failed to locate file")
+                        snackbarHostState.showSnackbar(errorMsg ?: context.getString(R.string.msg_locate_failed))
                     }
                 }
             }
@@ -366,7 +366,7 @@ fun FilesScreen(
                         )
                         androidx.compose.material3.TextButton(onClick = {
                             viewModel.removeHistoryItems(missingItems.map { it.entity.id })
-                            coroutineScope.launch { snackbarHostState.showSnackbar("Cleaned up. No files on your phone were touched.") }
+                            coroutineScope.launch { snackbarHostState.showSnackbar(context.getString(R.string.msg_cleaned_up)) }
                         }) {
                             Text(stringResource(R.string.s_clean_up))
                         }
@@ -439,7 +439,7 @@ fun FilesScreen(
                                             missingFileItem = item
                                         } else if (item.fileName.endsWith(".docx", ignoreCase = true)) {
                                             if (!ShareHelper.openDocx(context, uri)) {
-                                                Toast.makeText(context, "No app on this phone can open Word files.", Toast.LENGTH_LONG).show()
+                                                Toast.makeText(context, context.getString(R.string.msg_no_word_app), Toast.LENGTH_LONG).show()
                                             }
                                         } else {
                                             onOpenFile(uri)
@@ -627,7 +627,7 @@ fun FilesScreen(
                     viewModel.removeHistoryItem(target.id)
                     coroutineScope.launch {
                         val result = snackbarHostState.showSnackbar(
-                            message = "Removed from list",
+                            message = context.getString(R.string.msg_removed_from_list),
                             actionLabel = "Undo",
                             duration = SnackbarDuration.Short
                         )

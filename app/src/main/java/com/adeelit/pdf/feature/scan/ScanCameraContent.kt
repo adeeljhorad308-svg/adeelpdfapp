@@ -83,6 +83,7 @@ internal fun ScanCameraContent(
     onUseGoogleScanner: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val brightnessDesc = stringResource(R.string.a11y_camera_brightness)
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val haptic = LocalHapticFeedback.current
@@ -196,7 +197,7 @@ internal fun ScanCameraContent(
                                     colors = SliderDefaults.colors(thumbColor = Emerald, activeTrackColor = Emerald),
                                     modifier = Modifier
                                         .width(200.dp)
-                                        .semantics { contentDescription = "Camera brightness" }
+                                        .semantics { contentDescription = brightnessDesc }
                                 )
                             } else {
                                 Text("  Not supported on this camera", color = Color.White, fontSize = 12.sp)
@@ -435,6 +436,7 @@ private fun CameraBottomBar(
     onShutter: () -> Unit,
     onOpenPages: () -> Unit
 ) {
+    val takePhotoDesc = stringResource(R.string.a11y_take_photo)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -469,7 +471,7 @@ private fun CameraBottomBar(
                 .clip(CircleShape)
                 .background(if (state.processing) Color(0xFF8A8F8C) else Color.White)
                 .clickable(enabled = !state.processing, onClick = onShutter)
-                .semantics { contentDescription = "Take photo" }
+                .semantics { contentDescription = takePhotoDesc }
         )
 
         Box(modifier = Modifier.width(72.dp), contentAlignment = Alignment.Center) {

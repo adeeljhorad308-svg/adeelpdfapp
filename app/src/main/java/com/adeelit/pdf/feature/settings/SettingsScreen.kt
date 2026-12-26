@@ -114,7 +114,7 @@ fun SettingsScreen(
         if (granted) {
             viewModel.setNotifyOnComplete(true)
         } else {
-            viewModel.showMessage("Notifications are blocked. Allow them in your phone's settings to get task alerts.")
+            viewModel.showMessage(context.getString(R.string.msg_notifications_blocked))
         }
     }
 
@@ -245,7 +245,7 @@ fun SettingsScreen(
                             try {
                                 context.startActivity(intent)
                             } catch (_: ActivityNotFoundException) {
-                                viewModel.showMessage("Could not open notification settings.")
+                                viewModel.showMessage(context.getString(R.string.msg_no_notification_settings))
                             }
                         },
                         showChevron = true
@@ -290,7 +290,7 @@ fun SettingsScreen(
                         subtitle = stringResource(R.string.s_one_tap_on_your_home_screen_opens_the_sc),
                         onClick = {
                             if (!ScanPinHelper.requestWidget(context)) {
-                                viewModel.showMessage("Your launcher cannot add widgets from here. Long-press the home screen, choose Widgets, then Adeel PDF.")
+                                viewModel.showMessage(context.getString(R.string.msg_no_widgets))
                             }
                         },
                         showChevron = true
@@ -302,7 +302,7 @@ fun SettingsScreen(
                         subtitle = stringResource(R.string.s_put_a_scan_icon_on_your_home_screen),
                         onClick = {
                             if (!ScanPinHelper.requestShortcut(context)) {
-                                viewModel.showMessage("Your launcher cannot add shortcuts from here. Long-press the Adeel PDF icon and drag Scan to the home screen.")
+                                viewModel.showMessage(context.getString(R.string.msg_no_shortcuts))
                             }
                         },
                         showChevron = true
@@ -318,7 +318,7 @@ fun SettingsScreen(
                         subtitle = stringResource(R.string.s_documents_adeel_pdf_tap_to_open),
                         onClick = {
                             if (!openSaveFolder(context)) {
-                                viewModel.showMessage("Open the Files app and look in Documents > Adeel PDF.")
+                                viewModel.showMessage(context.getString(R.string.msg_find_files))
                             }
                         },
                         showChevron = true
@@ -382,7 +382,7 @@ fun SettingsScreen(
                         subtitle = stringResource(id = R.string.company_email),
                         onClick = {
                             if (!sendSupportEmail(context)) {
-                                viewModel.showMessage("No email app found. Write to ${context.getString(R.string.company_email)}.")
+                                viewModel.showMessage(context.getString(R.string.msg_no_email_app, context.getString(R.string.company_email)))
                             }
                         },
                         showChevron = true
@@ -398,7 +398,7 @@ fun SettingsScreen(
                                 try {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(website)))
                                 } catch (_: ActivityNotFoundException) {
-                                    viewModel.showMessage("No browser found.")
+                                    viewModel.showMessage(context.getString(R.string.msg_no_browser))
                                 }
                             },
                             showChevron = true

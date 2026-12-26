@@ -185,7 +185,7 @@ fun WatermarkScreen(
                                 if (bmp != null && !bmp.isRecycled) {
                                     Image(
                                         bitmap = bmp.asImageBitmap(),
-                                        contentDescription = "Page Preview",
+                                        contentDescription = stringResource(R.string.a11y_page_preview),
                                         modifier = Modifier.fillMaxSize(),
                                         contentScale = ContentScale.Fit
                                     )

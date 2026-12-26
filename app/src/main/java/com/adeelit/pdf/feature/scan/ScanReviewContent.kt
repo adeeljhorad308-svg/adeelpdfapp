@@ -201,6 +201,7 @@ internal fun ScanReviewContent(
 
 @Composable
 private fun PageCounterRow(index: Int, count: Int, onCompare: (Boolean) -> Unit) {
+    val compareDesc = stringResource(R.string.a11y_compare_original)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -226,7 +227,7 @@ private fun PageCounterRow(index: Int, count: Int, onCompare: (Boolean) -> Unit)
                     })
                 }
                 .padding(horizontal = Dimens.SpaceMd, vertical = Dimens.SpaceSm)
-                .semantics { contentDescription = "Press and hold to compare with the original photo" },
+                .semantics { contentDescription = compareDesc },
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(

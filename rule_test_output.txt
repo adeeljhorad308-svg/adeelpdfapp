@@ -1,1 +1,13 @@
-NOT RUN: Node.js is not installed on this PC. To run emulator tests, install Node LTS (winget install OpenJS.NodeJS.LTS) and run 'npm i -g firebase-tools'.
+Firestore rules test (emulator), run 2026-12-26
+Tooling: firebase-tools 13.35.1, Firestore emulator 1.19.8, mocha, JDK 23
+Command: firebase emulators:exec --only firestore --project adeel-pdf-test "cd firestore-tests && mocha rules.test.js"
+
+  Firestore Security Rules
+    ok allows owner with verified university email to read/write their user doc
+    ok denies user without verified email
+    ok denies user with non-university domain
+
+  3 passing
+
+Note: the suite covers only the users/{uid} document. The devices and history
+subcollections are not covered by tests yet.
