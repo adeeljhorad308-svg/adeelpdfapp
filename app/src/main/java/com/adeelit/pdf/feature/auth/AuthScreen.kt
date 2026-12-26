@@ -274,7 +274,7 @@ fun AuthScreen(
                                 IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                     Icon(
                                         painter = painterResource(id = if (passwordVisible) com.adeelit.pdf.R.drawable.ic_sym_visibility_off else com.adeelit.pdf.R.drawable.ic_sym_visibility),
-                                        contentDescription = null
+                                        contentDescription = stringResource(if (passwordVisible) com.adeelit.pdf.R.string.a11y_hide_password else com.adeelit.pdf.R.string.a11y_show_password)
                                     )
                                 }
                             },

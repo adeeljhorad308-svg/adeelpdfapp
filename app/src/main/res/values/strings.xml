@@ -484,4 +484,6 @@
     <string name="s_watermark_text">Watermark Text</string>
     <string name="s_watermark_added">Watermark Added!</string>
     <string name="s_failed_to_add_watermark">Failed to Add Watermark</string>
+    <string name="a11y_show_password">Show password</string>
+    <string name="a11y_hide_password">Hide password</string>
 </resources>
