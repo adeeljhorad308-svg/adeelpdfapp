@@ -1,3 +1,5 @@
+> **Superseded.** The app does not back up to Google Drive. It backs up only the file list and a few settings to Cloud Firestore for signed-in university students. See [CLOUD_BACKUP.md](CLOUD_BACKUP.md). The package name below is also outdated (the real one is `com.adeelitsolution.adeelpdf`). This file is kept only for history.
+
 # ADEEL PDF — GOOGLE DRIVE BACKUP SETUP GUIDE
 
 This guide explains how to configure Google Cloud Console and Google Drive API for optional encrypted Drive backup.
