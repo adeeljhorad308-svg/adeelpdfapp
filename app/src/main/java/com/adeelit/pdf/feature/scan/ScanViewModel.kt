@@ -1,5 +1,6 @@
 package com.adeelit.pdf.feature.scan
 
+import com.adeelit.pdf.R
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -131,7 +132,7 @@ class ScanViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isSaving = false,
-                    errorMessage = e.localizedMessage ?: "Failed to save scanned document"
+                    errorMessage = e.localizedMessage ?: context.getString(R.string.vm_scan_save_failed)
                 )
             }
         }
@@ -184,7 +185,7 @@ class ScanViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isSaving = false,
-                    errorMessage = e.localizedMessage ?: "Failed to save scanned document"
+                    errorMessage = e.localizedMessage ?: context.getString(R.string.vm_scan_save_failed)
                 )
             }
         }
@@ -254,7 +255,7 @@ class ScanViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isSaving = false,
-                    errorMessage = e.localizedMessage ?: "Failed to save scanned document"
+                    errorMessage = e.localizedMessage ?: context.getString(R.string.vm_scan_save_failed)
                 )
             }
         }

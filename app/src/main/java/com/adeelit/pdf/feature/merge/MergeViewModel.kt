@@ -1,5 +1,6 @@
 package com.adeelit.pdf.feature.merge
 
+import com.adeelit.pdf.R
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -77,7 +78,7 @@ class MergeViewModel @Inject constructor(
         if (state.selectedUris.size < 2) return
 
         mergeJob = viewModelScope.launch {
-            _uiState.value = MergeUiState.Processing(0, "Preparing merge...")
+            _uiState.value = MergeUiState.Processing(0, context.getString(R.string.vm_preparing_merge))
             try {
                 val output = pdfJobRunner.runMergeJob(state.selectedUris) { percent, msg ->
                     _uiState.value = MergeUiState.Processing(percent, msg)

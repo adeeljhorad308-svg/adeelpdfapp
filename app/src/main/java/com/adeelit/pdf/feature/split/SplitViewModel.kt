@@ -1,5 +1,8 @@
 package com.adeelit.pdf.feature.split
 
+import com.adeelit.pdf.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -26,6 +29,7 @@ sealed interface SplitUiEvent {
 
 @HiltViewModel
 class SplitViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val fileRepository: FileRepository,
     private val pdfJobRunner: PdfJobRunner
 ) : ViewModel() {
@@ -59,7 +63,7 @@ class SplitViewModel @Inject constructor(
                 _uiState.value = SplitUiState.Ready(
                     documentInfo = com.adeelit.pdf.domain.model.PdfDocumentInfo(
                         uri = uri,
-                        fileName = "Protected PDF",
+                        fileName = context.getString(R.string.vm_protected_pdf),
                         fileSize = 0L,
                         isEncrypted = true
                     ),
@@ -71,7 +75,7 @@ class SplitViewModel @Inject constructor(
                 if (currentReady != null) {
                     _uiState.value = currentReady.copy(
                         isPasswordRequired = true,
-                        passwordError = "Incorrect password"
+                        passwordError = context.getString(R.string.vm_incorrect_password)
                     )
                 }
             } catch (e: AppError) {
@@ -125,19 +129,19 @@ class SplitViewModel @Inject constructor(
 
         if (currentState.mode == SplitMode.CUSTOM_RANGES && currentState.customRanges.isBlank()) {
             viewModelScope.launch {
-                _uiEvent.send(SplitUiEvent.ShowToast("Please specify page ranges (e.g. 1-3)"))
+                _uiEvent.send(SplitUiEvent.ShowToast(context.getString(R.string.vm_specify_ranges)))
             }
             return
         }
         if (currentState.mode == SplitMode.SELECT_PAGES && currentState.selectedPages.isEmpty()) {
             viewModelScope.launch {
-                _uiEvent.send(SplitUiEvent.ShowToast("Tap the pages you want to keep"))
+                _uiEvent.send(SplitUiEvent.ShowToast(context.getString(R.string.vm_tap_pages_keep)))
             }
             return
         }
 
         splitJob = viewModelScope.launch {
-            _uiState.value = SplitUiState.Processing(0, "Preparing split...")
+            _uiState.value = SplitUiState.Processing(0, context.getString(R.string.vm_preparing_split))
             try {
                 val output = pdfJobRunner.runSplitJob(
                     docInfo = docInfo,

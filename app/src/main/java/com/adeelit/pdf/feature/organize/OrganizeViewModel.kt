@@ -1,5 +1,8 @@
 package com.adeelit.pdf.feature.organize
 
+import com.adeelit.pdf.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -24,6 +27,7 @@ sealed interface OrganizeUiEvent {
 
 @HiltViewModel
 class OrganizeViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val fileRepository: FileRepository,
     private val pdfJobRunner: PdfJobRunner
 ) : ViewModel() {
@@ -60,7 +64,7 @@ class OrganizeViewModel @Inject constructor(
                 _uiState.value = OrganizeUiState.Ready(
                     documentInfo = com.adeelit.pdf.domain.model.PdfDocumentInfo(
                         uri = uri,
-                        fileName = "Protected PDF",
+                        fileName = context.getString(R.string.vm_protected_pdf),
                         fileSize = 0L,
                         isEncrypted = true
                     ),
@@ -72,7 +76,7 @@ class OrganizeViewModel @Inject constructor(
                 if (currentReady != null) {
                     _uiState.value = currentReady.copy(
                         isPasswordRequired = true,
-                        passwordError = "Incorrect password"
+                        passwordError = context.getString(R.string.vm_incorrect_password)
                     )
                 }
             } catch (e: AppError) {
@@ -144,7 +148,7 @@ class OrganizeViewModel @Inject constructor(
         val docInfo = currentState.documentInfo
 
         organizeJob = viewModelScope.launch {
-            _uiState.value = OrganizeUiState.Processing(0, "Saving organized PDF...")
+            _uiState.value = OrganizeUiState.Processing(0, context.getString(R.string.vm_saving_organized))
             try {
                 val output = pdfJobRunner.runOrganizeJob(
                     docInfo = docInfo,

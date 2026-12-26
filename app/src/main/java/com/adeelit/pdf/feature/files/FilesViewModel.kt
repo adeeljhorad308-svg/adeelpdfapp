@@ -1,5 +1,7 @@
 package com.adeelit.pdf.feature.files
 
+import androidx.annotation.StringRes
+import com.adeelit.pdf.R
 import android.app.Application
 import android.content.ContentValues
 import android.content.Context
@@ -54,18 +56,18 @@ enum class DateGroup(val title: String) {
     EARLIER("Earlier")
 }
 
-enum class FileCategoryFilter(val code: String, val title: String) {
-    ALL("all", "All"),
-    SCAN("scan", "Scanned"),
-    MERGE("merge", "Merged"),
-    COMPRESS("compress", "Compressed"),
-    CONVERTED("images_to_pdf", "Converted")
+enum class FileCategoryFilter(val code: String, @StringRes val titleRes: Int) {
+    ALL("all", R.string.filter_all),
+    SCAN("scan", R.string.filter_scanned),
+    MERGE("merge", R.string.filter_merged),
+    COMPRESS("compress", R.string.filter_compressed),
+    CONVERTED("images_to_pdf", R.string.filter_converted)
 }
 
-enum class SortOption(val title: String) {
-    DATE_DESC("Date (Newest)"),
-    NAME_ASC("Name (A-Z)"),
-    SIZE_DESC("Size (Largest)")
+enum class SortOption(@StringRes val titleRes: Int) {
+    DATE_DESC(R.string.sort_date_newest),
+    NAME_ASC(R.string.sort_name_az),
+    SIZE_DESC(R.string.sort_size_largest)
 }
 
 @HiltViewModel
@@ -211,7 +213,7 @@ class FilesViewModel @Inject constructor(
                 parsedUri = Uri.parse(item.fileUri),
                 fileSizeText = formatSize(effectiveSize),
                 formattedDate = formatShortDate(item.timestamp),
-                toolLabel = getToolLabel(item.toolTypeCode),
+                toolLabel = getToolLabel(getApplication(), item.toolTypeCode),
                 dateGroup = getDateGroup(item.timestamp),
                 isMissingOnPhone = !isExists
             )
@@ -550,7 +552,7 @@ class FilesViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Error relocating file")
                 withContext(Dispatchers.Main) {
-                    onResult(false, "Failed to locate file")
+                    onResult(false, getApplication<Application>().getString(R.string.msg_locate_failed))
                 }
             }
         }
@@ -641,25 +643,25 @@ class FilesViewModel @Inject constructor(
             return SimpleDateFormat("d MMM", Locale.US).format(Date(timestamp))
         }
 
-        private fun getToolLabel(code: String): String {
+        private fun getToolLabel(context: android.content.Context, code: String): String {
             return when (code.lowercase()) {
-                "scan" -> "Scanned"
-                "merge" -> "Merged"
-                "split" -> "Split"
-                "compress" -> "Compressed"
-                "images_to_pdf" -> "Converted"
-                "pdf_to_images" -> "Exported"
-                "rotate" -> "Rotated"
-                "organize" -> "Organized"
-                "protect" -> "Protected"
-                "unlock" -> "Unlocked"
-                "ocr" -> "OCR Text"
-                "pdf_to_word" -> "Word file"
-                "watermark" -> "Watermarked"
-                "page_numbers" -> "Numbered"
-                "sign" -> "Signed"
-                "imported" -> "Imported"
-                else -> "Processed"
+                "scan" -> context.getString(R.string.tool_label_scan)
+                "merge" -> context.getString(R.string.tool_label_merge)
+                "split" -> context.getString(R.string.tool_label_split)
+                "compress" -> context.getString(R.string.tool_label_compress)
+                "images_to_pdf" -> context.getString(R.string.tool_label_images_to_pdf)
+                "pdf_to_images" -> context.getString(R.string.tool_label_pdf_to_images)
+                "rotate" -> context.getString(R.string.tool_label_rotate)
+                "organize" -> context.getString(R.string.tool_label_organize)
+                "protect" -> context.getString(R.string.tool_label_protect)
+                "unlock" -> context.getString(R.string.tool_label_unlock)
+                "ocr" -> context.getString(R.string.tool_label_ocr)
+                "pdf_to_word" -> context.getString(R.string.tool_label_pdf_to_word)
+                "watermark" -> context.getString(R.string.tool_label_watermark)
+                "page_numbers" -> context.getString(R.string.tool_label_page_numbers)
+                "sign" -> context.getString(R.string.tool_label_sign)
+                "imported" -> context.getString(R.string.tool_label_imported)
+                else -> context.getString(R.string.tool_label_processed)
             }
         }
 

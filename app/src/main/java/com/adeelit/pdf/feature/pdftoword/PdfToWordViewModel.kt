@@ -1,5 +1,8 @@
 package com.adeelit.pdf.feature.pdftoword
 
+import com.adeelit.pdf.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,6 +22,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class PdfToWordViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val fileRepository: FileRepository,
     private val pdfJobRunner: PdfJobRunner
 ) : ViewModel() {
@@ -45,7 +49,7 @@ class PdfToWordViewModel @Inject constructor(
                 _uiState.value = PdfToWordUiState.Ready(
                     documentInfo = PdfDocumentInfo(
                         uri = uri,
-                        fileName = "Protected PDF",
+                        fileName = context.getString(R.string.vm_protected_pdf),
                         fileSize = 0L,
                         isEncrypted = true
                     ),
@@ -54,7 +58,7 @@ class PdfToWordViewModel @Inject constructor(
             } catch (e: AppError.WrongPassword) {
                 val current = _uiState.value as? PdfToWordUiState.Ready
                 if (current != null) {
-                    _uiState.value = current.copy(isPasswordRequired = true, passwordError = "Incorrect password")
+                    _uiState.value = current.copy(isPasswordRequired = true, passwordError = context.getString(R.string.vm_incorrect_password))
                 }
             } catch (e: AppError) {
                 _uiState.value = PdfToWordUiState.Error(e)
@@ -72,7 +76,7 @@ class PdfToWordViewModel @Inject constructor(
     fun startConversion() {
         val ready = _uiState.value as? PdfToWordUiState.Ready ?: return
         convertJob = viewModelScope.launch {
-            _uiState.value = PdfToWordUiState.Processing(0, "Starting...")
+            _uiState.value = PdfToWordUiState.Processing(0, context.getString(R.string.vm_starting))
             try {
                 val output = pdfJobRunner.runPdfToWordJob(
                     docInfo = ready.documentInfo,

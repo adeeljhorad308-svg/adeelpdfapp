@@ -1,5 +1,8 @@
 package com.adeelit.pdf.feature.protect
 
+import com.adeelit.pdf.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -24,6 +27,7 @@ sealed interface ProtectUiEvent {
 
 @HiltViewModel
 class ProtectViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val fileRepository: FileRepository,
     private val pdfJobRunner: PdfJobRunner
 ) : ViewModel() {
@@ -57,7 +61,7 @@ class ProtectViewModel @Inject constructor(
                 _uiState.value = ProtectUiState.Ready(
                     documentInfo = com.adeelit.pdf.domain.model.PdfDocumentInfo(
                         uri = uri,
-                        fileName = "Protected PDF",
+                        fileName = context.getString(R.string.vm_protected_pdf),
                         fileSize = 0L,
                         isEncrypted = true
                     ),
@@ -69,7 +73,7 @@ class ProtectViewModel @Inject constructor(
                 if (currentReady != null) {
                     _uiState.value = currentReady.copy(
                         isPasswordRequired = true,
-                        passwordError = "Incorrect password"
+                        passwordError = context.getString(R.string.vm_incorrect_password)
                     )
                 }
             } catch (e: AppError) {
@@ -117,13 +121,13 @@ class ProtectViewModel @Inject constructor(
 
         if (currentState.password.isBlank() || currentState.password != currentState.confirmPassword) {
             viewModelScope.launch {
-                _uiEvent.send(ProtectUiEvent.ShowToast("Passwords do not match or are empty"))
+                _uiEvent.send(ProtectUiEvent.ShowToast(context.getString(R.string.vm_passwords_mismatch)))
             }
             return
         }
 
         protectJob = viewModelScope.launch {
-            _uiState.value = ProtectUiState.Processing(0, "Encrypting document...")
+            _uiState.value = ProtectUiState.Processing(0, context.getString(R.string.vm_encrypting))
             try {
                 val output = pdfJobRunner.runProtectJob(
                     docInfo = docInfo,

@@ -1,5 +1,6 @@
 package com.adeelit.pdf.feature.sign
 
+import com.adeelit.pdf.R
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -70,7 +71,7 @@ class SignViewModel @Inject constructor(
                 _passwordPrompt.value = PasswordPrompt()
             } catch (e: AppError.WrongPassword) {
                 pendingUri = uri
-                _passwordPrompt.value = PasswordPrompt("Incorrect password")
+                _passwordPrompt.value = PasswordPrompt(context.getString(R.string.vm_incorrect_password))
             } catch (e: AppError) {
                 _uiState.value = SignUiState.Error(e)
             } catch (e: Exception) {
@@ -142,7 +143,7 @@ class SignViewModel @Inject constructor(
         val signature = state.savedSignatureBitmap ?: return
         activeJob?.cancel()
         activeJob = viewModelScope.launch {
-            _uiState.value = SignUiState.Processing(0, "Embedding signature on PDF...")
+            _uiState.value = SignUiState.Processing(0, context.getString(R.string.vm_embedding_signature))
             try {
                 val output = pdfJobRunner.runSignJob(
                     docInfo = state.documentInfo,

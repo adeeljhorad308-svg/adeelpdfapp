@@ -1,5 +1,8 @@
 package com.adeelit.pdf.feature.imagesepdf
 
+import com.adeelit.pdf.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,6 +19,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ImagesToPdfViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val pdfJobRunner: PdfJobRunner
 ) : ViewModel() {
 
@@ -73,7 +77,7 @@ class ImagesToPdfViewModel @Inject constructor(
         if (state.selectedUris.isEmpty()) return
 
         conversionJob = viewModelScope.launch {
-            _uiState.value = ImagesToPdfUiState.Processing(0, "Converting images to PDF...")
+            _uiState.value = ImagesToPdfUiState.Processing(0, context.getString(R.string.vm_converting_images))
             try {
                 val output = pdfJobRunner.runImagesToPdfJob(state.selectedUris) { percent, msg ->
                     _uiState.value = ImagesToPdfUiState.Processing(percent, msg)

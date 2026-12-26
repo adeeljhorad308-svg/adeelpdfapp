@@ -1,5 +1,8 @@
 package com.adeelit.pdf.feature.pdftoimages
 
+import com.adeelit.pdf.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,6 +22,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class PdfToImagesViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val fileRepository: FileRepository,
     private val pdfJobRunner: PdfJobRunner
 ) : ViewModel() {
@@ -58,7 +62,7 @@ class PdfToImagesViewModel @Inject constructor(
                 _passwordPrompt.value = PasswordPrompt()
             } catch (e: AppError.WrongPassword) {
                 pendingUri = uri
-                _passwordPrompt.value = PasswordPrompt("Incorrect password")
+                _passwordPrompt.value = PasswordPrompt(context.getString(R.string.vm_incorrect_password))
             } catch (e: AppError) {
                 _uiState.value = PdfToImagesUiState.Error(e)
             } catch (e: Exception) {
@@ -88,7 +92,7 @@ class PdfToImagesViewModel @Inject constructor(
         if (state.selectedPages.isEmpty()) return
         activeJob?.cancel()
         activeJob = viewModelScope.launch {
-            _uiState.value = PdfToImagesUiState.Processing(0, "Exporting pages as images...")
+            _uiState.value = PdfToImagesUiState.Processing(0, context.getString(R.string.vm_exporting_images))
             try {
                 val output = pdfJobRunner.runPdfToImagesJob(
                     docInfo = state.documentInfo,

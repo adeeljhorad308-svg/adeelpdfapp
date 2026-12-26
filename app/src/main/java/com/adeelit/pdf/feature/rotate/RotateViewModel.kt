@@ -1,5 +1,8 @@
 package com.adeelit.pdf.feature.rotate
 
+import com.adeelit.pdf.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -26,6 +29,7 @@ sealed interface RotateUiEvent {
 
 @HiltViewModel
 class RotateViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val fileRepository: FileRepository,
     private val pdfJobRunner: PdfJobRunner
 ) : ViewModel() {
@@ -59,7 +63,7 @@ class RotateViewModel @Inject constructor(
                 _uiState.value = RotateUiState.Ready(
                     documentInfo = com.adeelit.pdf.domain.model.PdfDocumentInfo(
                         uri = uri,
-                        fileName = "Protected PDF",
+                        fileName = context.getString(R.string.vm_protected_pdf),
                         fileSize = 0L,
                         isEncrypted = true
                     ),
@@ -71,7 +75,7 @@ class RotateViewModel @Inject constructor(
                 if (currentReady != null) {
                     _uiState.value = currentReady.copy(
                         isPasswordRequired = true,
-                        passwordError = "Incorrect password. Please try again."
+                        passwordError = context.getString(R.string.vm_incorrect_password_retry)
                     )
                 }
             } catch (e: AppError) {
@@ -115,7 +119,7 @@ class RotateViewModel @Inject constructor(
 
         if (RotationPlan.changedPageCount(currentState.rotations) == 0) {
             viewModelScope.launch {
-                _uiEvent.send(RotateUiEvent.ShowToast("Turn a page first, then tap Rotate"))
+                _uiEvent.send(RotateUiEvent.ShowToast(context.getString(R.string.vm_turn_page_first)))
             }
             return
         }
@@ -124,7 +128,7 @@ class RotateViewModel @Inject constructor(
         rotateJob = viewModelScope.launch {
             _uiState.value = RotateUiState.Processing(
                 progressPercent = 0,
-                statusMessage = "Preparing document..."
+                statusMessage = context.getString(R.string.vm_preparing_document)
             )
 
             try {

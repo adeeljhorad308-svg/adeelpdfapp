@@ -1,5 +1,8 @@
 package com.adeelit.pdf.feature.unlock
 
+import com.adeelit.pdf.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -24,6 +27,7 @@ sealed interface UnlockUiEvent {
 
 @HiltViewModel
 class UnlockViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val fileRepository: FileRepository,
     private val pdfJobRunner: PdfJobRunner
 ) : ViewModel() {
@@ -86,7 +90,7 @@ class UnlockViewModel @Inject constructor(
                     documentInfo = docInfo,
                     password = password ?: "",
                     isPasswordRequired = true,
-                    passwordError = "Incorrect password"
+                    passwordError = context.getString(R.string.vm_incorrect_password)
                 )
             } catch (e: AppError) {
                 _uiState.value = UnlockUiState.Error(e)
@@ -116,13 +120,13 @@ class UnlockViewModel @Inject constructor(
 
         if (currentState.password.isBlank()) {
             viewModelScope.launch {
-                _uiEvent.send(UnlockUiEvent.ShowToast("Please enter the PDF password"))
+                _uiEvent.send(UnlockUiEvent.ShowToast(context.getString(R.string.vm_enter_pdf_password)))
             }
             return
         }
 
         unlockJob = viewModelScope.launch {
-            _uiState.value = UnlockUiState.Processing(0, "Removing password...")
+            _uiState.value = UnlockUiState.Processing(0, context.getString(R.string.vm_removing_password))
             try {
                 val output = pdfJobRunner.runUnlockJob(
                     docInfo = docInfo,
@@ -134,7 +138,7 @@ class UnlockViewModel @Inject constructor(
             } catch (e: AppError.WrongPassword) {
                 _uiState.value = currentState.copy(
                     isPasswordRequired = true,
-                    passwordError = "Incorrect password"
+                    passwordError = context.getString(R.string.vm_incorrect_password)
                 )
             } catch (e: AppError) {
                 _uiState.value = UnlockUiState.Error(e)

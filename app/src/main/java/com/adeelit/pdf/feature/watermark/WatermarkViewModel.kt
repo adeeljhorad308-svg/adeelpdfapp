@@ -1,5 +1,8 @@
 package com.adeelit.pdf.feature.watermark
 
+import com.adeelit.pdf.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,6 +22,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class WatermarkViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val fileRepository: FileRepository,
     private val pdfJobRunner: PdfJobRunner
 ) : ViewModel() {
@@ -55,7 +59,7 @@ class WatermarkViewModel @Inject constructor(
                 _passwordPrompt.value = PasswordPrompt()
             } catch (e: AppError.WrongPassword) {
                 pendingUri = uri
-                _passwordPrompt.value = PasswordPrompt("Incorrect password")
+                _passwordPrompt.value = PasswordPrompt(context.getString(R.string.vm_incorrect_password))
             } catch (e: AppError) {
                 _uiState.value = WatermarkUiState.Error(e)
             } catch (e: Exception) {
@@ -93,7 +97,7 @@ class WatermarkViewModel @Inject constructor(
         val state = _uiState.value as? WatermarkUiState.FileSelected ?: return
         activeJob?.cancel()
         activeJob = viewModelScope.launch {
-            _uiState.value = WatermarkUiState.Processing(0, "Adding watermark...")
+            _uiState.value = WatermarkUiState.Processing(0, context.getString(R.string.vm_adding_watermark))
             try {
                 val output = pdfJobRunner.runWatermarkJob(
                     docInfo = state.documentInfo,

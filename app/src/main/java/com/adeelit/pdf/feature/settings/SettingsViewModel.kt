@@ -1,5 +1,6 @@
 package com.adeelit.pdf.feature.settings
 
+import com.adeelit.pdf.R
 import android.app.Application
 import androidx.biometric.BiometricManager
 import androidx.lifecycle.AndroidViewModel
@@ -126,7 +127,7 @@ class SettingsViewModel @Inject constructor(
                     BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
                 )
                 if (canAuth != BiometricManager.BIOMETRIC_SUCCESS) {
-                    _localUiState.update { it.copy(userMessage = "Set a screen lock first in your phone's settings.") }
+                    _localUiState.update { it.copy(userMessage = getApplication<Application>().getString(R.string.vm_set_screen_lock)) }
                     return@launch
                 }
             }
@@ -173,7 +174,7 @@ class SettingsViewModel @Inject constructor(
                 it.copy(
                     showSignOutDialog = false,
                     showAccountDetailsDialog = false,
-                    userMessage = "Signed out. Your files stay on this phone."
+                    userMessage = getApplication<Application>().getString(R.string.vm_signed_out)
                 )
             }
         }
@@ -188,7 +189,7 @@ class SettingsViewModel @Inject constructor(
                         it.copy(
                             showDeleteAccountDialog = false,
                             showAccountDetailsDialog = false,
-                            userMessage = "Your account and backup were deleted."
+                            userMessage = getApplication<Application>().getString(R.string.vm_account_deleted)
                         )
                     }
                 },
@@ -196,7 +197,7 @@ class SettingsViewModel @Inject constructor(
                     _localUiState.update {
                         it.copy(
                             showDeleteAccountDialog = false,
-                            userMessage = "Could not delete the account. Check your internet connection and try again."
+                            userMessage = getApplication<Application>().getString(R.string.vm_account_delete_failed)
                         )
                     }
                 }
@@ -207,7 +208,7 @@ class SettingsViewModel @Inject constructor(
     /** Starts a real backup of the file list now. The status line follows the actual WorkManager job. */
     fun performCloudSync() {
         if (uiState.value.userProfile.isGuest) {
-            _localUiState.update { it.copy(userMessage = "Sign in with your university account to back up.") }
+            _localUiState.update { it.copy(userMessage = getApplication<Application>().getString(R.string.vm_sign_in_to_backup)) }
             return
         }
         SyncWorker.enqueueSync(getApplication(), replace = true)
@@ -263,7 +264,7 @@ class SettingsViewModel @Inject constructor(
             _localUiState.update {
                 it.copy(
                     showClearCacheDialog = false,
-                    userMessage = if (ok) "Temporary files cleared" else "Could not clear all temporary files"
+                    userMessage = if (ok) getApplication<Application>().getString(R.string.vm_temp_cleared) else getApplication<Application>().getString(R.string.vm_temp_clear_failed)
                 )
             }
         }

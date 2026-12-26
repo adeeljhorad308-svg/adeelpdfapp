@@ -1,5 +1,6 @@
 package com.adeelit.pdf.feature.scan
 
+import com.adeelit.pdf.R
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -244,7 +245,7 @@ class ScanSessionViewModel @Inject constructor(
     fun onCaptureFailed() {
         capturing = false
         manualPending = false
-        _state.update { it.copy(processing = false, message = "Could not take the photo. Please try again.") }
+        _state.update { it.copy(processing = false, message = context.getString(R.string.vm_photo_take_failed)) }
     }
 
     fun onCaptured(jpeg: ByteArray, rotationDegrees: Int) {
@@ -272,7 +273,7 @@ class ScanSessionViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(message = "Could not process the photo. Please try again.") }
+                _state.update { it.copy(message = context.getString(R.string.vm_photo_process_failed)) }
             } finally {
                 capturing = false
                 _state.update { it.copy(processing = false) }
@@ -293,7 +294,7 @@ class ScanSessionViewModel @Inject constructor(
                         stage = ScanStage.CROP,
                         cropPageId = page.id,
                         reviewIndex = pages.lastIndex,
-                        message = if (needsCrop && it.autoCapture) "Could not find the page edges. Drag the corners to fit the page." else it.message
+                        message = if (needsCrop && it.autoCapture) context.getString(R.string.vm_edges_not_found) else it.message
                     )
                 }
             }
@@ -471,7 +472,7 @@ class ScanSessionViewModel @Inject constructor(
                 _state.update { it.copy(renderProgress = null) }
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(renderProgress = null, message = "Could not prepare the pages. Please try again.") }
+                _state.update { it.copy(renderProgress = null, message = context.getString(R.string.vm_pages_prepare_failed)) }
             }
         }
     }

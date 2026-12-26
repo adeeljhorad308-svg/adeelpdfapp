@@ -207,7 +207,7 @@ fun FilesScreen(
                             ) {
                                 SortOption.entries.forEach { option ->
                                     DropdownMenuItem(
-                                        text = { Text(option.title) },
+                                        text = { Text(stringResource(option.titleRes)) },
                                         onClick = {
                                             showSortMenu = false
                                             viewModel.onSortChanged(option)
@@ -315,7 +315,7 @@ fun FilesScreen(
                 ) {
                     FileCategoryFilter.entries.forEach { filter ->
                         CategoryChip(
-                            text = filter.title,
+                            text = stringResource(filter.titleRes),
                             isSelected = selectedFilter == filter,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

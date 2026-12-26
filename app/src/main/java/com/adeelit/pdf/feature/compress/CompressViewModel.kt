@@ -1,5 +1,8 @@
 package com.adeelit.pdf.feature.compress
 
+import com.adeelit.pdf.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -25,6 +28,7 @@ sealed interface CompressUiEvent {
 
 @HiltViewModel
 class CompressViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val fileRepository: FileRepository,
     private val pdfJobRunner: PdfJobRunner
 ) : ViewModel() {
@@ -60,7 +64,7 @@ class CompressViewModel @Inject constructor(
                 _uiState.value = CompressUiState.Ready(
                     documentInfo = com.adeelit.pdf.domain.model.PdfDocumentInfo(
                         uri = uri,
-                        fileName = "Protected PDF",
+                        fileName = context.getString(R.string.vm_protected_pdf),
                         fileSize = 0L,
                         isEncrypted = true
                     ),
@@ -72,7 +76,7 @@ class CompressViewModel @Inject constructor(
                 if (currentReady != null) {
                     _uiState.value = currentReady.copy(
                         isPasswordRequired = true,
-                        passwordError = "Incorrect password"
+                        passwordError = context.getString(R.string.vm_incorrect_password)
                     )
                 }
             } catch (e: AppError) {
@@ -126,7 +130,7 @@ class CompressViewModel @Inject constructor(
         val docInfo = currentState.documentInfo
 
         compressJob = viewModelScope.launch {
-            _uiState.value = CompressUiState.Processing(0, "Preparing compression...")
+            _uiState.value = CompressUiState.Processing(0, context.getString(R.string.vm_preparing_compression))
             try {
                 val output = pdfJobRunner.runCompressJob(
                     docInfo = docInfo,

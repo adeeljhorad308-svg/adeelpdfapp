@@ -46,7 +46,7 @@ class AuthViewModel @Inject constructor(
                 val email = credential.id
                 val isAllowed = allowedDomainsProvider.isEmailAllowed(email)
                 if (!isAllowed) {
-                    _uiState.value = AuthUiState.Error("Use your university email (…@student.uol.edu.pk)")
+                    _uiState.value = AuthUiState.Error(context.getString(R.string.vm_use_university_email))
                     return@launch
                 }
                 val repo = authRepository as? AuthRepositoryImpl
@@ -60,7 +60,7 @@ class AuthViewModel @Inject constructor(
                         onFailure = { err -> _uiState.value = AuthUiState.Error(UserMessageMapper.getFriendlyMessage(err)) }
                     )
                 } else {
-                    _uiState.value = AuthUiState.Error("Authentication error")
+                    _uiState.value = AuthUiState.Error(context.getString(R.string.vm_auth_error))
                 }
             } catch (e: Exception) {
                 _uiState.value = AuthUiState.Error(UserMessageMapper.getFriendlyMessage(e))
@@ -70,7 +70,7 @@ class AuthViewModel @Inject constructor(
 
     fun signIn(email: String, pass: String) {
         if (!AllowedDomainsProvider.isDomainAllowed(email)) {
-            _uiState.value = AuthUiState.Error("Use your university email (…@student.uol.edu.pk)")
+            _uiState.value = AuthUiState.Error(context.getString(R.string.vm_use_university_email))
             return
         }
         viewModelScope.launch {
@@ -95,11 +95,11 @@ class AuthViewModel @Inject constructor(
 
     fun signUp(name: String, email: String, pass: String) {
         if (!AllowedDomainsProvider.isDomainAllowed(email)) {
-            _uiState.value = AuthUiState.Error("Use your university email (…@student.uol.edu.pk)")
+            _uiState.value = AuthUiState.Error(context.getString(R.string.vm_use_university_email))
             return
         }
         if (pass.length < 8) {
-            _uiState.value = AuthUiState.Error("Password must be at least 8 characters.")
+            _uiState.value = AuthUiState.Error(context.getString(R.string.vm_password_min_8))
             return
         }
         viewModelScope.launch {
@@ -130,7 +130,7 @@ class AuthViewModel @Inject constructor(
                     }
                 )
             } else {
-                _uiState.value = AuthUiState.Error("Authentication error")
+                _uiState.value = AuthUiState.Error(context.getString(R.string.vm_auth_error))
             }
         }
     }
@@ -156,7 +156,7 @@ class AuthViewModel @Inject constructor(
 
     fun sendPasswordReset(email: String) {
         if (!AllowedDomainsProvider.isDomainAllowed(email)) {
-            _uiState.value = AuthUiState.Error("Use your university email (…@student.uol.edu.pk)")
+            _uiState.value = AuthUiState.Error(context.getString(R.string.vm_use_university_email))
             return
         }
         viewModelScope.launch {

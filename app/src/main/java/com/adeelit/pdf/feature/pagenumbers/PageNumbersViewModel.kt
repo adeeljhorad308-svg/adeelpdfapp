@@ -1,5 +1,8 @@
 package com.adeelit.pdf.feature.pagenumbers
 
+import com.adeelit.pdf.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -21,6 +24,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class PageNumbersViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val fileRepository: FileRepository,
     private val pdfJobRunner: PdfJobRunner
 ) : ViewModel() {
@@ -57,7 +61,7 @@ class PageNumbersViewModel @Inject constructor(
                 _passwordPrompt.value = PasswordPrompt()
             } catch (e: AppError.WrongPassword) {
                 pendingUri = uri
-                _passwordPrompt.value = PasswordPrompt("Incorrect password")
+                _passwordPrompt.value = PasswordPrompt(context.getString(R.string.vm_incorrect_password))
             } catch (e: AppError) {
                 _uiState.value = PageNumbersUiState.Error(e)
             } catch (e: Exception) {
@@ -89,7 +93,7 @@ class PageNumbersViewModel @Inject constructor(
         val state = _uiState.value as? PageNumbersUiState.FileSelected ?: return
         activeJob?.cancel()
         activeJob = viewModelScope.launch {
-            _uiState.value = PageNumbersUiState.Processing(0, "Adding page numbers...")
+            _uiState.value = PageNumbersUiState.Processing(0, context.getString(R.string.vm_adding_page_numbers))
             try {
                 val output = pdfJobRunner.runPageNumbersJob(
                     docInfo = state.documentInfo,
