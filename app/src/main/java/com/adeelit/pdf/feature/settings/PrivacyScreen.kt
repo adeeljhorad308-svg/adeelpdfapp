@@ -1,5 +1,6 @@
 package com.adeelit.pdf.feature.settings
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,7 +43,7 @@ fun PrivacyScreen(
     modifier: Modifier = Modifier
 ) {
     Scaffold(
-        topBar = { AdeelTopBar(title = "Privacy & legal", onBackClick = onBackClick) },
+        topBar = { AdeelTopBar(title = stringResource(R.string.s_privacy_legal), onBackClick = onBackClick) },
         modifier = modifier
     ) { innerPadding ->
         Column(
@@ -74,13 +75,13 @@ fun PrivacyScreen(
                     Spacer(modifier = Modifier.width(Dimens.SpaceMd))
                     Column {
                         Text(
-                            text = "Your files stay on your phone",
+                            text = stringResource(R.string.s_your_files_stay_on_your_phone),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.semantics { heading() }
                         )
                         Text(
-                            text = "Every tool works offline. Your documents are never uploaded to us.",
+                            text = stringResource(R.string.s_every_tool_works_offline_your_documents),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
@@ -89,7 +90,7 @@ fun PrivacyScreen(
             }
 
             Text(
-                text = "At a glance",
+                text = stringResource(R.string.s_at_a_glance),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.semantics { heading() }
@@ -111,32 +112,32 @@ fun PrivacyScreen(
             SettingsGroup {
                 SettingsRow(
                     icon = R.drawable.ic_sym_policy,
-                    title = "Privacy Policy",
-                    subtitle = "What we collect and why",
+                    title = stringResource(R.string.settings_privacy_policy),
+                    subtitle = stringResource(R.string.s_what_we_collect_and_why),
                     onClick = { onOpenDocument(LegalContent.PRIVACY) },
                     showChevron = true
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 SettingsRow(
                     icon = R.drawable.ic_sym_gavel,
-                    title = "Terms of Service",
-                    subtitle = "Rules for using the app",
+                    title = stringResource(R.string.s_terms_of_service),
+                    subtitle = stringResource(R.string.s_rules_for_using_the_app),
                     onClick = { onOpenDocument(LegalContent.TERMS) },
                     showChevron = true
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 SettingsRow(
                     icon = R.drawable.ic_sym_lock_open,
-                    title = "App permissions",
-                    subtitle = "What the app can access and why",
+                    title = stringResource(R.string.s_app_permissions),
+                    subtitle = stringResource(R.string.s_what_the_app_can_access_and_why),
                     onClick = { onOpenDocument(LegalContent.PERMISSIONS) },
                     showChevron = true
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 SettingsRow(
                     icon = R.drawable.ic_sym_description,
-                    title = "Open-source licenses",
-                    subtitle = "Software this app is built with",
+                    title = stringResource(R.string.settings_licenses),
+                    subtitle = stringResource(R.string.s_software_this_app_is_built_with),
                     onClick = { onOpenDocument(LegalContent.LICENSES) },
                     showChevron = true
                 )

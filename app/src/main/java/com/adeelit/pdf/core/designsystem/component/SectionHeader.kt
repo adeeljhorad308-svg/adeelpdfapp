@@ -1,5 +1,8 @@
 package com.adeelit.pdf.core.designsystem.component
 
+import com.adeelit.pdf.R
+
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -74,7 +77,7 @@ fun SectionHeader(
 @Composable
 private fun SectionHeaderPreviewLight() {
     AdeelPdfTheme(darkTheme = false) {
-        SectionHeader(title = "Popular Tools", actionText = "See all", onActionClick = {})
+        SectionHeader(title = stringResource(R.string.s_popular_tools), actionText = "See all", onActionClick = {})
     }
 }
 

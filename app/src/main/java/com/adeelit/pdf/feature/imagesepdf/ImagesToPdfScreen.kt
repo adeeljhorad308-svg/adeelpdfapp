@@ -81,12 +81,12 @@ fun ImagesToPdfScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         EmptyState(
-                            title = "Select Images",
+                            title = stringResource(R.string.s_select_images),
                             description = "Choose JPG or PNG images to convert into a PDF document.",
                             icon = com.adeelit.pdf.R.drawable.ic_sym_image,
                             actionButton = {
                                 PrimaryButton(
-                                    text = "Select Images",
+                                    text = stringResource(R.string.s_select_images),
                                     onClick = onSelectImagesClick
                                 )
                             }
@@ -195,7 +195,7 @@ fun ImagesToPdfScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     ErrorState(
-                        title = "Conversion Failed",
+                        title = stringResource(R.string.s_conversion_failed),
                         message = state.appError.getFriendlyMessage(context),
                         onRetryClick = { viewModel.cancelJob() }
                     )
@@ -239,7 +239,7 @@ private fun PictureTile(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_sym_check),
-                    contentDescription = "Picked",
+                    contentDescription = stringResource(R.string.s_picked),
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier
                         .padding(3.dp)
@@ -284,7 +284,7 @@ private fun AddMoreTile(onClick: () -> Unit) {
             modifier = Modifier.size(28.dp)
         )
         Text(
-            text = "Add more",
+            text = stringResource(R.string.s_add_more),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary
         )

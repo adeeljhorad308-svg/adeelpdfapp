@@ -112,7 +112,7 @@ fun RotateScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        title = "Select a PDF to Rotate",
+                        title = stringResource(R.string.s_select_a_pdf_to_rotate),
                         description = "Choose a PDF file from your device to rotate pages.",
                         actionButton = {
                             PrimaryButton(
@@ -193,18 +193,18 @@ fun RotateScreen(
                                 )
                             }
                             TextButton(onClick = onSelectFileClick) {
-                                Text(text = "Change file", style = MaterialTheme.typography.labelLarge)
+                                Text(text = stringResource(R.string.s_change_file), style = MaterialTheme.typography.labelLarge)
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
                             SecondaryButton(
-                                text = "Rotate left",
+                                text = stringResource(R.string.s_rotate_left),
                                 icon = R.drawable.ic_sym_rotate_left,
                                 onClick = { viewModel.rotateAll(-90) },
                                 modifier = Modifier.weight(1f)
                             )
                             SecondaryButton(
-                                text = "Rotate right",
+                                text = stringResource(R.string.s_rotate_right),
                                 icon = R.drawable.ic_sym_rotate_right,
                                 onClick = { viewModel.rotateAll(90) },
                                 modifier = Modifier.weight(1f)
@@ -212,14 +212,14 @@ fun RotateScreen(
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "Tap a page to turn only that page",
+                                text = stringResource(R.string.s_tap_a_page_to_turn_only_that_page),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f)
                             )
                             if (changed > 0) {
                                 TextButton(onClick = viewModel::resetRotations) {
-                                    Text(text = "Reset", style = MaterialTheme.typography.labelLarge)
+                                    Text(text = stringResource(R.string.s_reset), style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
@@ -302,7 +302,7 @@ fun RotateScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     ErrorState(
-                        title = "Rotation Failed",
+                        title = stringResource(R.string.s_rotation_failed),
                         message = state.appError.getFriendlyMessage(context),
                         onRetryClick = { viewModel.retryAfterError() }
                     )

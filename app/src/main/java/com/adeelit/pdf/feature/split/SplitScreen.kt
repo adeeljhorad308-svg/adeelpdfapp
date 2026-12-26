@@ -109,7 +109,7 @@ fun SplitScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        title = "Select a PDF to Split",
+                        title = stringResource(R.string.s_select_a_pdf_to_split),
                         description = "Choose a PDF file from your device to extract or split pages.",
                         actionButton = {
                             PrimaryButton(
@@ -192,7 +192,7 @@ fun SplitScreen(
                                 )
                             }
                             TextButton(onClick = onSelectFileClick) {
-                                Text(text = "Change file", style = MaterialTheme.typography.labelLarge)
+                                Text(text = stringResource(R.string.s_change_file), style = MaterialTheme.typography.labelLarge)
                             }
                         }
 
@@ -227,24 +227,24 @@ fun SplitScreen(
                                 FilterChip(
                                     selected = state.selectedPages == PageSelection.all(pageCount),
                                     onClick = { viewModel.setSelectedPages(PageSelection.all(pageCount)) },
-                                    label = { Text("All") },
+                                    label = { Text(stringResource(R.string.s_all)) },
                                     colors = adeelFilterChipColors()
                                 )
                                 FilterChip(
                                     selected = pageCount > 1 && state.selectedPages == PageSelection.odd(pageCount),
                                     onClick = { viewModel.setSelectedPages(PageSelection.odd(pageCount)) },
-                                    label = { Text("Odd") },
+                                    label = { Text(stringResource(R.string.s_odd)) },
                                     colors = adeelFilterChipColors()
                                 )
                                 FilterChip(
                                     selected = pageCount > 1 && state.selectedPages == PageSelection.even(pageCount),
                                     onClick = { viewModel.setSelectedPages(PageSelection.even(pageCount)) },
-                                    label = { Text("Even") },
+                                    label = { Text(stringResource(R.string.s_even)) },
                                     colors = adeelFilterChipColors()
                                 )
                                 if (state.selectedPages.isNotEmpty()) {
                                     TextButton(onClick = { viewModel.setSelectedPages(emptySet()) }) {
-                                        Text(text = "Clear", style = MaterialTheme.typography.labelLarge)
+                                        Text(text = stringResource(R.string.s_clear), style = MaterialTheme.typography.labelLarge)
                                     }
                                 }
                             }
@@ -294,7 +294,7 @@ fun SplitScreen(
                                 OutlinedTextField(
                                     value = state.customRanges,
                                     onValueChange = { viewModel.setCustomRanges(it) },
-                                    label = { Text("Page ranges") },
+                                    label = { Text(stringResource(R.string.s_page_ranges)) },
                                     placeholder = { Text("e.g. 1-3, 5, 7-10") },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
@@ -319,7 +319,7 @@ fun SplitScreen(
                                 OutlinedTextField(
                                     value = state.pagesPerSplit.toString(),
                                     onValueChange = { val n = it.toIntOrNull() ?: 1; viewModel.setPagesPerSplit(n) },
-                                    label = { Text("Pages per file") },
+                                    label = { Text(stringResource(R.string.s_pages_per_file)) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                                     keyboardActions = KeyboardActions(onDone = { viewModel.startSplit() }),
                                     singleLine = true,
@@ -391,7 +391,7 @@ fun SplitScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     ErrorState(
-                        title = "Split Failed",
+                        title = stringResource(R.string.s_split_failed),
                         message = state.appError.getFriendlyMessage(context),
                         onRetryClick = { viewModel.retryAfterError() }
                     )

@@ -71,7 +71,7 @@ fun WelcomeScreen(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Fast, private, on-device PDF toolkit for everyday work.",
+                    text = stringResource(R.string.s_fast_private_on_device_pdf_toolkit_for_e),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -87,18 +87,18 @@ fun WelcomeScreen(
             ) {
                 BenefitItem(
                     icon = com.adeelit.pdf.R.drawable.ic_sym_shield,
-                    title = "On-Device PDF Toolkit",
-                    subtitle = "All PDF operations are processed locally on your device."
+                    title = stringResource(R.string.s_on_device_pdf_toolkit),
+                    subtitle = stringResource(R.string.s_all_pdf_operations_are_processed_locally)
                 )
                 BenefitItem(
                     icon = com.adeelit.pdf.R.drawable.ic_sym_photo_camera,
-                    title = "Fast Document Scanner",
-                    subtitle = "Scan multi-page documents instantly with clear quality."
+                    title = stringResource(R.string.s_fast_document_scanner),
+                    subtitle = stringResource(R.string.s_scan_multi_page_documents_instantly_with)
                 )
                 BenefitItem(
                     icon = com.adeelit.pdf.R.drawable.ic_sym_storage,
-                    title = "Complete Feature Suite",
-                    subtitle = "Merge, Split, Compress, Protect, OCR & edit PDFs."
+                    title = stringResource(R.string.s_complete_feature_suite),
+                    subtitle = stringResource(R.string.s_merge_split_compress_protect_ocr_edit_pd)
                 )
             }
 
@@ -109,17 +109,17 @@ fun WelcomeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 PrimaryButton(
-                    text = "Continue with Google",
+                    text = stringResource(R.string.s_continue_with_google),
                     onClick = onContinueWithGoogle,
                     minHeight = Dimens.ButtonHeightHero
                 )
                 SecondaryButton(
-                    text = "Sign up / Log in with email",
+                    text = stringResource(R.string.s_sign_up_log_in_with_email),
                     onClick = onEmailAuthClick
                 )
                 TextButton(onClick = onContinueAsGuest) {
                     Text(
-                        text = "Continue as guest",
+                        text = stringResource(R.string.s_continue_as_guest),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )

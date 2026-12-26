@@ -161,8 +161,8 @@ fun SettingsScreen(
                     if (uiState.backupPhase == BackupPhase.SIGNED_OUT) {
                         SettingsRow(
                             icon = R.drawable.ic_sym_cloud_off,
-                            title = "Automatic backup is off",
-                            subtitle = "Sign in with your university account to keep your file list and settings safe, " +
+                            title = stringResource(R.string.s_automatic_backup_is_off),
+                            subtitle = stringResource(R.string.s_sign_in_with_your_university_account_to) +
                                 "and get them back on a new phone",
                             onClick = onSignInClick,
                             showChevron = true
@@ -170,14 +170,14 @@ fun SettingsScreen(
                     } else {
                         SettingsRow(
                             icon = if (uiState.backupPhase == BackupPhase.FAILED) R.drawable.ic_sym_cloud_off else R.drawable.ic_sym_cloud_done,
-                            title = "Automatic backup",
+                            title = stringResource(R.string.s_automatic_backup),
                             subtitle = uiState.backupStatusText
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                         SettingsRow(
                             icon = R.drawable.ic_sym_cloud_sync,
-                            title = "Back up now",
-                            subtitle = "Needs an internet connection",
+                            title = stringResource(R.string.s_back_up_now),
+                            subtitle = stringResource(R.string.s_needs_an_internet_connection),
                             onClick = { if (!uiState.isBackupRunning) viewModel.performCloudSync() },
                             trailingContent = if (uiState.isBackupRunning) {
                                 {
@@ -212,7 +212,7 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
                         icon = R.drawable.ic_sym_notifications,
-                        title = "Task alerts",
+                        title = stringResource(R.string.s_task_alerts),
                         subtitle = if (notificationsOn) {
                             "Tell me when a task finishes while I'm away"
                         } else {
@@ -236,8 +236,8 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
                         icon = R.drawable.ic_sym_tune,
-                        title = "Notification settings",
-                        subtitle = "Sound and channels in your phone's settings",
+                        title = stringResource(R.string.s_notification_settings),
+                        subtitle = stringResource(R.string.s_sound_and_channels_in_your_phone_s_setti),
                         onClick = {
                             val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                                 putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -257,7 +257,7 @@ fun SettingsScreen(
                 SettingsSection("SCANNER") {
                     SettingsRow(
                         icon = R.drawable.ic_sym_document_scanner,
-                        title = "Auto capture",
+                        title = stringResource(R.string.s_auto_capture),
                         subtitle = if (scanner.autoCapture) {
                             "Takes the photo when the document is steady"
                         } else {
@@ -270,7 +270,7 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
                         icon = R.drawable.ic_sym_high_quality,
-                        title = "PDF quality",
+                        title = stringResource(R.string.s_pdf_quality),
                         subtitle = "${scanner.quality.label} · ${scanner.quality.description}",
                         onClick = { scanDialog = ScannerDialog.QUALITY },
                         showChevron = true
@@ -278,7 +278,7 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
                         icon = R.drawable.ic_sym_palette,
-                        title = "Default filter",
+                        title = stringResource(R.string.s_default_filter),
                         subtitle = scanner.filter.label,
                         onClick = { scanDialog = ScannerDialog.FILTER },
                         showChevron = true
@@ -286,8 +286,8 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
                         icon = R.drawable.ic_sym_apps,
-                        title = "Add scan widget",
-                        subtitle = "One tap on your home screen opens the scanner",
+                        title = stringResource(R.string.s_add_scan_widget),
+                        subtitle = stringResource(R.string.s_one_tap_on_your_home_screen_opens_the_sc),
                         onClick = {
                             if (!ScanPinHelper.requestWidget(context)) {
                                 viewModel.showMessage("Your launcher cannot add widgets from here. Long-press the home screen, choose Widgets, then Adeel PDF.")
@@ -298,8 +298,8 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
                         icon = R.drawable.ic_sym_open_in_new,
-                        title = "Add scan shortcut",
-                        subtitle = "Put a Scan icon on your home screen",
+                        title = stringResource(R.string.s_add_scan_shortcut),
+                        subtitle = stringResource(R.string.s_put_a_scan_icon_on_your_home_screen),
                         onClick = {
                             if (!ScanPinHelper.requestShortcut(context)) {
                                 viewModel.showMessage("Your launcher cannot add shortcuts from here. Long-press the Adeel PDF icon and drag Scan to the home screen.")
@@ -315,7 +315,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = R.drawable.ic_sym_folder,
                         title = stringResource(id = R.string.settings_save_location),
-                        subtitle = "Documents/Adeel PDF · Tap to open",
+                        subtitle = stringResource(R.string.s_documents_adeel_pdf_tap_to_open),
                         onClick = {
                             if (!openSaveFolder(context)) {
                                 viewModel.showMessage("Open the Files app and look in Documents > Adeel PDF.")
@@ -326,15 +326,15 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
                         icon = R.drawable.ic_sym_delete,
-                        title = "Recently Deleted",
-                        subtitle = "Restore deleted files within 30 days",
+                        title = stringResource(R.string.s_recently_deleted),
+                        subtitle = stringResource(R.string.s_restore_deleted_files_within_30_days),
                         onClick = onRecentlyDeletedClick,
                         showChevron = true
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
                         icon = R.drawable.ic_sym_cleaning_services,
-                        title = "Clear temporary files",
+                        title = stringResource(R.string.s_clear_temporary_files),
                         subtitle = uiState.cacheSizeText,
                         onClick = viewModel::showClearCacheDialog,
                         showChevron = true
@@ -346,8 +346,8 @@ fun SettingsScreen(
                 SettingsSection("SECURITY") {
                     SettingsRow(
                         icon = R.drawable.ic_sym_lock,
-                        title = "App lock",
-                        subtitle = "Ask for fingerprint, face or screen lock when the app opens",
+                        title = stringResource(R.string.s_app_lock),
+                        subtitle = stringResource(R.string.s_ask_for_fingerprint_face_or_screen_lock),
                         trailingContent = {
                             AdeelSwitch(
                                 checked = uiState.appLockEnabled,
@@ -370,15 +370,15 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
                         icon = R.drawable.ic_sym_shield,
-                        title = "Privacy and legal",
-                        subtitle = "Privacy Policy, Terms of Service, permissions, licenses",
+                        title = stringResource(R.string.s_privacy_and_legal),
+                        subtitle = stringResource(R.string.s_privacy_policy_terms_of_service_permissi),
                         onClick = onPrivacyClick,
                         showChevron = true
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     SettingsRow(
                         icon = R.drawable.ic_sym_mail,
-                        title = "Contact support",
+                        title = stringResource(R.string.s_contact_support),
                         subtitle = stringResource(id = R.string.company_email),
                         onClick = {
                             if (!sendSupportEmail(context)) {
@@ -392,7 +392,7 @@ fun SettingsScreen(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                         SettingsRow(
                             icon = R.drawable.ic_sym_open_in_new,
-                            title = "Website",
+                            title = stringResource(R.string.s_website),
                             subtitle = website.removePrefix("https://").removeSuffix("/"),
                             onClick = {
                                 try {
@@ -507,7 +507,7 @@ private fun AccountCard(uiState: SettingsUiState, onSignInClick: () -> Unit, onS
             if (isGuest) {
                 Spacer(modifier = Modifier.height(Dimens.SpaceMd))
                 SecondaryButton(
-                    text = "Sign in",
+                    text = stringResource(R.string.s_sign_in),
                     onClick = onSignInClick,
                     modifier = Modifier.fillMaxWidth().height(40.dp)
                 )
@@ -526,8 +526,8 @@ private fun SettingsDialogs(
 ) {
     if (uiState.showClearCacheDialog) {
         ConfirmDialog(
-            title = "Clear temporary files?",
-            message = "This frees space used by previews and unfinished work. Your saved PDFs are not touched.",
+            title = stringResource(R.string.s_clear_temporary_files_2),
+            message = stringResource(R.string.s_this_frees_space_used_by_previews_and_un),
             onConfirm = viewModel::clearCache,
             onDismiss = viewModel::dismissClearCacheDialog
         )
@@ -537,7 +537,7 @@ private fun SettingsDialogs(
         AdeelDialog(
             title = stringResource(id = R.string.settings_theme),
             onDismissRequest = viewModel::dismissThemeDialog,
-            dismissText = "Cancel",
+            dismissText = stringResource(R.string.action_cancel),
             confirmText = null,
             onConfirm = null
         ) {
@@ -561,10 +561,10 @@ private fun SettingsDialogs(
 
     if (scanDialog == ScannerDialog.QUALITY) {
         AdeelDialog(
-            title = "PDF quality",
-            message = "Long scans are kept under about 90 MB automatically.",
+            title = stringResource(R.string.s_pdf_quality),
+            message = stringResource(R.string.s_long_scans_are_kept_under_about_90_mb_au),
             onDismissRequest = { onScanDialogChange(null) },
-            dismissText = "Close",
+            dismissText = stringResource(R.string.s_close),
             confirmText = null,
             onConfirm = null
         ) {
@@ -598,10 +598,10 @@ private fun SettingsDialogs(
 
     if (scanDialog == ScannerDialog.FILTER) {
         AdeelDialog(
-            title = "Default filter",
-            message = "Used for new pages. You can change it for each page while reviewing.",
+            title = stringResource(R.string.s_default_filter),
+            message = stringResource(R.string.s_used_for_new_pages_you_can_change_it_for),
             onDismissRequest = { onScanDialogChange(null) },
-            dismissText = "Close",
+            dismissText = stringResource(R.string.s_close),
             confirmText = null,
             onConfirm = null
         ) {
@@ -628,21 +628,21 @@ private fun SettingsDialogs(
 
     if (uiState.showSignOutDialog) {
         AdeelDialog(
-            title = "Sign out?",
-            message = "Your files stay safely on this phone. Backup stops until you sign in again.",
+            title = stringResource(R.string.s_sign_out_4),
+            message = stringResource(R.string.s_your_files_stay_safely_on_this_phone_bac),
             onDismissRequest = viewModel::dismissSignOutDialog,
-            confirmText = "Sign out",
+            confirmText = stringResource(R.string.s_sign_out_3),
             onConfirm = viewModel::signOut
         )
     }
 
     if (uiState.showDeleteAccountDialog) {
         AdeelDialog(
-            title = "Delete account?",
-            message = "This permanently deletes your account and your backup (file list and settings). " +
+            title = stringResource(R.string.s_delete_account_4),
+            message = stringResource(R.string.s_this_permanently_deletes_your_account_an) +
                 "Files on your phone are not touched.",
             onDismissRequest = viewModel::dismissDeleteAccountDialog,
-            confirmText = "Delete account",
+            confirmText = stringResource(R.string.s_delete_account_3),
             onConfirm = viewModel::deleteAccount,
             isDestructive = true
         )
@@ -656,11 +656,11 @@ private fun SettingsDialogs(
 @Composable
 private fun AccountDetailsDialog(uiState: SettingsUiState, viewModel: SettingsViewModel) {
     AdeelDialog(
-        title = "University account",
+        title = stringResource(R.string.s_university_account),
         message = uiState.userProfile.email ?: "",
         onDismissRequest = viewModel::dismissAccountDetailsDialog,
         confirmText = null,
-        dismissText = "Close"
+        dismissText = stringResource(R.string.s_close)
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd),
@@ -694,7 +694,7 @@ private fun AccountDetailsDialog(uiState: SettingsUiState, viewModel: SettingsVi
             )
             Spacer(modifier = Modifier.height(Dimens.SpaceSm))
             SecondaryButton(
-                text = "Sign out",
+                text = stringResource(R.string.s_sign_out_3),
                 onClick = {
                     viewModel.dismissAccountDetailsDialog()
                     viewModel.showSignOutDialog()
@@ -709,7 +709,7 @@ private fun AccountDetailsDialog(uiState: SettingsUiState, viewModel: SettingsVi
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Delete account", color = MaterialTheme.colorScheme.onError)
+                Text(stringResource(R.string.s_delete_account_3), color = MaterialTheme.colorScheme.onError)
             }
         }
     }

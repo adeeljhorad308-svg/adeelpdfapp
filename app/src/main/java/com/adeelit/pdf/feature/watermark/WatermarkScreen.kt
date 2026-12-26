@@ -1,5 +1,6 @@
 package com.adeelit.pdf.feature.watermark
 
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -99,7 +100,7 @@ fun WatermarkScreen(
     when (val state = uiState) {
         is WatermarkUiState.Idle -> {
             Scaffold(
-                topBar = { AdeelTopBar(title = "Watermark PDF", onBackClick = onBackClick) },
+                topBar = { AdeelTopBar(title = stringResource(R.string.tool_watermark_name), onBackClick = onBackClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
                 Box(
@@ -109,12 +110,12 @@ fun WatermarkScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        title = "Select PDF for Watermark",
+                        title = stringResource(R.string.s_select_pdf_for_watermark),
                         description = "Choose a PDF file to add a custom text watermark with custom size, opacity, and angle.",
                         icon = com.adeelit.pdf.R.drawable.ic_sym_branding_watermark,
                         actionButton = {
                             PrimaryButton(
-                                text = "Select PDF File",
+                                text = stringResource(R.string.files_action_select),
                                 onClick = onSelectFileClick
                             )
                         }
@@ -128,7 +129,7 @@ fun WatermarkScreen(
             val coroutineScope = rememberCoroutineScope()
 
             Scaffold(
-                topBar = { AdeelTopBar(title = "Watermark PDF", onBackClick = onBackClick) },
+                topBar = { AdeelTopBar(title = stringResource(R.string.tool_watermark_name), onBackClick = onBackClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
                 Column(
@@ -220,7 +221,7 @@ fun WatermarkScreen(
                         OutlinedTextField(
                             value = state.text,
                             onValueChange = viewModel::updateText,
-                            label = { Text("Watermark Text") },
+                            label = { Text(stringResource(R.string.s_watermark_text)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { viewModel.startJob() }),
@@ -306,7 +307,7 @@ fun WatermarkScreen(
 
         is WatermarkUiState.Processing -> {
             ProcessingScreen(
-                title = "Watermark PDF",
+                title = stringResource(R.string.tool_watermark_name),
                 icon = com.adeelit.pdf.R.drawable.ic_sym_branding_watermark,
                 progressPercent = state.progressPercent,
                 statusText = state.statusMessage,
@@ -317,7 +318,7 @@ fun WatermarkScreen(
         is WatermarkUiState.Success -> {
             ResultScreen(
                 jobOutput = state.jobOutput,
-                title = "Watermark Added!",
+                title = stringResource(R.string.s_watermark_added),
                 onShareClick = { onShareOutput(state.jobOutput.outputUri) },
                 onOpenClick = { onOpenOutput(state.jobOutput.outputUri) },
                 onHomeClick = onHomeClick
@@ -326,7 +327,7 @@ fun WatermarkScreen(
 
         is WatermarkUiState.Error -> {
             Scaffold(
-                topBar = { AdeelTopBar(title = "Watermark PDF", onBackClick = onBackClick) },
+                topBar = { AdeelTopBar(title = stringResource(R.string.tool_watermark_name), onBackClick = onBackClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
                 Box(
@@ -336,7 +337,7 @@ fun WatermarkScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     ErrorState(
-                        title = "Failed to Add Watermark",
+                        title = stringResource(R.string.s_failed_to_add_watermark),
                         message = state.appError.getFriendlyMessage(context),
                         onRetryClick = { viewModel.cancelJob() }
                     )

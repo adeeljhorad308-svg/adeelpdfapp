@@ -154,11 +154,11 @@ fun AdeelDialog(
 private fun AdeelDialogPreviewLight() {
     AdeelPdfTheme(darkTheme = false) {
         AdeelDialog(
-            title = "Delete File?",
-            message = "This file will be permanently removed from your device.",
+            title = stringResource(R.string.s_delete_file),
+            message = stringResource(R.string.s_this_file_will_be_permanently_removed_fr),
             onDismissRequest = {},
             onConfirm = {},
-            confirmText = "Delete",
+            confirmText = stringResource(R.string.s_delete),
             isDestructive = true
         )
     }
@@ -169,11 +169,11 @@ private fun AdeelDialogPreviewLight() {
 private fun AdeelDialogPreviewDark() {
     AdeelPdfTheme(darkTheme = true) {
         AdeelDialog(
-            title = "Clear Cache?",
-            message = "This will free up space used by temporary work files.",
+            title = stringResource(R.string.s_clear_cache),
+            message = stringResource(R.string.s_this_will_free_up_space_used_by_temporar),
             onDismissRequest = {},
             onConfirm = {},
-            confirmText = "Clear"
+            confirmText = stringResource(R.string.s_clear)
         )
     }
 }

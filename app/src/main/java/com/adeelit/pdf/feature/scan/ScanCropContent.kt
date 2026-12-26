@@ -1,5 +1,8 @@
 package com.adeelit.pdf.feature.scan
 
+import com.adeelit.pdf.R
+
+import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -63,7 +66,7 @@ internal fun ScanCropContent(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = { AdeelTopBar(title = "Crop", onBackClick = { session.closeCrop() }) },
+        topBar = { AdeelTopBar(title = stringResource(R.string.s_crop), onBackClick = { session.closeCrop() }) },
         bottomBar = {
             Column(
                 modifier = Modifier
@@ -75,18 +78,18 @@ internal fun ScanCropContent(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
                     SecondaryButton(
-                        text = "Detect edges",
+                        text = stringResource(R.string.s_detect_edges),
                         onClick = { scope.launch { session.autoDetect(page.id)?.let { quad = it } } },
                         modifier = Modifier.weight(1f)
                     )
                     SecondaryButton(
-                        text = "Full page",
+                        text = stringResource(R.string.s_full_page),
                         onClick = { quad = DocQuad.FULL },
                         modifier = Modifier.weight(1f)
                     )
                 }
                 PrimaryButton(
-                    text = "Apply",
+                    text = stringResource(R.string.s_apply),
                     onClick = {
                         session.setQuad(page.id, quad)
                         session.closeCrop()
@@ -126,7 +129,7 @@ private fun CropCanvas(bitmap: Bitmap, quad: DocQuad, onQuadChange: (DocQuad) ->
         Box(modifier = Modifier.aspectRatio(aspect)) {
             Image(
                 bitmap = bitmap.asImageBitmap(),
-                contentDescription = "Page to crop",
+                contentDescription = stringResource(R.string.s_page_to_crop),
                 contentScale = ContentScale.FillBounds,
                 modifier = Modifier.fillMaxSize()
             )

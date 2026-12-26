@@ -1,5 +1,6 @@
 package com.adeelit.pdf.feature.auth
 
+import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
@@ -121,13 +122,13 @@ fun AuthScreen(
             )
             Spacer(modifier = Modifier.height(Dimens.SpaceSm))
             Text(
-                text = "Adeel PDF",
+                text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(Dimens.SpaceXs))
             Text(
-                text = "Use your @student.uol.edu.pk account",
+                text = stringResource(R.string.s_use_your_student_uol_edu_pk_account),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -155,7 +156,7 @@ fun AuthScreen(
                         CircularProgressIndicator(modifier = Modifier.size(48.dp))
                     } else {
                         PrimaryButton(
-                            text = "I verified, continue",
+                            text = stringResource(R.string.s_i_verified_continue),
                             onClick = {
                                 viewModel.checkEmailVerification()
                             },
@@ -184,19 +185,19 @@ fun AuthScreen(
                         mode = AuthScreenMode.LOGIN
                         viewModel.resetState()
                     }) {
-                        Text("Back to Sign in")
+                        Text(stringResource(R.string.s_back_to_sign_in))
                     }
                 }
                 else -> {
                     if (mode == AuthScreenMode.LOGIN) {
                         PrimaryButton(
-                            text = "Continue with Google",
+                            text = stringResource(R.string.s_continue_with_google),
                             onClick = { viewModel.signInWithGoogle(context) },
                             minHeight = Dimens.ButtonHeightHero
                         )
                         Spacer(modifier = Modifier.height(Dimens.SpaceLg))
                         Text(
-                            text = "Or use university email",
+                            text = stringResource(R.string.s_or_use_university_email),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -207,7 +208,7 @@ fun AuthScreen(
                         OutlinedTextField(
                             value = name,
                             onValueChange = { name = it },
-                            label = { Text("Full Name") },
+                            label = { Text(stringResource(R.string.s_full_name)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
                             keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
@@ -222,7 +223,7 @@ fun AuthScreen(
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it },
-                        label = { Text("University email") },
+                        label = { Text(stringResource(R.string.s_university_email)) },
                         isError = inlineEmailError != null,
                         supportingText = { Text(inlineEmailError ?: "e.g. 70144738@student.uol.edu.pk") },
                         keyboardOptions = KeyboardOptions(
@@ -251,7 +252,7 @@ fun AuthScreen(
                         OutlinedTextField(
                             value = password,
                             onValueChange = { password = it },
-                            label = { Text("Password") },
+                            label = { Text(stringResource(R.string.s_password)) },
                             singleLine = true,
                             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(
@@ -289,7 +290,7 @@ fun AuthScreen(
                         OutlinedTextField(
                             value = confirmPassword,
                             onValueChange = { confirmPassword = it },
-                            label = { Text("Confirm Password") },
+                            label = { Text(stringResource(R.string.s_confirm_password)) },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
@@ -353,20 +354,20 @@ fun AuthScreen(
                                 mode = AuthScreenMode.FORGOT_PASSWORD
                                 viewModel.resetState()
                             }) {
-                                Text("Forgot password?")
+                                Text(stringResource(R.string.s_forgot_password))
                             }
                             TextButton(onClick = {
                                 mode = AuthScreenMode.SIGN_UP
                                 viewModel.resetState()
                             }) {
-                                Text("Create account")
+                                Text(stringResource(R.string.s_create_account))
                             }
                         } else {
                             TextButton(onClick = {
                                 mode = AuthScreenMode.LOGIN
                                 viewModel.resetState()
                             }) {
-                                Text("Back to Sign in")
+                                Text(stringResource(R.string.s_back_to_sign_in))
                             }
                         }
                     }

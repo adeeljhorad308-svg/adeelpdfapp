@@ -43,7 +43,7 @@ fun AdeelTopBar(
                 IconButton(onClick = onBackClick) {
                     Icon(
                         painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_arrow_back),
-                        contentDescription = "Back"
+                        contentDescription = stringResource(R.string.s_back)
                     )
                 }
             } else if (showLogo) {
@@ -70,7 +70,7 @@ fun AdeelTopBar(
 @Composable
 private fun AdeelTopBarPreviewLight() {
     AdeelPdfTheme(darkTheme = false) {
-        AdeelTopBar(title = "Adeel PDF", showLogo = true)
+        AdeelTopBar(title = stringResource(R.string.app_name), showLogo = true)
     }
 }
 
@@ -78,6 +78,6 @@ private fun AdeelTopBarPreviewLight() {
 @Composable
 private fun AdeelTopBarPreviewDark() {
     AdeelPdfTheme(darkTheme = true) {
-        AdeelTopBar(title = "Adeel PDF", showLogo = true, onBackClick = {})
+        AdeelTopBar(title = stringResource(R.string.app_name), showLogo = true, onBackClick = {})
     }
 }

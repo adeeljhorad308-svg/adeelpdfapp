@@ -82,7 +82,7 @@ fun OrganizeScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        title = "Select a PDF to Organize",
+                        title = stringResource(R.string.s_select_a_pdf_to_organize),
                         description = "Choose a PDF file from your device to reorder or rotate pages.",
                         actionButton = {
                             PrimaryButton(
@@ -172,11 +172,11 @@ fun OrganizeScreen(
                         }
                         if (selectedCount > 0) {
                             TextButton(onClick = viewModel::clearSelection) {
-                                Text(text = "Deselect", style = MaterialTheme.typography.labelLarge)
+                                Text(text = stringResource(R.string.s_deselect), style = MaterialTheme.typography.labelLarge)
                             }
                         } else {
                             TextButton(onClick = onSelectFileClick) {
-                                Text(text = "Change file", style = MaterialTheme.typography.labelLarge)
+                                Text(text = stringResource(R.string.s_change_file), style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
@@ -274,7 +274,7 @@ fun OrganizeScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     ErrorState(
-                        title = "Organization Failed",
+                        title = stringResource(R.string.s_organization_failed),
                         message = state.appError.getFriendlyMessage(context),
                         onRetryClick = { viewModel.retryAfterError() }
                     )

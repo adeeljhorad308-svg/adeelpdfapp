@@ -1,5 +1,6 @@
 package com.adeelit.pdf.feature.scan
 
+import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -108,14 +109,14 @@ internal fun ScanReviewContent(
                     IconButton(onClick = { renaming = true }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_sym_edit),
-                            contentDescription = "Rename file",
+                            contentDescription = stringResource(R.string.s_rename_file),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(onClick = { session.deletePage(current.id) }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_sym_delete),
-                            contentDescription = "Delete this page",
+                            contentDescription = stringResource(R.string.s_delete_this_page),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -235,7 +236,7 @@ private fun PageCounterRow(index: Int, count: Int, onCompare: (Boolean) -> Unit)
                 modifier = Modifier.size(Dimens.IconInline)
             )
             Spacer(Modifier.width(Dimens.SpaceXs))
-            Text("Hold to compare", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(stringResource(R.string.s_hold_to_compare), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
@@ -317,7 +318,7 @@ private fun PagePreview(session: ScanSessionViewModel, page: ScanPage) {
         if (shown != null) {
             Image(
                 bitmap = shown.asImageBitmap(),
-                contentDescription = "Scanned page",
+                contentDescription = stringResource(R.string.s_scanned_page),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize().padding(Dimens.SpaceSm)
             )
@@ -339,12 +340,12 @@ private fun BlurWarning(onRetake: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "This photo looks a little blurry.",
+            text = stringResource(R.string.s_this_photo_looks_a_little_blurry),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onErrorContainer,
             modifier = Modifier.weight(1f)
         )
-        TextButton(onClick = onRetake) { Text("Retake") }
+        TextButton(onClick = onRetake) { Text(stringResource(R.string.s_retake)) }
     }
 }
 
@@ -352,9 +353,9 @@ private fun BlurWarning(onRetake: () -> Unit) {
 private fun RenameDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }
     AdeelDialog(
-        title = "File name",
+        title = stringResource(R.string.s_file_name_2),
         onDismissRequest = onDismiss,
-        confirmText = "Done",
+        confirmText = stringResource(R.string.pdf_to_word_done),
         onConfirm = { onConfirm(text) },
         confirmEnabled = text.isNotBlank()
     ) {

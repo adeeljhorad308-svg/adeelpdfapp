@@ -1,5 +1,7 @@
 package com.adeelit.pdf.core.designsystem.component
 
+import com.adeelit.pdf.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -81,7 +83,7 @@ private fun PasswordFieldPreviewLight() {
         PasswordField(
             value = "secret123",
             onValueChange = {},
-            label = "Enter PDF Password"
+            label = stringResource(R.string.s_enter_pdf_password)
         )
     }
 }

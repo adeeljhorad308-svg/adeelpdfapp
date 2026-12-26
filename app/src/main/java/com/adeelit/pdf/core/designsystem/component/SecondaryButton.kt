@@ -1,4 +1,6 @@
 package com.adeelit.pdf.core.designsystem.component
+import com.adeelit.pdf.R
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.painterResource
 
@@ -67,7 +69,7 @@ fun SecondaryButton(
 @Composable
 private fun SecondaryButtonPreviewLight() {
     AdeelPdfTheme(darkTheme = false) {
-        SecondaryButton(text = "Cancel", onClick = {})
+        SecondaryButton(text = stringResource(R.string.action_cancel), onClick = {})
     }
 }
 
@@ -75,6 +77,6 @@ private fun SecondaryButtonPreviewLight() {
 @Composable
 private fun SecondaryButtonPreviewDark() {
     AdeelPdfTheme(darkTheme = true) {
-        SecondaryButton(text = "Cancel", onClick = {})
+        SecondaryButton(text = stringResource(R.string.action_cancel), onClick = {})
     }
 }

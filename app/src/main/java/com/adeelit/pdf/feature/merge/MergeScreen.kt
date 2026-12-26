@@ -124,12 +124,12 @@ fun MergeScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         EmptyState(
-                            title = "Select PDFs to Merge",
+                            title = stringResource(R.string.s_select_pdfs_to_merge),
                             description = "Choose 2 or more PDF documents to combine into a single file.",
                             icon = com.adeelit.pdf.R.drawable.ic_sym_merge,
                             actionButton = {
                                 PrimaryButton(
-                                    text = "Select PDF Files",
+                                    text = stringResource(R.string.s_select_pdf_files),
                                     onClick = onSelectFilesClick
                                 )
                             }
@@ -191,20 +191,20 @@ fun MergeScreen(
                                             onClick = { viewModel.moveUriUp(index) },
                                             enabled = index > 0
                                         ) {
-                                            Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_arrow_upward), contentDescription = "Move up")
+                                            Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_arrow_upward), contentDescription = stringResource(R.string.s_move_up))
                                         }
 
                                         IconButton(
                                             onClick = { viewModel.moveUriDown(index) },
                                             enabled = index < state.selectedUris.size - 1
                                         ) {
-                                            Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_arrow_downward), contentDescription = "Move down")
+                                            Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_arrow_downward), contentDescription = stringResource(R.string.s_move_down))
                                         }
 
                                         IconButton(
                                             onClick = { viewModel.removeUri(uri) }
                                         ) {
-                                            Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_close), contentDescription = "Remove")
+                                            Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_close), contentDescription = stringResource(R.string.s_remove))
                                         }
                                     }
                                 }
@@ -213,14 +213,14 @@ fun MergeScreen(
 
                         if (state.selectedUris.size < 2) {
                             Text(
-                                text = "Add at least one more PDF to merge.",
+                                text = stringResource(R.string.s_add_at_least_one_more_pdf_to_merge),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
                         SecondaryButton(
-                            text = "Add more files",
+                            text = stringResource(R.string.s_add_more_files),
                             icon = R.drawable.ic_sym_add,
                             onClick = onSelectFilesClick,
                             modifier = Modifier.fillMaxWidth()
@@ -273,7 +273,7 @@ fun MergeScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     ErrorState(
-                        title = "Merge Failed",
+                        title = stringResource(R.string.s_merge_failed),
                         message = state.appError.getFriendlyMessage(context),
                         onRetryClick = { viewModel.cancelMerge() }
                     )

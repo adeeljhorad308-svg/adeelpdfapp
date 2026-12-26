@@ -92,7 +92,7 @@ fun UnlockScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        title = "Select a Protected PDF",
+                        title = stringResource(R.string.s_select_a_protected_pdf),
                         description = "Choose an encrypted PDF file from your device to remove password protection.",
                         actionButton = {
                             PrimaryButton(
@@ -166,17 +166,17 @@ fun UnlockScreen(
                     if (!state.isPasswordRequired) {
                         if (state.documentInfo.isEncrypted) {
                             PrimaryButton(
-                                text = "Remove password",
+                                text = stringResource(R.string.s_remove_password),
                                 onClick = { viewModel.startUnlock() }
                             )
                         } else {
                             Text(
-                                text = "This PDF has no password, so there is nothing to remove. Choose another file.",
+                                text = stringResource(R.string.s_this_pdf_has_no_password_so_there_is_not),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             SecondaryButton(
-                                text = "Choose another file",
+                                text = stringResource(R.string.s_choose_another_file),
                                 onClick = onSelectFileClick
                             )
                         }
@@ -221,7 +221,7 @@ fun UnlockScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     ErrorState(
-                        title = "Unlock Failed",
+                        title = stringResource(R.string.s_unlock_failed),
                         message = state.appError.getFriendlyMessage(context),
                         onRetryClick = { viewModel.retryAfterError() }
                     )

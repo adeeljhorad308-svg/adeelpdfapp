@@ -1,4 +1,6 @@
 package com.adeelit.pdf.core.designsystem.component
+import com.adeelit.pdf.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.background
@@ -86,8 +88,8 @@ fun ErrorState(
 private fun ErrorStatePreviewLight() {
     AdeelPdfTheme(darkTheme = false) {
         ErrorState(
-            title = "File is password protected",
-            message = "Please enter the password to open this file.",
+            title = stringResource(R.string.s_file_is_password_protected),
+            message = stringResource(R.string.s_please_enter_the_password_to_open_this_f),
             onRetryClick = {}
         )
     }

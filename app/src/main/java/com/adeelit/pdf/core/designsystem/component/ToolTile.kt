@@ -123,7 +123,7 @@ fun ToolTile(
 private fun ToolTilePreviewLight() {
     AdeelPdfTheme(darkTheme = false) {
         ToolTile(
-            name = "Rotate PDF",
+            name = stringResource(R.string.tool_rotate_name),
             description = "Rotate PDF pages left, right or upside down",
             icon = com.adeelit.pdf.R.drawable.ic_sym_rotate_right,
             onClick = {}

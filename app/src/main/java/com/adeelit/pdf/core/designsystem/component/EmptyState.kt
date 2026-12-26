@@ -1,4 +1,6 @@
 package com.adeelit.pdf.core.designsystem.component
+import com.adeelit.pdf.R
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.painterResource
 
@@ -88,7 +90,7 @@ fun EmptyState(
 private fun EmptyStatePreviewLight() {
     AdeelPdfTheme(darkTheme = false) {
         EmptyState(
-            title = "No PDF files processed yet",
+            title = stringResource(R.string.files_empty_title),
             description = "Your processed or saved PDF files will appear here."
         )
     }

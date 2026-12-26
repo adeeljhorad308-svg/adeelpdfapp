@@ -1,4 +1,6 @@
 package com.adeelit.pdf.feature.files
+import com.adeelit.pdf.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 
 import android.graphics.Bitmap
@@ -100,7 +102,7 @@ fun TrashScreen(
                     title = { Text("Selected (${selectedItemIds.size})", style = MaterialTheme.typography.titleMedium) },
                     navigationIcon = {
                         IconButton(onClick = viewModel::clearSelection) {
-                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_close), contentDescription = "Clear Selection")
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_close), contentDescription = stringResource(R.string.s_clear_selection))
                         }
                     },
                     actions = {
@@ -117,7 +119,7 @@ fun TrashScreen(
                                 )
                             })
                         }) {
-                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_select_all), contentDescription = "Select All")
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_select_all), contentDescription = stringResource(R.string.s_select_all))
                         }
                         IconButton(onClick = {
                             val selected = trashList.filter { selectedItemIds.contains(it.uuid.ifEmpty { it.id.toString() }) || selectedItemIds.contains(it.id.toString()) }
@@ -127,28 +129,28 @@ fun TrashScreen(
                                 snackbarHostState.showSnackbar("Restored ${selected.size} file(s)")
                             }
                         }) {
-                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_restore_from_trash), contentDescription = "Restore Selected")
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_restore_from_trash), contentDescription = stringResource(R.string.s_restore_selected))
                         }
                         IconButton(onClick = { showMultiDeleteConfirm = true }) {
-                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = "Delete Selected Forever", tint = MaterialTheme.colorScheme.error)
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = stringResource(R.string.s_delete_selected_forever), tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 )
             } else {
                 AdeelTopBar(
-                    title = "Recently Deleted",
+                    title = stringResource(R.string.s_recently_deleted),
                     onBackClick = onBackClick,
                     actions = {
                         Box {
                             IconButton(onClick = { showMenu = true }) {
-                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_more_vert), contentDescription = "More Options")
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_more_vert), contentDescription = stringResource(R.string.s_more_options_2))
                             }
                             DropdownMenu(
                                 expanded = showMenu,
                                 onDismissRequest = { showMenu = false }
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("Select") },
+                                    text = { Text(stringResource(R.string.s_select)) },
                                     onClick = {
                                         showMenu = false
                                         if (trashList.isNotEmpty()) {
@@ -167,7 +169,7 @@ fun TrashScreen(
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Empty trash", color = MaterialTheme.colorScheme.error) },
+                                    text = { Text(stringResource(R.string.s_empty_trash), color = MaterialTheme.colorScheme.error) },
                                     onClick = {
                                         showMenu = false
                                         if (trashList.isNotEmpty()) {
@@ -211,15 +213,15 @@ fun TrashScreen(
                             }
                         }) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_restore_from_trash), contentDescription = "Restore", tint = MaterialTheme.colorScheme.primary)
-                                Text("Restore", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_restore_from_trash), contentDescription = stringResource(R.string.s_restore), tint = MaterialTheme.colorScheme.primary)
+                                Text(stringResource(R.string.s_restore), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
                         }
 
                         IconButton(onClick = { showMultiDeleteConfirm = true }) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = "Delete forever", tint = MaterialTheme.colorScheme.error)
-                                Text("Delete forever", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = stringResource(R.string.s_delete_forever), tint = MaterialTheme.colorScheme.error)
+                                Text(stringResource(R.string.s_delete_forever), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -239,7 +241,7 @@ fun TrashScreen(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
             ) {
                 Text(
-                    text = "Files are deleted forever after 30 days.",
+                    text = stringResource(R.string.s_files_are_deleted_forever_after_30_days),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceSm)
@@ -254,7 +256,7 @@ fun TrashScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        title = "Trash is Empty",
+                        title = stringResource(R.string.s_trash_is_empty),
                         description = "Deleted files stay here for 30 days.",
                         icon = com.adeelit.pdf.R.drawable.ic_sym_delete
                     )
@@ -311,10 +313,10 @@ fun TrashScreen(
 
     itemToDeleteForever?.let { item ->
         AdeelDialog(
-            title = "Delete forever?",
+            title = stringResource(R.string.s_delete_forever_2),
             message = "\"${item.displayName}\" will be deleted permanently. This can't be undone.",
             onDismissRequest = { itemToDeleteForever = null },
-            confirmText = "Delete forever",
+            confirmText = stringResource(R.string.s_delete_forever),
             isDestructive = true,
             onConfirm = {
                 itemToDeleteForever = null
@@ -327,10 +329,10 @@ fun TrashScreen(
 
     if (showEmptyTrashConfirm) {
         AdeelDialog(
-            title = "Empty trash?",
+            title = stringResource(R.string.s_empty_trash_2),
             message = "Delete all ${trashList.size} files forever? This can't be undone.",
             onDismissRequest = { showEmptyTrashConfirm = false },
-            confirmText = "Empty trash",
+            confirmText = stringResource(R.string.s_empty_trash),
             isDestructive = true,
             onConfirm = {
                 showEmptyTrashConfirm = false
@@ -344,10 +346,10 @@ fun TrashScreen(
     if (showMultiDeleteConfirm) {
         val selectedCount = selectedItemIds.size
         AdeelDialog(
-            title = "Delete forever?",
+            title = stringResource(R.string.s_delete_forever_2),
             message = "Delete all $selectedCount selected files forever? This can't be undone.",
             onDismissRequest = { showMultiDeleteConfirm = false },
-            confirmText = "Delete forever",
+            confirmText = stringResource(R.string.s_delete_forever),
             isDestructive = true,
             onConfirm = {
                 showMultiDeleteConfirm = false
@@ -467,21 +469,21 @@ private fun TrashItemRow(
 
             Box {
                 IconButton(onClick = { showRowMenu = true }) {
-                    Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_more_vert), contentDescription = "Actions", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_more_vert), contentDescription = stringResource(R.string.s_actions), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 DropdownMenu(
                     expanded = showRowMenu,
                     onDismissRequest = { showRowMenu = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Restore") },
+                        text = { Text(stringResource(R.string.s_restore)) },
                         onClick = {
                             showRowMenu = false
                             onRestore()
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Delete forever", color = MaterialTheme.colorScheme.error) },
+                        text = { Text(stringResource(R.string.s_delete_forever), color = MaterialTheme.colorScheme.error) },
                         onClick = {
                             showRowMenu = false
                             onDeleteForever()

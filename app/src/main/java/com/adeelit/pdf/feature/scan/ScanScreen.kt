@@ -1,5 +1,6 @@
 package com.adeelit.pdf.feature.scan
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -104,7 +105,7 @@ fun ScanScreen(
     // ---- Saving and result ----
     if (saveState.isSaving) {
         ProcessingScreen(
-            title = "Creating PDF",
+            title = stringResource(R.string.s_creating_pdf),
             icon = R.drawable.ic_sym_document_scanner,
             progressPercent = saveState.saveProgressPercent,
             statusText = "Saving to Documents/Adeel PDF...",
@@ -126,7 +127,7 @@ fun ScanScreen(
         )
         ResultScreen(
             jobOutput = jobOutput,
-            title = "Document saved",
+            title = stringResource(R.string.s_document_saved),
             summaryText = "Documents/Adeel PDF/",
             actionButtonText = "Scan another",
             onOpenClick = { onOpenPdf(savedUri) },
@@ -143,7 +144,7 @@ fun ScanScreen(
     }
     state.renderProgress?.let { progress ->
         ProcessingScreen(
-            title = "Preparing pages",
+            title = stringResource(R.string.s_preparing_pages),
             icon = R.drawable.ic_sym_document_scanner,
             progressPercent = progress,
             statusText = "Straightening and cleaning up your pages...",
@@ -208,9 +209,9 @@ fun ScanScreen(
 
     if (confirmDiscard) {
         ConfirmDialog(
-            title = "Discard this scan?",
-            message = "The pages you scanned will be deleted.",
-            confirmText = "Discard",
+            title = stringResource(R.string.s_discard_this_scan),
+            message = stringResource(R.string.s_the_pages_you_scanned_will_be_deleted),
+            confirmText = stringResource(R.string.s_discard),
             isDestructive = true,
             onConfirm = {
                 confirmDiscard = false
@@ -246,24 +247,24 @@ private fun CameraPermissionContent(
         )
         Spacer(Modifier.height(Dimens.SpaceLg))
         Text(
-            text = "Allow camera to scan",
+            text = stringResource(R.string.s_allow_camera_to_scan),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(Dimens.SpaceSm))
         Text(
-            text = "Adeel PDF uses the camera only while this screen is open. Photos are processed on your phone and are never uploaded.",
+            text = stringResource(R.string.s_adeel_pdf_uses_the_camera_only_while_thi),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(Dimens.SpaceXl))
-        PrimaryButton(text = "Allow camera", onClick = onAllow)
+        PrimaryButton(text = stringResource(R.string.s_allow_camera), onClick = onAllow)
         Spacer(Modifier.height(Dimens.SpaceSm))
-        SecondaryButton(text = "Use Google scanner instead", onClick = onUseGoogleScanner)
+        SecondaryButton(text = stringResource(R.string.s_use_google_scanner_instead), onClick = onUseGoogleScanner)
         Spacer(Modifier.height(Dimens.SpaceSm))
-        SecondaryButton(text = "Go back", onClick = onBackClick)
+        SecondaryButton(text = stringResource(R.string.s_go_back), onClick = onBackClick)
     }
 }
 

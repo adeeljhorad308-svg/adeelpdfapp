@@ -1,5 +1,6 @@
 package com.adeelit.pdf.feature.scan
 
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -183,7 +184,7 @@ internal fun ScanCameraContent(
                                 .padding(horizontal = Dimens.SpaceLg),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Brightness", color = Color.White, fontSize = 12.sp)
+                            Text(stringResource(R.string.s_brightness), color = Color.White, fontSize = 12.sp)
                             if (range != null) {
                                 Slider(
                                     value = exposureIndex,
@@ -215,7 +216,7 @@ internal fun ScanCameraContent(
                 }
                 if (cameraError) {
                     Text(
-                        text = "The camera could not be started. Close other camera apps and try again.",
+                        text = stringResource(R.string.s_the_camera_could_not_be_started_close_ot),
                         color = Color.White,
                         style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
@@ -257,7 +258,7 @@ private fun CameraTopBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onClose) {
-            Icon(painterResource(R.drawable.ic_sym_close), contentDescription = "Close scanner", tint = Color.White)
+            Icon(painterResource(R.drawable.ic_sym_close), contentDescription = stringResource(R.string.s_close_scanner), tint = Color.White)
         }
         Spacer(Modifier.weight(1f))
         ChipButton(
@@ -270,7 +271,7 @@ private fun CameraTopBar(
         Spacer(Modifier.width(Dimens.SpaceXs))
         ChipButton(
             iconRes = R.drawable.ic_sym_tune,
-            label = "Exposure",
+            label = stringResource(R.string.s_exposure),
             description = "Adjust camera brightness",
             selected = showExposure,
             onClick = onExposure
@@ -278,10 +279,10 @@ private fun CameraTopBar(
 
         Box {
             IconButton(onClick = { onMenuToggle(true) }) {
-                Icon(painterResource(R.drawable.ic_sym_more_vert), contentDescription = "More options", tint = Color.White)
+                Icon(painterResource(R.drawable.ic_sym_more_vert), contentDescription = stringResource(R.string.s_more_options), tint = Color.White)
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuToggle(false) }) {
-                DropdownMenuItem(text = { Text("Use Google scanner") }, onClick = onUseGoogleScanner)
+                DropdownMenuItem(text = { Text(stringResource(R.string.s_use_google_scanner)) }, onClick = onUseGoogleScanner)
             }
         }
     }
@@ -455,9 +456,9 @@ private fun CameraBottomBar(
                     .background(Color(0x33FFFFFF)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(painterResource(R.drawable.ic_sym_add_photo_alternate), contentDescription = "Import images from gallery", tint = Color.White)
+                Icon(painterResource(R.drawable.ic_sym_add_photo_alternate), contentDescription = stringResource(R.string.s_import_images_from_gallery), tint = Color.White)
             }
-            Text("Import", color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(top = Dimens.SpaceXs))
+            Text(stringResource(R.string.s_import), color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(top = Dimens.SpaceXs))
         }
 
         Box(

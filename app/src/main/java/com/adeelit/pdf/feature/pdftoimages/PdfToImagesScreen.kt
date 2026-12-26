@@ -1,4 +1,5 @@
 package com.adeelit.pdf.feature.pdftoimages
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 
 import android.net.Uri
@@ -85,7 +86,7 @@ fun PdfToImagesScreen(
     when (val state = uiState) {
         is PdfToImagesUiState.Idle -> {
             Scaffold(
-                topBar = { AdeelTopBar(title = "PDF to Images", onBackClick = onBackClick) },
+                topBar = { AdeelTopBar(title = stringResource(R.string.tool_pdf_to_images_name), onBackClick = onBackClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
                 Box(
@@ -95,12 +96,12 @@ fun PdfToImagesScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        title = "Select PDF to Convert",
+                        title = stringResource(R.string.s_select_pdf_to_convert),
                         description = "Choose a PDF file to extract all pages as high quality JPEG images.",
                         icon = com.adeelit.pdf.R.drawable.ic_sym_image,
                         actionButton = {
                             PrimaryButton(
-                                text = "Select PDF File",
+                                text = stringResource(R.string.files_action_select),
                                 onClick = onSelectFileClick
                             )
                         }
@@ -111,7 +112,7 @@ fun PdfToImagesScreen(
 
         is PdfToImagesUiState.FileSelected -> {
             Scaffold(
-                topBar = { AdeelTopBar(title = "PDF to Images", onBackClick = onBackClick) },
+                topBar = { AdeelTopBar(title = stringResource(R.string.tool_pdf_to_images_name), onBackClick = onBackClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
                 val pageCount = state.documentInfo.pageCount
@@ -142,7 +143,7 @@ fun PdfToImagesScreen(
                                 )
                             }
                             TextButton(onClick = onSelectFileClick) {
-                                Text(text = "Change file", style = MaterialTheme.typography.labelLarge)
+                                Text(text = stringResource(R.string.s_change_file), style = MaterialTheme.typography.labelLarge)
                             }
                         }
 
@@ -159,12 +160,12 @@ fun PdfToImagesScreen(
                             FilterChip(
                                 selected = state.selectedPages.size == pageCount,
                                 onClick = { viewModel.setSelectedPages(PageSelection.all(pageCount)) },
-                                label = { Text("All") },
+                                label = { Text(stringResource(R.string.s_all)) },
                                 colors = adeelFilterChipColors()
                             )
                             if (state.selectedPages.isNotEmpty()) {
                                 TextButton(onClick = { viewModel.setSelectedPages(emptySet()) }) {
-                                    Text(text = "Clear", style = MaterialTheme.typography.labelLarge)
+                                    Text(text = stringResource(R.string.s_clear), style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
@@ -211,7 +212,7 @@ fun PdfToImagesScreen(
 
         is PdfToImagesUiState.Processing -> {
             ProcessingScreen(
-                title = "PDF to Images",
+                title = stringResource(R.string.tool_pdf_to_images_name),
                 icon = com.adeelit.pdf.R.drawable.ic_sym_imagesmode,
                 progressPercent = state.progressPercent,
                 statusText = state.statusMessage,
@@ -222,7 +223,7 @@ fun PdfToImagesScreen(
         is PdfToImagesUiState.Success -> {
             val imageUris = state.jobOutput.outputUris.ifEmpty { listOf(state.jobOutput.outputUri) }
             Scaffold(
-                topBar = { AdeelTopBar(title = "Pages Exported", onBackClick = onHomeClick) },
+                topBar = { AdeelTopBar(title = stringResource(R.string.s_pages_exported), onBackClick = onHomeClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
                 Column(
@@ -288,7 +289,7 @@ fun PdfToImagesScreen(
                         ) {
                             Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_share), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Share All")
+                            Text(stringResource(R.string.s_share_all))
                         }
 
                         OutlinedButton(
@@ -297,12 +298,12 @@ fun PdfToImagesScreen(
                         ) {
                             Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_folder_open), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Open Folder")
+                            Text(stringResource(R.string.s_open_folder))
                         }
                     }
 
                     PrimaryButton(
-                        text = "Done",
+                        text = stringResource(R.string.pdf_to_word_done),
                         onClick = onHomeClick
                     )
                 }
@@ -311,7 +312,7 @@ fun PdfToImagesScreen(
 
         is PdfToImagesUiState.Error -> {
             Scaffold(
-                topBar = { AdeelTopBar(title = "PDF to Images", onBackClick = onBackClick) },
+                topBar = { AdeelTopBar(title = stringResource(R.string.tool_pdf_to_images_name), onBackClick = onBackClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
                 Box(
@@ -321,7 +322,7 @@ fun PdfToImagesScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     ErrorState(
-                        title = "Conversion Failed",
+                        title = stringResource(R.string.s_conversion_failed),
                         message = state.appError.getFriendlyMessage(context),
                         onRetryClick = { viewModel.cancelJob() }
                     )

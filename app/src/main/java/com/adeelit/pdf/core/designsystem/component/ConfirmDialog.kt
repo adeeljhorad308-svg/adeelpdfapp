@@ -32,8 +32,8 @@ fun ConfirmDialog(
 private fun ConfirmDialogPreviewLight() {
     AdeelPdfTheme(darkTheme = false) {
         ConfirmDialog(
-            title = "Clear Cache?",
-            message = "This will free up space used by temporary work files.",
+            title = stringResource(R.string.s_clear_cache),
+            message = stringResource(R.string.s_this_will_free_up_space_used_by_temporar),
             onConfirm = {},
             onDismiss = {}
         )

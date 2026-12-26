@@ -98,7 +98,7 @@ fun CompressScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        title = "Select a PDF to Compress",
+                        title = stringResource(R.string.s_select_a_pdf_to_compress),
                         description = "Choose a PDF file from your device to reduce file size.",
                         actionButton = {
                             PrimaryButton(
@@ -197,22 +197,22 @@ fun CompressScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
 
-                        SectionHeader(title = "Compression Level")
+                        SectionHeader(title = stringResource(R.string.s_compression_level))
 
                         val levels = listOf(
                             CompressionOption(
                                 level = CompressionLevel.RECOMMENDED,
-                                title = "Recommended",
+                                title = stringResource(R.string.s_recommended),
                                 description = sizeText(CompressionLevel.RECOMMENDED)
                             ),
                             CompressionOption(
                                 level = CompressionLevel.LIGHT,
-                                title = "Light Compression",
+                                title = stringResource(R.string.s_light_compression),
                                 description = sizeText(CompressionLevel.LIGHT)
                             ),
                             CompressionOption(
                                 level = CompressionLevel.STRONG,
-                                title = "Strong Compression",
+                                title = stringResource(R.string.s_strong_compression),
                                 description = sizeText(CompressionLevel.STRONG)
                             )
                         )
@@ -328,7 +328,7 @@ fun CompressScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     ErrorState(
-                        title = "Compression Failed",
+                        title = stringResource(R.string.s_compression_failed),
                         message = state.appError.getFriendlyMessage(context),
                         onRetryClick = { viewModel.retryAfterError() }
                     )

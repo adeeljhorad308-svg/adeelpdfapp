@@ -1,4 +1,6 @@
 package com.adeelit.pdf.feature.auth
+import com.adeelit.pdf.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.layout.Arrangement
@@ -41,19 +43,19 @@ fun SoftSignInPromptSheet(
                 modifier = Modifier.size(Dimens.IconContainerHero)
             )
             Text(
-                text = "Back Up Your Document History",
+                text = stringResource(R.string.s_back_up_your_document_history),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "Sign in with Google or Email to automatically back up your file list and preferences across devices.",
+                text = stringResource(R.string.s_sign_in_with_google_or_email_to_automati),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(Dimens.SpaceMd))
             PrimaryButton(
-                text = "Sign in now",
+                text = stringResource(R.string.s_sign_in_now),
                 onClick = {
                     onDismiss()
                     onSignInClick()
@@ -61,7 +63,7 @@ fun SoftSignInPromptSheet(
             )
             TextButton(onClick = onDismiss) {
                 Text(
-                    text = "Maybe later",
+                    text = stringResource(R.string.s_maybe_later),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

@@ -1,5 +1,7 @@
 package com.adeelit.pdf.feature.pagenumbers
 
+import com.adeelit.pdf.R
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -92,7 +94,7 @@ fun PageNumbersScreen(
     when (val state = uiState) {
         is PageNumbersUiState.Idle -> {
             Scaffold(
-                topBar = { AdeelTopBar(title = "Page Numbers", onBackClick = onBackClick) },
+                topBar = { AdeelTopBar(title = stringResource(R.string.tool_page_numbers_name), onBackClick = onBackClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
                 Box(
@@ -102,12 +104,12 @@ fun PageNumbersScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        title = "Select PDF for Page Numbers",
+                        title = stringResource(R.string.s_select_pdf_for_page_numbers),
                         description = "Choose a PDF file to add page numbers in your preferred position and format.",
                         icon = com.adeelit.pdf.R.drawable.ic_sym_pin,
                         actionButton = {
                             PrimaryButton(
-                                text = "Select PDF File",
+                                text = stringResource(R.string.files_action_select),
                                 onClick = onSelectFileClick
                             )
                         }
@@ -121,7 +123,7 @@ fun PageNumbersScreen(
             val coroutineScope = rememberCoroutineScope()
 
             Scaffold(
-                topBar = { AdeelTopBar(title = "Page Numbers", onBackClick = onBackClick) },
+                topBar = { AdeelTopBar(title = stringResource(R.string.tool_page_numbers_name), onBackClick = onBackClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
                 Column(
@@ -212,7 +214,7 @@ fun PageNumbersScreen(
                           }
                         }
 
-                        SectionHeader(title = "Position")
+                        SectionHeader(title = stringResource(R.string.s_position))
 
                         val posOptions = listOf(
                             PageNumberPosition.BOTTOM_CENTER to "Bottom Center",
@@ -233,7 +235,7 @@ fun PageNumbersScreen(
                             }
                         )
 
-                        SectionHeader(title = "Format")
+                        SectionHeader(title = stringResource(R.string.s_format))
 
                         val formatOptions = listOf(
                             PageNumberFormat.PAGE_N_OF_M to "Page 1 of N",
@@ -252,7 +254,7 @@ fun PageNumbersScreen(
                             onValueChange = { input ->
                                 input.toIntOrNull()?.let { viewModel.updateStartNumber(it) }
                             },
-                            label = { Text("Start Number") },
+                            label = { Text(stringResource(R.string.s_start_number)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { viewModel.startJob() }),
                             singleLine = true,
@@ -269,7 +271,7 @@ fun PageNumbersScreen(
                             .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd)
                     ) {
                         PrimaryButton(
-                            text = "Add Page Numbers",
+                            text = stringResource(R.string.s_add_page_numbers),
                             onClick = { viewModel.startJob() }
                         )
                     }
@@ -279,7 +281,7 @@ fun PageNumbersScreen(
 
         is PageNumbersUiState.Processing -> {
             ProcessingScreen(
-                title = "Page Numbers",
+                title = stringResource(R.string.tool_page_numbers_name),
                 icon = com.adeelit.pdf.R.drawable.ic_sym_pin,
                 progressPercent = state.progressPercent,
                 statusText = state.statusMessage,
@@ -290,7 +292,7 @@ fun PageNumbersScreen(
         is PageNumbersUiState.Success -> {
             ResultScreen(
                 jobOutput = state.jobOutput,
-                title = "Page Numbers Added!",
+                title = stringResource(R.string.s_page_numbers_added),
                 onShareClick = { onShareOutput(state.jobOutput.outputUri) },
                 onOpenClick = { onOpenOutput(state.jobOutput.outputUri) },
                 onHomeClick = onHomeClick
@@ -299,7 +301,7 @@ fun PageNumbersScreen(
 
         is PageNumbersUiState.Error -> {
             Scaffold(
-                topBar = { AdeelTopBar(title = "Page Numbers", onBackClick = onBackClick) },
+                topBar = { AdeelTopBar(title = stringResource(R.string.tool_page_numbers_name), onBackClick = onBackClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
                 Box(
@@ -309,7 +311,7 @@ fun PageNumbersScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     ErrorState(
-                        title = "Failed to Add Page Numbers",
+                        title = stringResource(R.string.s_failed_to_add_page_numbers),
                         message = state.appError.getFriendlyMessage(context),
                         onRetryClick = { viewModel.cancelJob() }
                     )

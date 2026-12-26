@@ -101,7 +101,7 @@ fun ProtectScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        title = "Select a PDF to Protect",
+                        title = stringResource(R.string.s_select_a_pdf_to_protect),
                         description = "Choose a PDF file from your device to encrypt with a password.",
                         actionButton = {
                             PrimaryButton(
@@ -177,12 +177,12 @@ fun ProtectScreen(
                             onClick = onSelectFileClick
                         )
 
-                        SectionHeader(title = "Choose a password")
+                        SectionHeader(title = stringResource(R.string.s_choose_a_password))
 
                         PasswordField(
                             value = state.password,
                             onValueChange = { viewModel.setPassword(it) },
-                            label = "Password",
+                            label = stringResource(R.string.s_password),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
                             keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) })
                         )
@@ -190,7 +190,7 @@ fun ProtectScreen(
                         PasswordField(
                             value = state.confirmPassword,
                             onValueChange = { viewModel.setConfirmPassword(it) },
-                            label = "Confirm Password",
+                            label = stringResource(R.string.s_confirm_password),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = {
                                 if (state.password.isNotBlank() && state.password == state.confirmPassword) {
@@ -202,14 +202,14 @@ fun ProtectScreen(
                         // The mismatch warning comes first so it stays visible above the keyboard.
                         if (state.confirmPassword.isNotEmpty() && state.password != state.confirmPassword) {
                             Text(
-                                text = "The two passwords are not the same yet.",
+                                text = stringResource(R.string.s_the_two_passwords_are_not_the_same_yet),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error
                             )
                         } else if (state.password.isNotEmpty()) {
                             val strength = passwordStrength(state.password)
                             Text(
-                                text = "Password strength: " + strength.label,
+                                text = stringResource(R.string.s_password_strength) + strength.label,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = when (strength) {
                                     PasswordStrength.WEAK -> MaterialTheme.colorScheme.error
@@ -219,7 +219,7 @@ fun ProtectScreen(
                             )
                         }
                         Text(
-                            text = "There is no way to get this password back. Write it down somewhere safe.",
+                            text = stringResource(R.string.s_there_is_no_way_to_get_this_password_bac),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -232,14 +232,14 @@ fun ProtectScreen(
                             )
                         }
                         if (showMoreOptions) {
-                            SectionHeader(title = "What people can do with the file")
+                            SectionHeader(title = stringResource(R.string.s_what_people_can_do_with_the_file))
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(text = "Allow printing", style = MaterialTheme.typography.bodyMedium)
+                                Text(text = stringResource(R.string.s_allow_printing), style = MaterialTheme.typography.bodyMedium)
                                 AdeelSwitch(
                                     checked = state.allowPrinting,
                                     onCheckedChange = { viewModel.setAllowPrinting(it) }
@@ -251,7 +251,7 @@ fun ProtectScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(text = "Allow copying text", style = MaterialTheme.typography.bodyMedium)
+                                Text(text = stringResource(R.string.s_allow_copying_text), style = MaterialTheme.typography.bodyMedium)
                                 AdeelSwitch(
                                     checked = state.allowExtraction,
                                     onCheckedChange = { viewModel.setAllowExtraction(it) }
@@ -266,7 +266,7 @@ fun ProtectScreen(
                             .padding(horizontal = Dimens.SpaceLg, vertical = Dimens.SpaceMd)
                     ) {
                         PrimaryButton(
-                            text = "Protect with password",
+                            text = stringResource(R.string.s_protect_with_password),
                             onClick = { viewModel.startProtection() },
                             enabled = state.password.isNotBlank() && state.password == state.confirmPassword
                         )
@@ -311,7 +311,7 @@ fun ProtectScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     ErrorState(
-                        title = "Protection Failed",
+                        title = stringResource(R.string.s_protection_failed),
                         message = state.appError.getFriendlyMessage(context),
                         onRetryClick = { viewModel.retryAfterError() }
                     )

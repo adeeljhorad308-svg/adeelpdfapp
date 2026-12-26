@@ -121,11 +121,11 @@ fun ProgressCard(
 
     if (showCancelDialog) {
         AdeelDialog(
-            title = "Stop processing?",
-            message = "Are you sure you want to stop processing?",
+            title = stringResource(R.string.s_stop_processing),
+            message = stringResource(R.string.s_are_you_sure_you_want_to_stop_processing),
             onDismissRequest = { showCancelDialog = false },
-            dismissText = "Continue",
-            confirmText = "Stop",
+            dismissText = stringResource(R.string.s_continue),
+            confirmText = stringResource(R.string.s_stop),
             isDestructive = true,
             onConfirm = {
                 showCancelDialog = false

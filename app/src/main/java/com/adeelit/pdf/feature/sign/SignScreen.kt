@@ -1,5 +1,7 @@
 package com.adeelit.pdf.feature.sign
 
+import com.adeelit.pdf.R
+import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -103,7 +105,7 @@ fun SignScreen(
     when (val state = uiState) {
         is SignUiState.Idle -> {
             Scaffold(
-                topBar = { AdeelTopBar(title = "Sign PDF", onBackClick = onBackClick) },
+                topBar = { AdeelTopBar(title = stringResource(R.string.tool_sign_name), onBackClick = onBackClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
                 Box(
@@ -113,12 +115,12 @@ fun SignScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        title = "Select PDF to Sign",
+                        title = stringResource(R.string.s_select_pdf_to_sign),
                         description = "Choose a PDF file to draw and place your encrypted signature.",
                         icon = com.adeelit.pdf.R.drawable.ic_sym_draw,
                         actionButton = {
                             PrimaryButton(
-                                text = "Select PDF File",
+                                text = stringResource(R.string.files_action_select),
                                 onClick = onSelectFileClick
                             )
                         }
@@ -129,7 +131,7 @@ fun SignScreen(
 
         is SignUiState.FileSelected -> {
             Scaffold(
-                topBar = { AdeelTopBar(title = "Sign PDF", onBackClick = onBackClick) },
+                topBar = { AdeelTopBar(title = stringResource(R.string.tool_sign_name), onBackClick = onBackClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
                 val showPlacement = !(state.isDrawingMode || state.savedSignatureBitmap == null)
@@ -161,7 +163,7 @@ fun SignScreen(
 
                     if (state.isDrawingMode || state.savedSignatureBitmap == null) {
                         Text(
-                            text = "Draw Your Signature",
+                            text = stringResource(R.string.s_draw_your_signature),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -173,7 +175,7 @@ fun SignScreen(
                         )
                     } else {
                         Text(
-                            text = "Drag the signature to where it should go. Pinch to make it bigger or smaller.",
+                            text = stringResource(R.string.s_drag_the_signature_to_where_it_should_go),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -198,7 +200,7 @@ fun SignScreen(
                                     onClick = { viewModel.updatePage(previewPage - 1) },
                                     enabled = previewPage > 0
                                 ) {
-                                    Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_chevron_left), contentDescription = "Previous page")
+                                    Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_chevron_left), contentDescription = stringResource(R.string.s_previous_page))
                                 }
                                 Text(
                                     text = "Page ${previewPage + 1} of $pageCount",
@@ -209,7 +211,7 @@ fun SignScreen(
                                     onClick = { viewModel.updatePage(previewPage + 1) },
                                     enabled = previewPage < pageCount - 1
                                 ) {
-                                    Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_chevron_right), contentDescription = "Next page")
+                                    Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_chevron_right), contentDescription = stringResource(R.string.s_next_page))
                                 }
                             }
                         }
@@ -236,7 +238,7 @@ fun SignScreen(
                         }
 
                         TextButton(onClick = { viewModel.setDrawingMode(true) }) {
-                            Text("Draw a new signature", style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(R.string.s_draw_a_new_signature), style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
@@ -256,7 +258,7 @@ fun SignScreen(
 
         is SignUiState.Processing -> {
             ProcessingScreen(
-                title = "Sign PDF",
+                title = stringResource(R.string.tool_sign_name),
                 icon = com.adeelit.pdf.R.drawable.ic_sym_signature,
                 progressPercent = state.progressPercent,
                 statusText = state.statusMessage,
@@ -267,7 +269,7 @@ fun SignScreen(
         is SignUiState.Success -> {
             ResultScreen(
                 jobOutput = state.jobOutput,
-                title = "PDF Signed!",
+                title = stringResource(R.string.s_pdf_signed),
                 onShareClick = { onShareOutput(state.jobOutput.outputUri) },
                 onOpenClick = { onOpenOutput(state.jobOutput.outputUri) },
                 onHomeClick = onHomeClick
@@ -276,7 +278,7 @@ fun SignScreen(
 
         is SignUiState.Error -> {
             Scaffold(
-                topBar = { AdeelTopBar(title = "Sign PDF", onBackClick = onBackClick) },
+                topBar = { AdeelTopBar(title = stringResource(R.string.tool_sign_name), onBackClick = onBackClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
                 Box(
@@ -286,7 +288,7 @@ fun SignScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     ErrorState(
-                        title = "Failed to Sign PDF",
+                        title = stringResource(R.string.s_failed_to_sign_pdf),
                         message = state.appError.getFriendlyMessage(context),
                         onRetryClick = { viewModel.cancelJob() }
                     )
@@ -354,7 +356,7 @@ private fun SignaturePlacementPreview(
             }
             Image(
                 bitmap = signature.asImageBitmap(),
-                contentDescription = "Your signature on the page",
+                contentDescription = stringResource(R.string.s_your_signature_on_the_page),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .offset {
@@ -425,11 +427,11 @@ private fun SignatureCanvas(
                 onClick = { paths.clear() },
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Clear")
+                Text(stringResource(R.string.s_clear))
             }
 
             PrimaryButton(
-                text = "Save Signature",
+                text = stringResource(R.string.s_save_signature),
                 onClick = {
                     if (paths.isNotEmpty()) {
                         val bounds = android.graphics.RectF()

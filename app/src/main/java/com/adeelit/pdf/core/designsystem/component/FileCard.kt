@@ -1,4 +1,5 @@
 package com.adeelit.pdf.core.designsystem.component
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 
 import android.graphics.Bitmap
@@ -98,7 +99,7 @@ fun FileCard(
                 if (isEncrypted) {
                     Icon(
                         painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_lock),
-                        contentDescription = "Protected",
+                        contentDescription = stringResource(R.string.s_protected),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )

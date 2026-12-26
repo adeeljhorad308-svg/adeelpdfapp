@@ -248,7 +248,7 @@ fun PdfToWordScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "Word document · " + state.jobOutput.formattedFileSize,
+                                    text = stringResource(R.string.s_word_document) + state.jobOutput.formattedFileSize,
                                     style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

@@ -1,4 +1,6 @@
 package com.adeelit.pdf.core.designsystem.component
+import com.adeelit.pdf.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 
 import androidx.compose.foundation.background
@@ -36,7 +38,7 @@ fun AccountAvatar(
         ) {
             Icon(
                 painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_account_circle),
-                contentDescription = "Account",
+                contentDescription = stringResource(R.string.s_account),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(size)
             )
@@ -44,7 +46,7 @@ fun AccountAvatar(
     } else if (!photoUrl.isNullOrEmpty()) {
         AsyncImage(
             model = photoUrl,
-            contentDescription = "Profile Photo",
+            contentDescription = stringResource(R.string.s_profile_photo),
             modifier = modifier
                 .size(size)
                 .clip(CircleShape)

@@ -110,20 +110,20 @@ fun HomeScreen(
 
     if (uiState.showSignOutDialog) {
         AdeelDialog(
-            title = "Sign Out?",
-            message = "Your files stay on this phone.",
+            title = stringResource(R.string.s_sign_out),
+            message = stringResource(R.string.s_your_files_stay_on_this_phone),
             onDismissRequest = viewModel::dismissSignOutDialog,
-            confirmText = "Sign Out",
+            confirmText = stringResource(R.string.s_sign_out_2),
             onConfirm = viewModel::signOut
         )
     }
 
     if (uiState.showDeleteAccountDialog) {
         AdeelDialog(
-            title = "Delete Account?",
-            message = "This will permanently delete your university account data and backups. Local files on your phone will remain intact.",
+            title = stringResource(R.string.s_delete_account),
+            message = stringResource(R.string.s_this_will_permanently_delete_your_univer),
             onDismissRequest = viewModel::dismissDeleteAccountDialog,
-            confirmText = "Delete Account",
+            confirmText = stringResource(R.string.s_delete_account_2),
             onConfirm = viewModel::deleteAccount,
             isDestructive = true
         )
@@ -137,7 +137,7 @@ fun HomeScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_adeel_mark),
-                            contentDescription = "Logo",
+                            contentDescription = stringResource(R.string.s_logo),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(Dimens.IconHero)
                         )
@@ -192,8 +192,8 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
                         ) {
                             HeroActionCard(
-                                title = "Scan Document",
-                                subtitle = "Camera to PDF",
+                                title = stringResource(R.string.s_scan_document),
+                                subtitle = stringResource(R.string.s_camera_to_pdf),
                                 iconRes = R.drawable.ic_sym_document_scanner,
                                 isPrimary = true,
                                 onClick = {
@@ -203,8 +203,8 @@ fun HomeScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             HeroActionCard(
-                                title = "Open PDF",
-                                subtitle = "Pick file to view",
+                                title = stringResource(R.string.quick_action_open),
+                                subtitle = stringResource(R.string.s_pick_file_to_view),
                                 iconRes = R.drawable.ic_sym_folder_open,
                                 isPrimary = false,
                                 onClick = {
@@ -329,7 +329,7 @@ fun HomeScreen(
 
                 if (!userEmail.isNullOrEmpty()) {
                     Text(
-                        text = "Backed up · just now",
+                        text = stringResource(R.string.s_backed_up_just_now),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -339,7 +339,7 @@ fun HomeScreen(
 
                 if (userEmail.isNullOrEmpty()) {
                     PrimaryButton(
-                        text = "Sign in",
+                        text = stringResource(R.string.s_sign_in),
                         onClick = {
                             showAccountBottomSheet = false
                             onSignInClick()
@@ -348,7 +348,7 @@ fun HomeScreen(
                     )
                 } else {
                     SecondaryButton(
-                        text = "Sign out",
+                        text = stringResource(R.string.s_sign_out_3),
                         icon = R.drawable.ic_sym_logout,
                         onClick = {
                             showAccountBottomSheet = false
@@ -371,7 +371,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.width(Dimens.SpaceSm))
                         Text(
-                            text = "Delete account",
+                            text = stringResource(R.string.s_delete_account_3),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -383,7 +383,7 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Close",
+                        text = stringResource(R.string.s_close),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -482,7 +482,7 @@ private fun RecentEmptyCard(onOpenPdfClick: () -> Unit) {
                 modifier = Modifier.weight(1f)
             )
             TextButton(onClick = onOpenPdfClick) {
-                Text(text = "Open PDF", style = MaterialTheme.typography.labelLarge)
+                Text(text = stringResource(R.string.quick_action_open), style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -596,7 +596,7 @@ private fun FileActionsSheet(
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
             ) {
                 ActionButton(
-                    label = "Open",
+                    label = stringResource(R.string.s_open),
                     iconRes = R.drawable.ic_sym_folder_open,
                     onClick = onOpen,
                     modifier = Modifier.weight(1f)
@@ -611,7 +611,7 @@ private fun FileActionsSheet(
                 }
                 if (!showMore) {
                     ActionButton(
-                        label = "More",
+                        label = stringResource(R.string.s_more),
                         iconRes = R.drawable.ic_sym_more_horiz,
                         onClick = { showMore = true },
                         modifier = Modifier.weight(1f)

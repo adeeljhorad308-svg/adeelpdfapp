@@ -1,5 +1,8 @@
 package com.adeelit.pdf.core.designsystem.component
 
+import com.adeelit.pdf.R
+
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -86,7 +89,7 @@ fun PageThumbnail(
             ) {
                 androidx.compose.material3.Icon(
                     painter = androidx.compose.ui.res.painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_check),
-                    contentDescription = "Selected",
+                    contentDescription = stringResource(R.string.s_selected),
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier
                         .padding(3.dp)

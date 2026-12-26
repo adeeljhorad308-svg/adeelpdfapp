@@ -113,7 +113,7 @@ fun ResultScreen(
                 horizontalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
             ) {
                 ResultActionButton(
-                    text = "Share",
+                    text = stringResource(R.string.pdf_to_word_share),
                     icon = com.adeelit.pdf.R.drawable.ic_sym_share,
                     onClick = onShareClick,
                     modifier = Modifier.weight(1f)
@@ -121,7 +121,7 @@ fun ResultScreen(
 
                 if (!isTextOutput && !isImageOutput && !isCompressTool) {
                     ResultActionButton(
-                        text = "Compress",
+                        text = stringResource(R.string.s_compress),
                         icon = com.adeelit.pdf.R.drawable.ic_sym_compress,
                         onClick = {
                             if (onCompressClick != null) {
@@ -135,7 +135,7 @@ fun ResultScreen(
                 }
 
                 ResultActionButton(
-                    text = "Rename",
+                    text = stringResource(R.string.s_rename),
                     icon = com.adeelit.pdf.R.drawable.ic_sym_edit,
                     onClick = { showRenameDialog = true },
                     modifier = Modifier.weight(1f)
@@ -167,16 +167,16 @@ fun ResultScreen(
             }
         }
         AdeelDialog(
-            title = "Rename PDF",
+            title = stringResource(R.string.s_rename_pdf),
             onDismissRequest = { showRenameDialog = false },
             onConfirm = { doRename() },
-            confirmText = "Rename",
+            confirmText = stringResource(R.string.s_rename),
             dismissText = stringResource(id = R.string.action_cancel),
             content = {
                 OutlinedTextField(
                     value = newNameInput,
                     onValueChange = { newNameInput = it },
-                    label = { Text("File Name") },
+                    label = { Text(stringResource(R.string.s_file_name)) },
                     singleLine = true,
                     suffix = { Text(".pdf") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),

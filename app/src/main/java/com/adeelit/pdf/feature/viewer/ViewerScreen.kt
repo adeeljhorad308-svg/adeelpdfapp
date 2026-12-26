@@ -107,7 +107,7 @@ fun ViewerScreen(
         is ViewerUiState.Loading -> {
             Scaffold(
                 topBar = {
-                    AdeelTopBar(title = "Loading PDF...", onBackClick = onBackClick)
+                    AdeelTopBar(title = stringResource(R.string.s_loading_pdf), onBackClick = onBackClick)
                 },
                 modifier = modifier.fillMaxSize()
             ) { innerPadding ->
@@ -164,7 +164,7 @@ fun ViewerScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     ErrorState(
-                        title = "Cannot open PDF",
+                        title = stringResource(R.string.s_cannot_open_pdf),
                         message = state.appError.getFriendlyMessage(context),
                         onRetryClick = onBackClick
                     )
@@ -264,24 +264,24 @@ internal fun ViewerReadyContent(
                             IconButton(onClick = onToggleNightMode) {
                                 Icon(
                                     painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_dark_mode),
-                                    contentDescription = "Toggle Night Mode",
+                                    contentDescription = stringResource(R.string.s_toggle_night_mode),
                                     tint = if (state.isNightMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             IconButton(onClick = onToggleSearch) {
-                                Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_search), contentDescription = "Search")
+                                Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_search), contentDescription = stringResource(R.string.s_search))
                             }
                             var menuExpanded by remember { mutableStateOf(false) }
                             Box {
                                 IconButton(onClick = { menuExpanded = true }) {
-                                    Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_more_vert), contentDescription = "More options")
+                                    Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_more_vert), contentDescription = stringResource(R.string.s_more_options))
                                 }
                                 DropdownMenu(
                                     expanded = menuExpanded,
                                     onDismissRequest = { menuExpanded = false }
                                 ) {
                                     DropdownMenuItem(
-                                        text = { Text("All pages") },
+                                        text = { Text(stringResource(R.string.s_all_pages)) },
                                         leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_format_list_numbered), contentDescription = null) },
                                         onClick = {
                                             menuExpanded = false
@@ -289,7 +289,7 @@ internal fun ViewerReadyContent(
                                         }
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("File info") },
+                                        text = { Text(stringResource(R.string.s_file_info)) },
                                         leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_info), contentDescription = null) },
                                         onClick = {
                                             menuExpanded = false
@@ -314,14 +314,14 @@ internal fun ViewerReadyContent(
                                     OutlinedTextField(
                                         value = state.searchQuery,
                                         onValueChange = onSearchQueryChanged,
-                                        placeholder = { Text("Search text in PDF...") },
+                                        placeholder = { Text(stringResource(R.string.s_search_text_in_pdf)) },
                                         singleLine = true,
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Search),
                                         keyboardActions = KeyboardActions(onSearch = { onNextSearchResult() }),
                                         modifier = Modifier.weight(1f)
                                     )
                                     IconButton(onClick = onPreviousSearchResult) {
-                                        Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_chevron_left), contentDescription = "Previous match")
+                                        Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_chevron_left), contentDescription = stringResource(R.string.s_previous_match))
                                     }
                                     Text(
                                         text = if (state.searchResults.isNotEmpty()) {
@@ -330,16 +330,16 @@ internal fun ViewerReadyContent(
                                         style = MaterialTheme.typography.labelMedium
                                     )
                                     IconButton(onClick = onNextSearchResult) {
-                                        Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_chevron_right), contentDescription = "Next match")
+                                        Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_chevron_right), contentDescription = stringResource(R.string.s_next_match))
                                     }
                                     IconButton(onClick = onToggleSearch) {
-                                        Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_close), contentDescription = "Close search")
+                                        Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_close), contentDescription = stringResource(R.string.s_close_search))
                                     }
                                 }
 
                                 if (state.isScannedPdf) {
                                     Text(
-                                        text = "Scanned PDF detected. Use Extract Text (OCR) tool to search text.",
+                                        text = stringResource(R.string.s_scanned_pdf_detected_use_extract_text_oc),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier
@@ -444,27 +444,27 @@ internal fun ViewerReadyContent(
                     ) {
                         ViewerBottomBarItem(
                             icon = com.adeelit.pdf.R.drawable.ic_sym_compress,
-                            label = "Compress",
+                            label = stringResource(R.string.s_compress),
                             onClick = { onToolSelected(ToolCatalog.COMPRESS, state.documentInfo.uri) }
                         )
                         ViewerBottomBarItem(
                             icon = com.adeelit.pdf.R.drawable.ic_sym_call_split,
-                            label = "Split",
+                            label = stringResource(R.string.s_split),
                             onClick = { onToolSelected(ToolCatalog.SPLIT, state.documentInfo.uri) }
                         )
                         ViewerBottomBarItem(
                             icon = com.adeelit.pdf.R.drawable.ic_sym_rotate_right,
-                            label = "Rotate",
+                            label = stringResource(R.string.s_rotate),
                             onClick = { onToolSelected(ToolCatalog.ROTATE, state.documentInfo.uri) }
                         )
                         ViewerBottomBarItem(
                             icon = com.adeelit.pdf.R.drawable.ic_sym_share,
-                            label = "Share",
+                            label = stringResource(R.string.pdf_to_word_share),
                             onClick = { ShareHelper.shareUri(context, state.documentInfo.uri) }
                         )
                         ViewerBottomBarItem(
                             icon = com.adeelit.pdf.R.drawable.ic_sym_more_horiz,
-                            label = "More",
+                            label = stringResource(R.string.s_more),
                             onClick = { onShowToolsSheet(true) }
                         )
                     }
@@ -477,7 +477,7 @@ internal fun ViewerReadyContent(
     if (state.showJumpToPageDialog) {
         AdeelBottomSheet(
             onDismissRequest = { onShowJumpToPageDialog(false) },
-            title = "Go to page"
+            title = stringResource(R.string.s_go_to_page)
         ) {
             androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
                 columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
@@ -535,10 +535,10 @@ internal fun ViewerReadyContent(
     if (state.showFileInfoDialog) {
         val totalPagesStr = pluralStringResource(R.plurals.page_count_plural, state.totalPages, state.totalPages)
         AdeelDialog(
-            title = "File Information",
+            title = stringResource(R.string.s_file_information),
             onDismissRequest = { onShowFileInfoDialog(false) },
             onConfirm = { onShowFileInfoDialog(false) },
-            confirmText = "OK",
+            confirmText = stringResource(R.string.action_ok),
             dismissText = null,
             content = {
                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)) {
@@ -561,16 +561,16 @@ internal fun ViewerReadyContent(
             }
         }
         AdeelDialog(
-            title = "Rename File",
+            title = stringResource(R.string.s_rename_file_2),
             onDismissRequest = { showRenameDialog = false },
             onConfirm = { doRename() },
-            confirmText = "Rename",
+            confirmText = stringResource(R.string.s_rename),
             dismissText = stringResource(id = R.string.action_cancel),
             content = {
                 OutlinedTextField(
                     value = newName,
                     onValueChange = { newName = it },
-                    label = { Text("File Name") },
+                    label = { Text(stringResource(R.string.s_file_name)) },
                     suffix = { Text(".pdf") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { doRename() }),
@@ -584,9 +584,9 @@ internal fun ViewerReadyContent(
     // Delete Dialog
     if (showDeleteDialog) {
         ConfirmDialog(
-            title = "Move to Recently Deleted?",
+            title = stringResource(R.string.s_move_to_recently_deleted),
             message = "\"${state.documentInfo.fileName}\" will be moved to Recently Deleted. You can restore it within 30 days.",
-            confirmText = "Move to Trash",
+            confirmText = stringResource(R.string.s_move_to_trash),
             onConfirm = {
                 showDeleteDialog = false
                 onDeleteToTrash { onBackClick() }
@@ -599,7 +599,7 @@ internal fun ViewerReadyContent(
     if (state.showToolsSheet) {
         AdeelBottomSheet(
             onDismissRequest = { onShowToolsSheet(false) },
-            title = "Tools for this document"
+            title = stringResource(R.string.s_tools_for_this_document)
         ) {
             Column(
                 modifier = Modifier
@@ -633,7 +633,7 @@ internal fun ViewerReadyContent(
                 }
 
                 ToolTile(
-                    name = "Print Document",
+                    name = stringResource(R.string.s_print_document),
                     description = "Send file to printer or save as PDF",
                     icon = com.adeelit.pdf.R.drawable.ic_sym_print,
                     isAvailable = true,
@@ -644,7 +644,7 @@ internal fun ViewerReadyContent(
                 )
 
                 ToolTile(
-                    name = "Rename File",
+                    name = stringResource(R.string.s_rename_file_2),
                     description = "Change the document file name",
                     icon = com.adeelit.pdf.R.drawable.ic_sym_edit,
                     isAvailable = true,
@@ -655,7 +655,7 @@ internal fun ViewerReadyContent(
                 )
 
                 ToolTile(
-                    name = "Delete File",
+                    name = stringResource(R.string.s_delete_file_2),
                     description = "Move file to Recently Deleted",
                     icon = com.adeelit.pdf.R.drawable.ic_sym_delete,
                     isAvailable = true,

@@ -1,5 +1,8 @@
 package com.adeelit.pdf.feature.scan
 
+import com.adeelit.pdf.R
+
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.net.ConnectivityManager
@@ -125,7 +128,7 @@ fun GoogleScanScreen(
 
     if (uiState.isSaving) {
         ProcessingScreen(
-            title = "Generating Document",
+            title = stringResource(R.string.s_generating_document),
             icon = com.adeelit.pdf.R.drawable.ic_sym_document_scanner,
             progressPercent = uiState.saveProgressPercent,
             statusText = "Saving to Documents/Adeel PDF...",
@@ -149,7 +152,7 @@ fun GoogleScanScreen(
 
         ResultScreen(
             jobOutput = jobOutput,
-            title = "Document saved",
+            title = stringResource(R.string.s_document_saved),
             summaryText = "Documents/Adeel PDF/",
             actionButtonText = "Scan another",
             onOpenClick = { onOpenPdf(savedUri) },
@@ -164,7 +167,7 @@ fun GoogleScanScreen(
         )
     } else {
         Scaffold(
-            topBar = { AdeelTopBar(title = "Scan Document", onBackClick = onBackClick) },
+            topBar = { AdeelTopBar(title = stringResource(R.string.s_scan_document), onBackClick = onBackClick) },
             modifier = modifier.fillMaxSize()
         ) { innerPadding ->
             Box(modifier = Modifier.padding(innerPadding).fillMaxSize(), contentAlignment = Alignment.Center) {}

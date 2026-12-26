@@ -175,17 +175,17 @@ fun FilesScreen(
                     title = { Text("Selected (${selectedItemIds.size})", style = MaterialTheme.typography.titleMedium) },
                     navigationIcon = {
                         IconButton(onClick = viewModel::clearSelection) {
-                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_close), contentDescription = "Clear Selection")
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_close), contentDescription = stringResource(R.string.s_clear_selection))
                         }
                     },
                     actions = {
                         IconButton(onClick = {
                             viewModel.selectAll(historyUiList.map { it.entity })
                         }) {
-                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_select_all), contentDescription = "Select All")
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_select_all), contentDescription = stringResource(R.string.s_select_all))
                         }
                         IconButton(onClick = { showMultiTrashConfirm = true }) {
-                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = "Move Selected to Trash", tint = MaterialTheme.colorScheme.error)
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = stringResource(R.string.s_move_selected_to_trash), tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 )
@@ -194,12 +194,12 @@ fun FilesScreen(
                     title = stringResource(id = R.string.files_title),
                     actions = {
                         IconButton(onClick = { importPdfsLauncher.launch(arrayOf("application/pdf")) }) {
-                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_draft), contentDescription = "Import PDFs")
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_draft), contentDescription = stringResource(R.string.s_import_pdfs))
                         }
 
                         Box {
                             IconButton(onClick = { showSortMenu = true }) {
-                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_sort), contentDescription = "Sort Files")
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_sort), contentDescription = stringResource(R.string.s_sort_files))
                             }
                             DropdownMenu(
                                 expanded = showSortMenu,
@@ -218,7 +218,7 @@ fun FilesScreen(
                         }
 
                         IconButton(onClick = onTrashClick) {
-                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = "Recently Deleted", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = stringResource(R.string.s_recently_deleted), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 )
@@ -247,8 +247,8 @@ fun FilesScreen(
                             }
                         }) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_share), contentDescription = "Share")
-                                Text("Share", style = MaterialTheme.typography.labelSmall)
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_share), contentDescription = stringResource(R.string.pdf_to_word_share))
+                                Text(stringResource(R.string.pdf_to_word_share), style = MaterialTheme.typography.labelSmall)
                             }
                         }
 
@@ -258,8 +258,8 @@ fun FilesScreen(
                             }
                         }) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_merge), contentDescription = "Merge")
-                                Text("Merge", style = MaterialTheme.typography.labelSmall)
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_merge), contentDescription = stringResource(R.string.s_merge))
+                                Text(stringResource(R.string.s_merge), style = MaterialTheme.typography.labelSmall)
                             }
                         }
 
@@ -269,15 +269,15 @@ fun FilesScreen(
                             }
                         }) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_compress), contentDescription = "Compress")
-                                Text("Compress", style = MaterialTheme.typography.labelSmall)
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_compress), contentDescription = stringResource(R.string.s_compress))
+                                Text(stringResource(R.string.s_compress), style = MaterialTheme.typography.labelSmall)
                             }
                         }
 
                         IconButton(onClick = { showMultiTrashConfirm = true }) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = "Trash", tint = MaterialTheme.colorScheme.error)
-                                Text("Trash", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                                Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = stringResource(R.string.s_trash), tint = MaterialTheme.colorScheme.error)
+                                Text(stringResource(R.string.s_trash), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -368,7 +368,7 @@ fun FilesScreen(
                             viewModel.removeHistoryItems(missingItems.map { it.entity.id })
                             coroutineScope.launch { snackbarHostState.showSnackbar("Cleaned up. No files on your phone were touched.") }
                         }) {
-                            Text("Clean up")
+                            Text(stringResource(R.string.s_clean_up))
                         }
                     }
                 }
@@ -392,7 +392,7 @@ fun FilesScreen(
                                     verticalArrangement = Arrangement.spacedBy(Dimens.SpaceSm)
                                 ) {
                                     PrimaryButton(
-                                        text = "Import PDF",
+                                        text = stringResource(R.string.s_import_pdf),
                                         onClick = { importPdfsLauncher.launch(arrayOf("application/pdf")) }
                                     )
                                 }
@@ -452,7 +452,7 @@ fun FilesScreen(
                                     actions = {
                                         Box {
                                             IconButton(onClick = { menuExpanded = true }) {
-                                                Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_more_vert), contentDescription = "More options")
+                                                Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_more_vert), contentDescription = stringResource(R.string.s_more_options))
                                             }
 
                                             DropdownMenu(
@@ -461,7 +461,7 @@ fun FilesScreen(
                                             ) {
                                                 if (uiItem.isMissingOnPhone) {
                                                     DropdownMenuItem(
-                                                        text = { Text("Locate File") },
+                                                        text = { Text(stringResource(R.string.s_locate_file)) },
                                                         leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_find_in_page), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
@@ -470,7 +470,7 @@ fun FilesScreen(
                                                         }
                                                     )
                                                     DropdownMenuItem(
-                                                        text = { Text("Remove from List") },
+                                                        text = { Text(stringResource(R.string.s_remove_from_list)) },
                                                         leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
@@ -479,7 +479,7 @@ fun FilesScreen(
                                                     )
                                                 } else {
                                                     DropdownMenuItem(
-                                                        text = { Text("Share") },
+                                                        text = { Text(stringResource(R.string.pdf_to_word_share)) },
                                                         leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_share), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
@@ -487,7 +487,7 @@ fun FilesScreen(
                                                         }
                                                     )
                                                     DropdownMenuItem(
-                                                        text = { Text("Compress") },
+                                                        text = { Text(stringResource(R.string.s_compress)) },
                                                         leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_compress), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
@@ -495,7 +495,7 @@ fun FilesScreen(
                                                         }
                                                     )
                                                     DropdownMenuItem(
-                                                        text = { Text("Split") },
+                                                        text = { Text(stringResource(R.string.s_split)) },
                                                         leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_call_split), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
@@ -503,7 +503,7 @@ fun FilesScreen(
                                                         }
                                                     )
                                                     DropdownMenuItem(
-                                                        text = { Text("Rotate") },
+                                                        text = { Text(stringResource(R.string.s_rotate)) },
                                                         leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_rotate_right), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
@@ -511,7 +511,7 @@ fun FilesScreen(
                                                         }
                                                     )
                                                     DropdownMenuItem(
-                                                        text = { Text("Organize Pages") },
+                                                        text = { Text(stringResource(R.string.tool_organize_name)) },
                                                         leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_call_split), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
@@ -519,7 +519,7 @@ fun FilesScreen(
                                                         }
                                                     )
                                                     DropdownMenuItem(
-                                                        text = { Text("Protect PDF") },
+                                                        text = { Text(stringResource(R.string.tool_protect_name)) },
                                                         leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_lock), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
@@ -527,7 +527,7 @@ fun FilesScreen(
                                                         }
                                                     )
                                                     DropdownMenuItem(
-                                                        text = { Text("Extract Text (OCR)") },
+                                                        text = { Text(stringResource(R.string.tool_ocr_name)) },
                                                         leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_text_snippet), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
@@ -535,7 +535,7 @@ fun FilesScreen(
                                                         }
                                                     )
                                                     DropdownMenuItem(
-                                                        text = { Text("Rename") },
+                                                        text = { Text(stringResource(R.string.s_rename)) },
                                                         leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_edit), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
@@ -543,7 +543,7 @@ fun FilesScreen(
                                                         }
                                                     )
                                                     DropdownMenuItem(
-                                                        text = { Text("File Details") },
+                                                        text = { Text(stringResource(R.string.s_file_details)) },
                                                         leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_info), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
@@ -551,7 +551,7 @@ fun FilesScreen(
                                                         }
                                                     )
                                                     DropdownMenuItem(
-                                                        text = { Text("Move to Trash") },
+                                                        text = { Text(stringResource(R.string.s_move_to_trash)) },
                                                         leadingIcon = { Icon(painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_delete), contentDescription = null) },
                                                         onClick = {
                                                             menuExpanded = false
@@ -595,15 +595,15 @@ fun FilesScreen(
 
     missingFileItem?.let { item ->
         AdeelDialog(
-            title = "Not on this phone",
+            title = stringResource(R.string.s_not_on_this_phone),
             message = "\"${item.fileName}\" is in your cloud backup history but not saved on this device.",
             onDismissRequest = {
                 val target = missingFileItem
                 missingFileItem = null
                 itemToRemoveFromList = target
             },
-            confirmText = "Locate File",
-            dismissText = "Remove from List",
+            confirmText = stringResource(R.string.s_locate_file),
+            dismissText = stringResource(R.string.s_remove_from_list),
             onConfirm = {
                 relocatingItem = item
                 missingFileItem = null
@@ -614,11 +614,11 @@ fun FilesScreen(
 
     itemToRemoveFromList?.let { item ->
         AdeelDialog(
-            title = "Remove from list?",
-            message = "This only removes the entry, no file on your phone is touched.",
+            title = stringResource(R.string.s_remove_from_list_2),
+            message = stringResource(R.string.s_this_only_removes_the_entry_no_file_on_y),
             onDismissRequest = { itemToRemoveFromList = null },
-            confirmText = "Remove",
-            dismissText = "Cancel",
+            confirmText = stringResource(R.string.s_remove),
+            dismissText = stringResource(R.string.action_cancel),
             isDestructive = true,
             onConfirm = {
                 val target = itemToRemoveFromList
@@ -642,9 +642,9 @@ fun FilesScreen(
 
     itemToDeleteToTrash?.let { item ->
         ConfirmDialog(
-            title = "Move to Recently Deleted?",
+            title = stringResource(R.string.s_move_to_recently_deleted),
             message = "\"${item.fileName}\" will be moved to Recently Deleted. You can restore it anytime within 30 days.",
-            confirmText = "Move to Trash",
+            confirmText = stringResource(R.string.s_move_to_trash),
             onConfirm = {
                 itemToDeleteToTrash = null
                 viewModel.deleteToTrash(item) { trashEntity ->
@@ -666,11 +666,11 @@ fun FilesScreen(
 
     if (showMultiTrashConfirm) {
         AdeelDialog(
-            title = "Move to Recently Deleted?",
+            title = stringResource(R.string.s_move_to_recently_deleted),
             message = "Move ${selectedItemIds.size} selected file(s) to Recently Deleted? You can restore them anytime within 30 days.",
             onDismissRequest = { showMultiTrashConfirm = false },
-            dismissText = "Cancel",
-            confirmText = "Move to Trash",
+            dismissText = stringResource(R.string.action_cancel),
+            confirmText = stringResource(R.string.s_move_to_trash),
             isDestructive = true,
             onConfirm = {
                 showMultiTrashConfirm = false
@@ -811,7 +811,7 @@ private fun CompactFileRow(
                         Spacer(modifier = Modifier.width(Dimens.SpaceXs))
                         Icon(
                             painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_cloud_done),
-                            contentDescription = "Backed up",
+                            contentDescription = stringResource(R.string.s_backed_up),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
                         )
@@ -823,7 +823,7 @@ private fun CompactFileRow(
                             color = MaterialTheme.colorScheme.errorContainer
                         ) {
                             Text(
-                                text = "Not on phone",
+                                text = stringResource(R.string.s_not_on_phone),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
@@ -864,9 +864,9 @@ fun RenameFileDialog(
 ) {
     var name by remember { mutableStateOf(initialName.substringBeforeLast(".pdf")) }
     AdeelDialog(
-        title = "Rename PDF",
+        title = stringResource(R.string.s_rename_pdf),
         onDismissRequest = onDismiss,
-        confirmText = "Rename",
+        confirmText = stringResource(R.string.s_rename),
         onConfirm = { onConfirm(name) }
     ) {
         OutlinedTextField(
@@ -897,7 +897,7 @@ fun FileInfoBottomSheet(
                 .padding(Dimens.SpaceLg),
             verticalArrangement = Arrangement.spacedBy(Dimens.SpaceMd)
         ) {
-            Text(text = "File Details", style = MaterialTheme.typography.titleLarge)
+            Text(text = stringResource(R.string.s_file_details), style = MaterialTheme.typography.titleLarge)
             Text(text = "Name: $fileName", style = MaterialTheme.typography.bodyMedium)
             Text(text = "Path: $filePath", style = MaterialTheme.typography.bodySmall)
             Text(text = "Size: $fileSizeText", style = MaterialTheme.typography.bodyMedium)

@@ -96,7 +96,7 @@ fun OcrScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        title = "Select a PDF for OCR",
+                        title = stringResource(R.string.s_select_a_pdf_for_ocr),
                         description = "Choose a PDF file from your device to extract its text.",
                         actionButton = {
                             PrimaryButton(
@@ -171,7 +171,7 @@ fun OcrScreen(
                         )
 
                         Text(
-                            text = "We will read the text on every page and save it as a .txt file. You can also copy it from the next screen.",
+                            text = stringResource(R.string.s_we_will_read_the_text_on_every_page_and),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -179,7 +179,7 @@ fun OcrScreen(
 
                     // Pinned like every other tool so the main action is always in the same place.
                     PrimaryButton(
-                        text = "Extract text from " + (if (state.documentInfo.pageCount == 1) "1 page" else "${state.documentInfo.pageCount} pages"),
+                        text = stringResource(R.string.s_extract_text_from) + (if (state.documentInfo.pageCount == 1) "1 page" else "${state.documentInfo.pageCount} pages"),
                         onClick = { viewModel.startOcr() },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -211,7 +211,7 @@ fun OcrScreen(
             val previewText = extractedText.lines().take(20).joinToString("\n")
 
             Scaffold(
-                topBar = { AdeelTopBar(title = "Text Extracted", onBackClick = onHomeClick) },
+                topBar = { AdeelTopBar(title = stringResource(R.string.s_text_extracted), onBackClick = onHomeClick) },
                 modifier = Modifier.fillMaxSize()
             ) { innerPadding ->
                 Column(
@@ -234,7 +234,7 @@ fun OcrScreen(
                         )
                         Column {
                             Text(
-                                text = "Text extracted",
+                                text = stringResource(R.string.s_text_extracted_2),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -280,7 +280,7 @@ fun OcrScreen(
                         ) {
                             Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_content_copy), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Copy")
+                            Text(stringResource(R.string.s_copy))
                         }
 
                         OutlinedButton(
@@ -289,12 +289,12 @@ fun OcrScreen(
                         ) {
                             Icon(painter = painterResource(id = com.adeelit.pdf.R.drawable.ic_sym_share), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Share")
+                            Text(stringResource(R.string.pdf_to_word_share))
                         }
                     }
 
                     PrimaryButton(
-                        text = "Done",
+                        text = stringResource(R.string.pdf_to_word_done),
                         onClick = onHomeClick
                     )
                 }
@@ -318,7 +318,7 @@ fun OcrScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     ErrorState(
-                        title = "OCR Extraction Failed",
+                        title = stringResource(R.string.s_ocr_extraction_failed),
                         message = state.appError.getFriendlyMessage(context),
                         onRetryClick = { viewModel.retryAfterError() }
                     )

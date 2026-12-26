@@ -1,5 +1,7 @@
 package com.adeelit.pdf.core.designsystem.component
 
+import com.adeelit.pdf.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,7 +65,7 @@ fun PrimaryButton(
 @Composable
 private fun PrimaryButtonPreviewLight() {
     AdeelPdfTheme(darkTheme = false) {
-        PrimaryButton(text = "Merge PDFs", onClick = {})
+        PrimaryButton(text = stringResource(R.string.s_merge_pdfs), onClick = {})
     }
 }
 
@@ -71,6 +73,6 @@ private fun PrimaryButtonPreviewLight() {
 @Composable
 private fun PrimaryButtonPreviewDark() {
     AdeelPdfTheme(darkTheme = true) {
-        PrimaryButton(text = "Merge PDFs", onClick = {})
+        PrimaryButton(text = stringResource(R.string.s_merge_pdfs), onClick = {})
     }
 }
